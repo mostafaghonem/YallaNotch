@@ -1,0 +1,33 @@
+"tab.title" = "المهام";
+
+"field.new" = "مهمة جديدة";
+"field.edit" = "عنوان المهمة";
+"time.from" = "تبدأ";
+"time.to" = "تنتهي";
+"action.add" = "إضافة";
+"action.save" = "حفظ";
+"action.cancel" = "إلغاء";
+"action.undo" = "التراجع عن الحذف";
+"action.delete" = "حذف";
+"action.edit" = "تعديل";
+
+"list.label" = "المهام";
+"list.tomorrow" = "غدًا";
+"list.earlier" = "سابقة";
+"list.empty" = "لا مهام لهذا اليوم. اكتب مهمة في الأعلى ثم اضغط مفتاح الإدخال.";
+"list.times" = "%@ – %@";
+"state.now" = "الآن";
+"state.done" = "منجزة";
+"state.notDone" = "غير منجزة";
+
+"card.startsAt" = "الساعة %@";
+"card.until" = "حتى %@";
+"card.hint" = "يفتح المهام";
+
+"alert.message" = "الآن: %@";
+"alert.until" = "حتى %@";
+
+"notice.setAside" = "كان ملف المهام المحفوظ تالفًا، فاحتُفظ بالملف القديم جانبًا.";
+"notice.unreadable" = "تتعذر قراءة المهام المحفوظة، ولن تُحفظ التغييرات.";
+"notice.notSaved" = "تعذّر حفظ آخر تغيير.";
+"notice.tomorrow" = "حُفظت ليوم الغد، لأن هذا الوقت قد مضى اليوم.";

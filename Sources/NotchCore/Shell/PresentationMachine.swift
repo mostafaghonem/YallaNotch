@@ -6,6 +6,13 @@ public struct PresentationMachine: Equatable, Sendable {
         case pointerEntered, pointerExited, clicked, fileDragEntered, fileDragExited, escape
         case setPinned(Bool)
         case deadlineReached
+        /// A text input of the open surface has the keyboard, and holds the surface open.
+        case editingBegan
+        /// The user gave up what was being typed. The panel keeps the keyboard, so that a second
+        /// Escape reaches it.
+        case editingCancelled
+        /// The panel no longer has the keyboard.
+        case keyboardLost
     }
 
     public private(set) var isExpanded = false
@@ -20,6 +27,7 @@ public struct PresentationMachine: Equatable, Sendable {
     private var isPointerInside = false
     private var isFileDragInside = false
     private var isPinned = false
+    private var isEditing = false
 
     public init(opensOnHover: Bool = true) {
         self.opensOnHover = opensOnHover
@@ -57,6 +65,7 @@ public struct PresentationMachine: Equatable, Sendable {
             if isExpanded && !isPointerInside { scheduleClose(now: now) }
         case .escape:
             isExpanded = false
+            isEditing = false
             deadline = nil
         case .setPinned(let pinned):
             guard pinned != isPinned else { return }
@@ -67,6 +76,15 @@ public struct PresentationMachine: Equatable, Sendable {
             } else if !isPointerInside && !isFileDragInside {
                 scheduleClose(now: now)
             }
+        case .editingBegan:
+            guard isExpanded else { return }
+            isEditing = true
+            deadline = nil
+        case .editingCancelled:
+            isEditing = false
+        case .keyboardLost:
+            isEditing = false
+            if isExpanded && !isPointerInside && !isFileDragInside { scheduleClose(now: now) }
         case .deadlineReached:
             guard let deadline, now >= deadline else { return }
             self.deadline = nil
@@ -80,7 +98,7 @@ public struct PresentationMachine: Equatable, Sendable {
     }
 
     private mutating func scheduleClose(now: Date) {
-        guard !isPinned, deadline == nil else { return }
+        guard !isPinned, !isEditing, deadline == nil else { return }
         deadline = now.addingTimeInterval(0.35)
     }
 }

@@ -222,4 +222,75 @@ struct PresentationMachineTests {
         machine.handle(.pointerEntered, now: at(5))
         #expect(machine.deadline == at(5.15))
     }
+
+    // MARK: Typing
+
+    @Test func typingHoldsTheSurfaceOpenWhenThePointerLeaves() {
+        var machine = machine([.clicked, .editingBegan, .pointerExited])
+        #expect(machine.deadline == nil)
+        machine.handle(.deadlineReached, now: at(60))
+        #expect(machine.isExpanded)
+    }
+
+    @Test func typingCancelsAClosingThatWasPending() {
+        let machine = machine([.clicked, .pointerExited, .editingBegan])
+        #expect(machine.isExpanded)
+        #expect(machine.deadline == nil)
+    }
+
+    @Test func cancellingAnEditClosesNothing() {
+        let machine = machine([.clicked, .editingBegan, .pointerExited, .editingCancelled])
+        #expect(machine.isExpanded)
+        #expect(machine.deadline == nil)
+    }
+
+    @Test func theEscapeAfterACancelledEditCloses() {
+        let machine = machine([.clicked, .editingBegan, .editingCancelled, .escape])
+        #expect(!machine.isExpanded)
+    }
+
+    @Test func thePointerLeavingAfterACancelledEditClosesAsUsual() {
+        let machine = machine([.clicked, .editingBegan, .editingCancelled, .pointerExited])
+        #expect(machine.deadline == at(0.35))
+    }
+
+    @Test func losingTheKeyboardWithThePointerOutsideClosesSoon() {
+        let machine = machine([.clicked, .editingBegan, .pointerExited, .keyboardLost])
+        #expect(machine.deadline == at(0.35))
+    }
+
+    @Test func losingTheKeyboardAfterACancelledEditClosesSoonToo() {
+        let machine = machine([.clicked, .editingBegan, .pointerExited, .editingCancelled, .keyboardLost])
+        #expect(machine.deadline == at(0.35))
+    }
+
+    @Test func losingTheKeyboardWithThePointerInsideClosesNothing() {
+        let machine = machine([.clicked, .editingBegan, .keyboardLost])
+        #expect(machine.isExpanded)
+        #expect(machine.deadline == nil)
+    }
+
+    @Test func losingTheKeyboardKeepsAPinnedSurfaceOpen() {
+        let machine = machine([.clicked, .setPinned(true), .editingBegan, .pointerExited, .keyboardLost])
+        #expect(machine.deadline == nil)
+    }
+
+    @Test func unpinningWhileTypingClosesNothing() {
+        let machine = machine([.clicked, .editingBegan, .setPinned(true), .pointerExited, .setPinned(false)])
+        #expect(machine.deadline == nil)
+    }
+
+    @Test func closingEndsTheHoldOfTyping() {
+        let machine = machine([.clicked, .editingBegan, .escape, .pointerExited, .clicked, .pointerExited])
+        #expect(machine.deadline == at(0.35))
+    }
+
+    @Test func keyboardEventsOfAClosedSurfaceDoNothing() {
+        var machine = machine([.keyboardLost, .editingCancelled])
+        #expect(!machine.isExpanded)
+        #expect(machine.deadline == nil)
+        machine.handle(.editingBegan, now: start)
+        #expect(!machine.isExpanded)
+        #expect(machine.deadline == nil)
+    }
 }

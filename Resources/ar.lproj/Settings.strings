@@ -57,7 +57,11 @@
 "menu.file" = "ملف";
 "menu.close" = "إغلاق النافذة";
 "menu.edit" = "تحرير";
+"menu.undo" = "تراجع";
+"menu.redo" = "إعادة";
+"menu.cut" = "قص";
 "menu.copy" = "نسخ";
+"menu.paste" = "لصق";
 "menu.selectAll" = "تحديد الكل";
 "pane.prayer" = "الصلاة";
 "prayer.city" = "المدينة";

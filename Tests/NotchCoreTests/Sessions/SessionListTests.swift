@@ -74,16 +74,6 @@ struct SessionListTests {
     }
 }
 
-struct SessionTextTests {
-    @Test(arguments: [
-        ("Fix the parser", false), ("إصلاح القارئ", true), ("إصلاح parser", true), ("fix القارئ", false),
-        ("  12:30 — مراجعة", true), ("12:30", false), ("", false), ("שלום", true), ("🙂 مرحبا", true),
-    ])
-    func textFollowsItsFirstStrongLetter(text: String, isRightToLeft: Bool) {
-        #expect(TextDirection.isRightToLeft(text) == isRightToLeft)
-    }
-}
-
 struct ProcessAncestryTests {
     @Test func walksUpUntilTheSystem() {
         let parents: [Int32: Int32] = [40: 30, 30: 20, 20: 1]

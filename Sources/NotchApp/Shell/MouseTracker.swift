@@ -91,13 +91,30 @@ final class MouseTracker {
     }
 
     private func handle(_ event: NSEvent) {
+        if event.type == .leftMouseDown || event.type == .rightMouseDown {
+            releaseKeyboardForClick(outsideAt: location(of: event))
+        }
         guard event.type == .leftMouseDown else {
             sync()
             return
         }
         dragDetector.mouseDown(changeCount: NSPasteboard(name: .drag).changeCount)
         // Where the click was, not where the pointer is by now. Without a window it is in screen coordinates.
-        sync(click: event.window?.convertPoint(toScreen: event.locationInWindow) ?? event.locationInWindow)
+        sync(click: location(of: event))
+    }
+
+    private func location(of event: NSEvent) -> CGPoint {
+        event.window?.convertPoint(toScreen: event.locationInWindow) ?? event.locationInWindow
+    }
+
+    /// A click elsewhere ends the edit. AppKit takes the keyboard away by itself when another window
+    /// takes it; this is for a click that no window does. Input method windows are left alone
+    /// while composing.
+    private func releaseKeyboardForClick(outsideAt location: CGPoint) {
+        for surface in surfaces()
+        where surface.panel.isKeyWindow && !surface.panel.isComposing && !surface.hitRegion.contains(location) {
+            surface.panel.releaseKeyboard()
+        }
     }
 
     private func handleEscape(_ event: NSEvent) -> Bool {
@@ -105,7 +122,11 @@ final class MouseTracker {
         guard event.keyCode == escapeKeyCode,
             let surface = surfaces().first(where: { $0.panel === event.window && $0.model.isExpanded })
         else { return false }
-        surface.model.send(.escape)
+        switch EscapeKey.action(isEditing: surface.panel.isEditing, isRepeat: event.isARepeat) {
+        case .passToField: return false
+        case .closeSurface: surface.model.send(.escape)
+        case .ignore: break
+        }
         return true
     }
 }

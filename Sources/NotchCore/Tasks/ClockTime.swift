@@ -12,6 +12,14 @@ public struct ClockTime: Codable, Hashable, Comparable, Sendable {
         self.minute = minute
     }
 
+    /// Any number of minutes, taken round the clock, so it cannot fail.
+    init(minutesAfterMidnight minutes: Int) {
+        let day = 24 * 60
+        let total = (minutes % day + day) % day
+        hour = total / 60
+        minute = total % 60
+    }
+
     /// Decoding goes through `init?`, so a stored value outside the day is rejected, not kept.
     public init(from decoder: any Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)

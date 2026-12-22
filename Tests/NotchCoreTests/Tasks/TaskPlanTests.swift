@@ -267,3 +267,17 @@ struct TaskPlanTests {
         }
     }
 }
+
+struct TaskPlanTomorrowTests {
+    /// All later days, so that a change of zone or clock hides nothing.
+    @Test func listsEveryTaskOfALaterDayInOrder() {
+        let plan = TaskPlan(items: [
+            makeTask("Later day", day: 25, from: (7, 0), to: (8, 0)),
+            makeTask("Today", day: 22, from: (9, 0), to: (10, 0)),
+            makeTask("Second", day: 23, from: (9, 0), to: (10, 0)),
+            makeTask("First done", day: 23, from: (7, 0), to: (8, 0), done: true),
+            makeTask("Old", day: 21, from: (9, 0), to: (10, 0)),
+        ])
+        #expect(titles(plan.tomorrow(at: cairoAt(22, 12), calendar: taskCairo)) == ["First done", "Second", "Later day"])
+    }
+}

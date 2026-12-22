@@ -57,7 +57,11 @@
 "menu.file" = "File";
 "menu.close" = "Close Window";
 "menu.edit" = "Edit";
+"menu.undo" = "Undo";
+"menu.redo" = "Redo";
+"menu.cut" = "Cut";
 "menu.copy" = "Copy";
+"menu.paste" = "Paste";
 "menu.selectAll" = "Select All";
 "pane.prayer" = "Prayer";
 "prayer.city" = "City";

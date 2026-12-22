@@ -36,7 +36,7 @@ struct SurfaceView: View {
         .environment(\.layoutDirection, host.l10n.layoutDirection)
         .accessibilityAction(.escape) {
             // With no pointer to report that it left, say so, or the next hover is ignored.
-            if model.isExpanded { model.send([.escape, .pointerExited]) }
+            if model.isExpanded && model.cancelEditing?() != true { model.send([.escape, .pointerExited]) }
         }
     }
 

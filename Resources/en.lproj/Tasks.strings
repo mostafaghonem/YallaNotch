@@ -1,0 +1,33 @@
+"tab.title" = "Tasks";
+
+"field.new" = "New task";
+"field.edit" = "Task title";
+"time.from" = "Starts";
+"time.to" = "Ends";
+"action.add" = "Add";
+"action.save" = "Save";
+"action.cancel" = "Cancel";
+"action.undo" = "Undo delete";
+"action.delete" = "Delete";
+"action.edit" = "Edit";
+
+"list.label" = "Tasks";
+"list.tomorrow" = "Tomorrow";
+"list.earlier" = "Earlier";
+"list.empty" = "Nothing for today. Write a task above and press Return.";
+"list.times" = "%@ – %@";
+"state.now" = "Now";
+"state.done" = "Done";
+"state.notDone" = "Not done";
+
+"card.startsAt" = "At %@";
+"card.until" = "until %@";
+"card.hint" = "Opens Tasks";
+
+"alert.message" = "Now: %@";
+"alert.until" = "until %@";
+
+"notice.setAside" = "The saved tasks were damaged. The old file was kept aside.";
+"notice.unreadable" = "The saved tasks can’t be read. Changes won’t be saved.";
+"notice.notSaved" = "The last change couldn’t be saved.";
+"notice.tomorrow" = "Saved for tomorrow, as that time has passed today.";
