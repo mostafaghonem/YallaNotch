@@ -7,18 +7,21 @@ import NotchCore
 final class LinksModule: NotchModule {
     let id = ModuleID.links
     private let context: ModuleContext
+    private let open: () -> any Clipboard
     private var cleanup: LinkCleanup?
     private var observers: [Task<Void, Never>] = []
     private var screenLock: ScreenLockObserver?
 
-    init(context: ModuleContext) {
+    /// The pasteboard is opened only once the switch is on.
+    init(context: ModuleContext, open: @escaping () -> any Clipboard = { SystemClipboard(name: .general) }) {
         self.context = context
+        self.open = open
     }
 
     func start() {
         guard cleanup == nil else { return }
         let cleanup = LinkCleanup(
-            open: { SystemClipboard(name: .general) }, now: { Date() }, every: Self.everySecond,
+            open: open, now: { Date() }, every: Self.everySecond,
             cleaned: { [weak self] in self?.announce($0) },
             refused: { [settings = context.settings] in settings.clipboardAccessRefused = $0 })
         self.cleanup = cleanup
