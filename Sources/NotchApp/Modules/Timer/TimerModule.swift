@@ -24,7 +24,7 @@ final class TimerModule: NotchModule {
     init(
         context: ModuleContext, defaults: UserDefaults = .standard,
         clock: @escaping () -> Date = { Date() },
-        playSound: @escaping () -> Void = { NSSound(named: "Glass")?.play() },
+        playSound: @escaping () -> Void = { Chimes.timerFinished() },
         ticks: Bool = true
     ) {
         self.context = context
