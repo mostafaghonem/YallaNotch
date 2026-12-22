@@ -86,14 +86,17 @@ final class CaptureCamera: CameraSource {
 /// Everything that touches the session, on one serial queue, so that a stop asked after a start
 /// also happens after it. The queue never waits for the main thread.
 ///
-/// `@unchecked Sendable` is safe: the mutable state is only touched on `queue`, `wanted` is behind
-/// a lock, and `session` is otherwise only handed to preview layers, as AVFoundation intends.
+/// `@unchecked Sendable` is safe: the mutable state is only touched on `queue`, the tickets are
+/// behind locks, and `session` is otherwise only handed to preview layers, as AVFoundation intends.
 private nonisolated final class CaptureWorker: @unchecked Sendable {
     let session = AVCaptureSession()
     private let queue = DispatchQueue(label: "camera.session", qos: .userInitiated)
     /// The ticket of the latest start, nil after a stop. Lets a queued start that is already
-    /// overtaken leave the device alone, and dates the session's notifications.
+    /// overtaken leave the device alone.
     private let wanted = Mutex<Int?>(nil)
+    /// The ticket of the start the session is carrying out, which dates its notifications. A late
+    /// one from the last camera must not be taken for news of the next.
+    private let current = Mutex<Int?>(nil)
     private let report: @Sendable (CameraSwitch.Event) -> Void
     private let listed: @Sendable ([CameraDevice]) -> Void
     private var discovery: AVCaptureDevice.DiscoverySession?
@@ -121,6 +124,7 @@ private nonisolated final class CaptureWorker: @unchecked Sendable {
         queue.async { [self] in
             guard isWanted(ticket) else { return }
             release()
+            current.withLock { $0 = ticket }
             // Making an input without access would bring up the system's dialog.
             guard AVCaptureDevice.authorizationStatus(for: .video) == .authorized,
                 let device = AVCaptureDevice(uniqueID: deviceID),
@@ -191,6 +195,7 @@ private nonisolated final class CaptureWorker: @unchecked Sendable {
 
     /// Stops and lets go of the device, which is what turns its light off.
     private func release() {
+        current.withLock { $0 = nil }
         if session.isRunning { session.stopRunning() }
         guard !session.inputs.isEmpty else { return }
         session.beginConfiguration()
@@ -203,7 +208,7 @@ private nonisolated final class CaptureWorker: @unchecked Sendable {
     ) {
         let token = NotificationCenter.default.addObserver(forName: name, object: session, queue: nil) {
             @Sendable [weak self] _ in
-            guard let self, let ticket = wanted.withLock({ $0 }) else { return }
+            guard let self, let ticket = current.withLock({ $0 }) else { return }
             report(event(ticket))
         }
         sessionObservers.append(token)

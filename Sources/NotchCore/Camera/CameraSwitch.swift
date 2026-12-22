@@ -139,17 +139,26 @@ public struct CameraSwitch: Equatable, Sendable {
                 lose(.disconnected, id)
             } else if trouble == .disconnected, new.contains(where: { $0.id == lostID }), selected?.id == lostID {
                 trouble = nil
+            } else if new.contains(where: { $0.id == lostID && $0.isSuspended }) {
+                // The session may tell of a closed lid before the device does.
+                forgetSessionTrouble()
             }
         case .picked(let id):
             pickedID = id
             trouble = nil
         case .retry:
             trouble = nil
-        case .slept: isAsleep = true
+        case .slept:
+            isAsleep = true
+            forgetSessionTrouble()
         case .woke: isAsleep = false
-        case .displaySlept: isDisplayAsleep = true
+        case .displaySlept:
+            isDisplayAsleep = true
+            forgetSessionTrouble()
         case .displayWoke: isDisplayAsleep = false
-        case .sessionResigned: isSessionAway = true
+        case .sessionResigned:
+            isSessionAway = true
+            forgetSessionTrouble()
         case .sessionBecameActive: isSessionAway = false
         case .started(let ticket):
             if ticket == self.ticket, activeID != nil { hasStarted = true }
@@ -159,6 +168,11 @@ public struct CameraSwitch: Equatable, Sendable {
             if ticket == self.ticket, let activeID { lose(.interrupted, activeID) }
         }
         return reconcile()
+    }
+
+    /// For when the session's trouble has a cause that ends by itself. An unplugged camera stays lost.
+    private mutating func forgetSessionTrouble() {
+        if trouble != .disconnected { trouble = nil }
     }
 
     private mutating func lose(_ why: CameraTrouble, _ deviceID: String) {

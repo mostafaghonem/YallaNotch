@@ -207,6 +207,29 @@ struct CameraSwitchTests {
         #expect(camera.handle(.devices([builtIn])) == .start(deviceID: "built-in", ticket: 2))
     }
 
+    /// The session may report the closed lid before the device says that it is suspended.
+    @Test(arguments: [CameraSwitch.Event.interrupted(ticket: 1), .failed(ticket: 1)])
+    func aTroubleThatTurnsOutToBeAClosedLidSaysSoAndResumes(event: CameraSwitch.Event) {
+        var camera = running()
+        _ = camera.handle(event)
+        _ = camera.handle(.devices([suspended(builtIn)]))
+        #expect(camera.state == .suspended)
+        #expect(camera.handle(.devices([builtIn])) == .start(deviceID: "built-in", ticket: 2))
+    }
+
+    /// Likewise the session may report an interruption before the Mac says that it is going away.
+    @Test(arguments: [
+        (CameraSwitch.Event.slept, CameraSwitch.Event.woke),
+        (.displaySlept, .displayWoke),
+        (.sessionResigned, .sessionBecameActive),
+    ])
+    func aTroubleJustBeforeGoingAwayDoesNotOutlastIt(away: CameraSwitch.Event, back: CameraSwitch.Event) {
+        var camera = running()
+        _ = camera.handle(.interrupted(ticket: 1))
+        _ = camera.handle(away)
+        #expect(camera.handle(back) == .start(deviceID: "built-in", ticket: 2))
+    }
+
     @Test func pickingAnotherCameraSwitchesAndForgetsTheTrouble() {
         var camera = running([builtIn, external])
         #expect(camera.handle(.picked("usb")) == .start(deviceID: "usb", ticket: 2))

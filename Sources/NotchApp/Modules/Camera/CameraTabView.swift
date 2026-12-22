@@ -40,13 +40,10 @@ struct CameraTabView: View {
             explanation("restricted.message") { settingsButton }
         case .noCamera:
             explanation("none.message") { EmptyView() }
-        case .off, .looking, .starting:
-            slot {
-                Image(systemName: "web.camera")
-                    .font(Theme.Fonts.number)
-                    .foregroundStyle(theme.textSecondary)
-            }
-            .modifier(Mirror(label: text("mirror.label"), value: text("mirror.starting")))
+        case .off:
+            placeholder("mirror.off")
+        case .looking, .starting:
+            placeholder("mirror.starting")
         case .running:
             slot { module.preview(cornerRadius: theme.cardRadius) }
                 .modifier(Mirror(label: text("mirror.label"), value: text("mirror.on")))
@@ -70,6 +67,16 @@ struct CameraTabView: View {
         case .interrupted: "lost.interrupted"
         case .failed: "lost.failed"
         }
+    }
+
+    /// The calm stand-in for a picture that is not there, at the picture's size.
+    private func placeholder(_ valueKey: String) -> some View {
+        slot {
+            Image(systemName: "web.camera")
+                .font(Theme.Fonts.number)
+                .foregroundStyle(theme.textSecondary)
+        }
+        .modifier(Mirror(label: text("mirror.label"), value: text(valueKey)))
     }
 
     /// Where the picture is, or would be.
