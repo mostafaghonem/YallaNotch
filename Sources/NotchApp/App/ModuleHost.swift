@@ -52,6 +52,7 @@ final class ModuleHost {
     }
 
     func setSurfaceExpanded(_ expanded: Bool) {
+        selectedTab = TabMemory.tab(selectedTab, wasExpanded: isSurfaceExpanded, isExpanded: expanded)
         isSurfaceExpanded = expanded
         updateVisibility()
     }
