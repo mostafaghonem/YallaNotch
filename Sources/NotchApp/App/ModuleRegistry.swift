@@ -11,6 +11,7 @@ enum ModuleRegistry {
             TrayModule(context: pinningSeparately(context)),
             CameraModule(context: pinningSeparately(context)),
             BatteryModule(context: pinningSeparately(context)),
+            SessionsModule(context: pinningSeparately(context)),
         ]
         return [HomeModule(context: context, features: features)] + features
     }
