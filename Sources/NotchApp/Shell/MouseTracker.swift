@@ -10,6 +10,11 @@ final class MouseTracker {
     private var isSyncing = false
     private var needsSync = false
 
+    /// Files, and the promises of files that Mail and some others drag instead.
+    private static let fileDragTypes = Set(
+        [NSPasteboard.PasteboardType.fileURL]
+            + NSFilePromiseReceiver.readableDraggedTypes.map { NSPasteboard.PasteboardType($0) })
+
     private static let mouseEvents: NSEvent.EventTypeMask = [
         .mouseMoved, .leftMouseDragged, .rightMouseDragged, .leftMouseDown, .rightMouseDown, .leftMouseUp,
     ]
@@ -79,7 +84,7 @@ final class MouseTracker {
     private func isDraggingFiles() -> Bool {
         let pasteboard = NSPasteboard(name: .drag)
         return dragDetector.isFileDrag(changeCount: pasteboard.changeCount, isButtonDown: true) {
-            pasteboard.types?.contains(.fileURL) ?? false
+            pasteboard.types?.contains(where: Self.fileDragTypes.contains) ?? false
         }
     }
 

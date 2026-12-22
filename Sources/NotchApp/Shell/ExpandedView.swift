@@ -22,5 +22,6 @@ struct ExpandedView: View {
             .animation(.easeInOut(duration: 0.18), value: tab)
         }
         .frame(width: size.width, height: size.height, alignment: .top)
+        .background { host.modules.first { $0.id == tab }?.dropSurface }
     }
 }
