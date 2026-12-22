@@ -1,0 +1,42 @@
+# Phase 4 design review (Impeccable)
+
+In progress. Judged from source and generated snapshots, in English and Arabic. Real glass, VoiceOver on screen, keyboard navigation and the real login switch are **not** covered: they need live checks. `impeccable detect` reads web code only and was not run.
+
+## Audits
+
+| Dimension | Settings and themes |
+|---|---|
+| Accessibility | 4 |
+| Performance | 4 |
+| Appearance and theming | 4 |
+| Platform conformance | 3 |
+| Adaptivity | 3 |
+| **Total** | **18/20** |
+
+Pass mark: 16 and no open P0 or P1.
+
+## Findings
+
+| | Finding | Outcome |
+|---|---|---|
+| P2 | "Show on all displays" off with the lid closed leaves no panel, so Settings cannot be reached | Task 13 |
+| P2 | An alert that is showing or waiting outlives its switch | Task 13 |
+| P3 | The panes are chosen in the window, not in its toolbar | Accepted: the toolbar does not turn round for Arabic when only the app is in Arabic |
+| P3 | The system's own error text can be English in the Arabic window | Accepted: it stands on its own line |
+| P3 | The window buttons stay on the left in Arabic when the system is in English | Accepted: the system draws them |
+
+Closed from phase 3: Increase Contrast, the glass tint, and the memory use of the snapshot renderer (609 MB, now about 200 MB).
+
+## Behaviour checked
+
+- Settings and themes: 344 tests pass on a clean copy with warnings as errors; eight faults planted in the settings, login and theme code were all caught by tests. Text reaches 4.5:1 on every theme, on glass over both a white and a black backdrop. The model leaves out the real material's blur and highlights.
+- Test builds have their own identifier: one ran beside the owner's open copy without closing it.
+- `scripts/check-strings.sh` compares the English and Arabic texts.
+- The link cleaner was tried on 48 links outside its own tests.
+
+## Live checks for the owner
+
+- Glass over a light and a busy wallpaper.
+- Every pane with the keyboard alone, and Command-W with an Arabic keyboard layout.
+- "Open Notch at login": on, restart, off.
+- Changing theme, language and hover while the panel is in use.
