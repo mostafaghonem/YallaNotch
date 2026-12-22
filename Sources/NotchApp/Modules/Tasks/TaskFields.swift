@@ -28,8 +28,8 @@ struct PanelTextField: NSViewRepresentable {
         field.focusRingType = .none
         field.font = .preferredFont(forTextStyle: .body)
         field.usesSingleLineMode = true
-        field.cell?.isScrollable = true
-        field.cell?.wraps = false
+        // A long title shows its beginning while it is not being edited, and scrolls while it is.
+        field.cell?.lineBreakMode = .byTruncatingTail
         field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         context.coordinator.focusRequest = focusRequest
         context.coordinator.field = field

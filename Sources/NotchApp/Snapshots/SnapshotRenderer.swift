@@ -7,7 +7,7 @@ import SwiftUI
 /// sheet per provider and language. The views are hosted in a window that is never shown.
 enum SnapshotRenderer {
     private static let providers: [any SnapshotProviding.Type] = [
-        ShellSnapshots.self, AccessibilitySnapshots.self, HomeModule.self, MusicModule.self, TimerModule.self, CalendarModule.self,
+        ShellSnapshots.self, AccessibilitySnapshots.self, HomeModule.self, MusicModule.self, TimerModule.self, CalendarModule.self, TasksModule.self,
         TrayModule.self, CameraModule.self, BatteryModule.self,
     ]
 

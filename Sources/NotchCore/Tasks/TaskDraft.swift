@@ -34,6 +34,11 @@ public struct TaskDraft: Equatable, Sendable {
         to = time.adding(minutes: length)
     }
 
+    /// The task being changed was ticked or unticked meanwhile, and saving must not take that back.
+    public mutating func noteDone(_ isDone: Bool) {
+        original?.isDone = isDone
+    }
+
     public mutating func setTo(_ time: ClockTime) {
         to = time
     }

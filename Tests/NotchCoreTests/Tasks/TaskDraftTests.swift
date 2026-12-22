@@ -81,6 +81,12 @@ struct TaskDraftTests {
         #expect(result?.isDone == true)
     }
 
+    @Test func aTickMadeWhileEditingIsKept() {
+        var draft = TaskDraft(editing: makeTask("Old", day: 22, from: (9, 0), to: (10, 0)))
+        draft.noteDone(true)
+        #expect(saved(draft, at: cairoAt(22, 10))?.isDone == true)
+    }
+
     @Test func newTimesBringAnEarlierTaskToToday() {
         var draft = TaskDraft(editing: makeTask("Old", day: 21, from: (9, 0), to: (10, 0)))
         draft.setFrom(taskClock(15, 0))
