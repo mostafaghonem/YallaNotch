@@ -101,6 +101,7 @@ private struct MovingBars: NSViewRepresentable {
                 animation.duration = swell.seconds
                 animation.calculationMode = .cubic
                 animation.repeatCount = .infinity
+                animation.isRemovedOnCompletion = false
                 bar.add(animation, forKey: "swell")
             }
         }

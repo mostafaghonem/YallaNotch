@@ -35,6 +35,8 @@ final class MusicModule: NotchModule {
     @ObservationIgnored private var artworkData: Data?
     /// The track's position when the drag was let go. A newer one replaces the dragged one.
     @ObservationIgnored private var releasedTimestamp: Date?
+    /// The track changed under the pointer: what is left of that drag must not seek the new one.
+    @ObservationIgnored private var isDragStale = false
     @ObservationIgnored private let artworkDeadline = DeadlineTask()
     @ObservationIgnored private let pillDeadline = DeadlineTask()
     @ObservationIgnored private let scrubDeadline = DeadlineTask()
@@ -80,7 +82,10 @@ final class MusicModule: NotchModule {
 
     func tabVisibilityChanged(_ visible: Bool) {
         // A drag that the surface closed on never reports its end.
-        if !visible { cancelScrub() }
+        if !visible {
+            isDragStale = false
+            cancelScrub()
+        }
     }
 
     // MARK: Controls
@@ -98,7 +103,7 @@ final class MusicModule: NotchModule {
 
     /// While the pointer holds the bar, the surface must not close under it.
     func scrub(to position: TimeInterval) {
-        guard let track, track.canSeek else { return }
+        guard !isDragStale, let track, track.canSeek else { return }
         scrubDeadline.cancel()
         releasedTimestamp = nil
         scrubPosition = min(max(position, 0), track.duration ?? 0)
@@ -106,6 +111,7 @@ final class MusicModule: NotchModule {
     }
 
     func endScrub() {
+        isDragStale = false
         context.setPinned(false)
         guard let position = scrubPosition else { return }
         hold(position)
@@ -149,6 +155,8 @@ final class MusicModule: NotchModule {
         if scrubPosition != nil {
             let isOtherTrack = new.map { new in !(track?.isSameTrack(as: new) ?? false) } ?? true
             let hasMoved = releasedTimestamp.map { $0 != new?.timestamp } ?? false
+            // With no progress bar left there is no drag left either.
+            if isOtherTrack && releasedTimestamp == nil { isDragStale = new?.duration != nil }
             if isOtherTrack || hasMoved { cancelScrub() }
         }
         if new?.bundleIdentifier != track?.bundleIdentifier {

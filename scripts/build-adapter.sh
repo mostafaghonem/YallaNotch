@@ -31,13 +31,18 @@ fi
 
 rm -rf "$out"
 mkdir -p "$out/cmake"
-"$cmake" -S "$source_dir" -B "$out/cmake" -DCMAKE_OSX_DEPLOYMENT_TARGET=26.0 >/dev/null
-# Only the framework: the app does not ship the test client.
-"$cmake" --build "$out/cmake" --target MediaRemoteAdapter >/dev/null
+# Quiet unless it fails. Only the framework is built: the app does not ship the test client.
+log="$out/cmake.log"
+{ "$cmake" -S "$source_dir" -B "$out/cmake" -DCMAKE_OSX_DEPLOYMENT_TARGET=26.0 &&
+    "$cmake" --build "$out/cmake" --target MediaRemoteAdapter; } >"$log" 2>&1 || {
+    cat "$log" >&2
+    echo "error: building $source_dir failed." >&2
+    exit 1
+}
 
 cp -R "$out/cmake/MediaRemoteAdapter.framework" "$framework"
 cp "$source_dir/bin/mediaremote-adapter.pl" "$source_dir/LICENSE" "$out/"
-rm -rf "$out/cmake"
+rm -rf "$out/cmake" "$log"
 # Last, so that an interrupted build is built again.
 echo "$hash" >"$stamp"
 echo "built $framework"
