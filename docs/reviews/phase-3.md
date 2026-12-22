@@ -63,7 +63,7 @@ Still open from earlier: Increase Contrast and real glass (Task 10), a keyboard 
 
 ## Live checks by the owner
 
-2026-12-22, signed release: the owner reports that the camera and dragging from Mail work. Mail stays open: the tray was empty, before and after a restart, and the system log shows no drag reaching the app in either run (22:34 to 22:37). Still open too: screen lock, tray after a restart, drag out, AirDrop, calendar, menu bar beside the pill.
+2026-12-22, signed release: the owner reports that the camera and dragging from Mail work. Dropping a file from the Desktop is confirmed: the closed notch opened, and the tray lists the original without copying it. Mail stays open, because no promised file has been received yet. Still open too: screen lock, tray after a restart, drag out, AirDrop, calendar, menu bar beside the pill.
 
 ## Known risk, still open
 
