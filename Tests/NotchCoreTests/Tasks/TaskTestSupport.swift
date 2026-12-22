@@ -4,15 +4,15 @@ import Testing
 @testable import NotchCore
 
 /// A Gregorian calendar in `zone`, the way the app builds its calendars.
-func zoned(_ zone: String) -> Calendar {
+func taskZoned(_ zone: String) -> Calendar {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = TimeZone(identifier: zone) ?? .gmt
     return calendar
 }
 
-let taskUTC = zoned("UTC")
-let taskCairo = zoned("Africa/Cairo")
-let taskLondon = zoned("Europe/London")
+let taskUTC = taskZoned("UTC")
+let taskCairo = taskZoned("Africa/Cairo")
+let taskLondon = taskZoned("Europe/London")
 let taskIslamic: Calendar = {
     var calendar = Calendar(identifier: .islamicUmmAlQura)
     calendar.timeZone = TimeZone(identifier: "Africa/Cairo") ?? .gmt
