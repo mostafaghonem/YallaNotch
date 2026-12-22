@@ -58,7 +58,9 @@ final class MouseTracker {
 
         var click = click
         repeat {
-            needsSync = false
+            // A click is routed where it happened. One more pass records the live pointer location,
+            // so that the next sample does not look like a move.
+            needsSync = click != nil
             // The primary button only. Without it there is no drag, so the pasteboard is left alone.
             let isButtonDown = NSEvent.pressedMouseButtons & 1 != 0
             let isFileDrag = isButtonDown && isDraggingFiles()

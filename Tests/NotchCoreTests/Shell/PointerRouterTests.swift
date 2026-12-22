@@ -48,10 +48,62 @@ struct PointerRouterTests {
         #expect(router.route(sample(onNotch), region: expanded) == .init(events: [], ignoresMouse: false))
     }
 
-    @Test func regionGrowingToAStillPointerEntersIt() {
+    var alert: HitRegion { layout.hitRegion(for: .alert) }
+    /// Inside the alert region only, beside the notch.
+    let besideNotch = CGPoint(x: 560, y: 940)
+
+    /// A router whose still pointer has just been grown over by an alert.
+    private func grownOver() -> PointerRouter {
         var router = PointerRouter()
-        _ = router.route(sample(belowNotch), region: idle)
-        #expect(router.route(sample(belowNotch), region: expanded) == .init(events: [.pointerEntered], ignoresMouse: false))
+        _ = router.route(sample(besideNotch), region: idle)
+        _ = router.route(sample(besideNotch), region: alert)
+        return router
+    }
+
+    @Test(arguments: [SurfaceState.pill, .alert, .expanded])
+    func regionGrowingOverAStillPointerDoesNotEnter(state: SurfaceState) {
+        var router = PointerRouter()
+        let point = CGPoint(x: 620, y: 940)
+        _ = router.route(sample(point), region: idle)
+        let region = layout.hitRegion(for: state)
+        #expect(region.contains(point))
+        #expect(router.route(sample(point), region: region) == .init(events: [], ignoresMouse: true))
+        #expect(router.route(sample(point), region: region) == .init(events: [], ignoresMouse: true))
+    }
+
+    @Test func movingInsideAfterTheRegionGrewEnters() {
+        var router = grownOver()
+        let moved = CGPoint(x: 561, y: 940)
+        #expect(router.route(sample(moved), region: alert) == .init(events: [.pointerEntered], ignoresMouse: false))
+    }
+
+    @Test func movingOutsideAfterTheRegionGrewSendsNothing() {
+        var router = grownOver()
+        #expect(router.route(sample(outside), region: alert) == .init(events: [], ignoresMouse: true))
+    }
+
+    @Test func clickAfterTheRegionGrewEntersAndClicks() {
+        var router = grownOver()
+        let output = router.route(sample(besideNotch, down: true, click: true), region: alert)
+        #expect(output == .init(events: [.pointerEntered, .clicked], ignoresMouse: false))
+    }
+
+    @Test func fileDragAfterTheRegionGrewEnters() {
+        var router = grownOver()
+        let output = router.route(drag(besideNotch), region: alert)
+        #expect(output == .init(events: [.pointerEntered, .fileDragEntered], ignoresMouse: false))
+    }
+
+    @Test func regionShrinkingAndGrowingUnderAStillPointerDoesNotReenter() {
+        var router = PointerRouter()
+        _ = router.route(sample(besideNotch), region: alert)
+        #expect(router.route(sample(besideNotch), region: idle).events == [.pointerExited])
+        #expect(router.route(sample(besideNotch), region: alert) == .init(events: [], ignoresMouse: true))
+    }
+
+    @Test func routerWithNoEarlierSampleEntersAStillPointer() {
+        var router = PointerRouter()
+        #expect(router.route(sample(besideNotch), region: alert) == .init(events: [.pointerEntered], ignoresMouse: false))
     }
 
     @Test func clickInsideIsForwarded() {

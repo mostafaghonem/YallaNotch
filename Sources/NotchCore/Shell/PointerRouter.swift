@@ -30,12 +30,15 @@ public struct PointerRouter: Equatable, Sendable {
 
     private var isInside = false
     private var isFileDragInside = false
+    private var previousLocation: CGPoint?
 
     public init() {}
 
     public mutating func route(_ sample: Sample, region: HitRegion) -> Output {
-        let inside = region.contains(sample.location)
         let dragging = sample.isFileDrag && sample.isButtonDown
+        // A region that grows over a resting pointer does not take it: only a move, click or drag does.
+        let resting = !isInside && sample.location == previousLocation && !sample.isClick && !dragging
+        let inside = !resting && region.contains(sample.location)
         var events: [PresentationMachine.Event] = []
 
         if inside != isInside {
@@ -51,7 +54,8 @@ public struct PointerRouter: Equatable, Sendable {
 
         isInside = inside
         isFileDragInside = inside && dragging
-        // Never remembered: the mouse is taken only while the pointer is in the region now.
+        previousLocation = sample.location
+        // The mouse is taken only while the pointer is in the region now, never left over from before.
         return Output(events: events, ignoresMouse: !inside)
     }
 }
