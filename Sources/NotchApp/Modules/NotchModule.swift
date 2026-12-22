@@ -33,6 +33,9 @@ protocol NotchModule: AnyObject {
     var headerAccessory: AnyView? { get }   // leading side of the expanded header
     var homeCard: AnyView? { get }          // nil: not on Home
     var pill: ModulePill? { get }           // nil: inactive
+    /// Laid under the whole open surface while this module's tab shows, to take drops anywhere on it.
+    /// It must let every click through.
+    var dropSurface: AnyView? { get }
     func makeTabView() -> AnyView           // fills 648 x 132 pt
     func start()
     func stop()
@@ -45,6 +48,7 @@ extension NotchModule {
     var headerAccessory: AnyView? { nil }
     var homeCard: AnyView? { nil }
     var pill: ModulePill? { nil }
+    var dropSurface: AnyView? { nil }
     func makeTabView() -> AnyView { AnyView(EmptyView()) }
     func start() {}
     func stop() {}
