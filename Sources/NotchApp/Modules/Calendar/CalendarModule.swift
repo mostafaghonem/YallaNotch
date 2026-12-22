@@ -55,8 +55,10 @@ final class CalendarModule: NotchModule {
 
     var calendar: Calendar { currentCalendar() }
 
+    /// The clock too, for a wake-up that comes late. `builtAt` is what redraws Home when an event
+    /// comes within reach and nothing else about the agenda changes.
     var homeEvent: CalendarEvent? {
-        agenda?.homeEvent(at: builtAt)
+        agenda?.homeEvent(at: max(builtAt, clock()))
     }
 
     var homeCard: AnyView? {

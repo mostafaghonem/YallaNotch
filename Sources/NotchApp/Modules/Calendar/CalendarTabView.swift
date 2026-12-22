@@ -133,7 +133,10 @@ private struct AgendaView: View {
         }
         .buttonStyle(.notch(isSelected ? .selected : .plain))
         .accessibilityLabel(day.start.formatted(module.format.weekday(.wide).day().month(.wide).year()))
-        .accessibilityValue(module.text("week.events", day.items.count))
+        // Not "no events" for a day whose events are over.
+        .accessibilityValue(
+            day.items.isEmpty && day.hadEvents
+                ? module.text("empty.done") : module.text("week.events", day.items.count))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

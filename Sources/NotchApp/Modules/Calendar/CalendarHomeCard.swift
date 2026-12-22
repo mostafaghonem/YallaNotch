@@ -8,8 +8,9 @@ struct CalendarHomeCard: View {
     let event: CalendarEvent
     @Environment(\.theme) private var theme
 
-    /// Fixed, so that a long title wraps and does not push the other cards out.
-    private static let width: CGFloat = 128
+    /// With the padding, the narrowest a card may be: any wider and Home has no room for it beside
+    /// the music and timer cards. Fixed, so that a long title wraps and asks for no more.
+    private static let width: CGFloat = 96
 
     var body: some View {
         if module.ticks {
@@ -30,8 +31,7 @@ struct CalendarHomeCard: View {
                     Text(when)
                         .font(Theme.Fonts.title)
                         .foregroundStyle(event.start <= now ? theme.accent : theme.textPrimary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
+                        .lineLimit(2)
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         CalendarMark(colour: event.colour)
                         Text(title)

@@ -27,7 +27,8 @@ actor EventKitStore: CalendarStore {
     }
 
     func events(in window: DateInterval) async -> [CalendarEvent] {
-        guard access == .granted else { return [] }
+        // Fetches queue here: one that has been replaced must not run.
+        guard !Task.isCancelled, access == .granted else { return [] }
         let store = eventStore()
         let predicate = store.predicateForEvents(withStart: window.start, end: window.end, calendars: nil)
         return store.events(matching: predicate).compactMap(Self.event)
