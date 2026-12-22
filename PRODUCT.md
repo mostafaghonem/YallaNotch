@@ -19,8 +19,8 @@ Turn the unused notch area into a glanceable, controllable surface. It succeeds 
 Always running above every app, Space and fullscreen window. Opens on hover, click or file drag; closes when the pointer leaves. macOS 27.3 shows its own Live Activities in the menu bar, so ours can be switched off one by one.
 
 ## Capabilities and Constraints
-- Version 1: music, calendar, timer/Pomodoro, camera mirror, file tray + AirDrop, battery alerts, settings, black/white/glass themes, launch at login.
-- Later: tasks, habits, clipboard, system monitor, clock styles; then prayer times, adhkar, Quran radio, YouTube, companion.
+- Version 1: music, calendar, timer/Pomodoro, camera mirror, file tray + AirDrop, battery alerts, tasks with times, prayer times with a countdown, alerts for tasks, prayer, AirDrop and cleaned links, running AI coding sessions, settings, black/white/glass themes, launch at login.
+- Later: habits, clipboard history, system monitor, clock styles; then adhkar, Quran radio, YouTube, companion.
 - Must never block the menu bar, steal keyboard focus, or delete a user's original file.
 - Notch size is read from the screen. Displays without a notch get a floating pill.
 - Undecided: final app name (working name "Notch"), icon, whether it will be sold.

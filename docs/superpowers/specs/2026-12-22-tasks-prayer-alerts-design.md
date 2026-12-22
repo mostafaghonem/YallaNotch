@@ -1,6 +1,6 @@
 # Tasks, prayer times, new alerts and AI sessions
 
-2026-12-22. **Status: waiting for the owner's approval. Nothing here is built.** It moves tasks (from version 2) and prayer times (from version 3) into version 1, and adds alerts and a section for running AI sessions.
+2026-12-22. **Status: approved by the owner on 2026-12-22, including the Adhan library.** It moves tasks (from version 2) and prayer times (from version 3) into version 1, and adds alerts and a section for running AI sessions.
 
 ## Asked for by the owner
 1. Tasks with a start and end time. The one whose time is now is green.
@@ -74,7 +74,6 @@ Alerts when an AI session finishes or needs an answer; starting, stopping or ans
 - **Prayer times from a web service:** needs the network and sends the city out. Rejected.
 - **Location permission:** exact, but one more prompt for a difference of about a minute within a city. Can be added later.
 - **Tasks from Apple Reminders:** already synced, but reminders have no end time. Rejected.
-
 - **AI sessions through hooks:** documented and immediate, but it means editing the settings of each tool and running a command at every step. Rejected for now.
 
 ## Order of work
