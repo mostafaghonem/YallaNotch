@@ -32,6 +32,8 @@ mkdir -p "$app/Contents/Frameworks"
 cp -R Vendor/built/MediaRemoteAdapter.framework "$app/Contents/Frameworks/"
 cp Vendor/built/mediaremote-adapter.pl "$app/Contents/Resources/"
 cp Vendor/built/LICENSE "$app/Contents/Resources/mediaremote-adapter-LICENSE.txt"
+# Every `<library>-LICENSE.txt` shows in the About pane.
+cp Vendor/Adhan/LICENSE "$app/Contents/Resources/Adhan-LICENSE.txt"
 
 if [[ "${NOTCH_ADHOC:-}" == 1 ]]; then
     echo "notice: NOTCH_ADHOC=1, signing ad hoc"

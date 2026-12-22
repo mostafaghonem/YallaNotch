@@ -31,8 +31,16 @@ public struct SurfaceLayout: Equatable, Sendable {
         topCentred(surfaceSize(for: state))
     }
 
+    /// The tab bar at its full width.
     public var tabBarFrame: CGRect {
-        let size = CGSize(width: capped(320), height: 34)
+        tabBarFrame(tabs: nil)
+    }
+
+    /// As wide as `tabs` of 50 points need, 2 apart with 5 at each end, up to the full width.
+    /// Nil gives the full width.
+    public func tabBarFrame(tabs: Int?) -> CGRect {
+        let full: CGFloat = 320
+        let size = CGSize(width: capped(min(full, tabs.map { CGFloat(52 * $0 + 8) } ?? full)), height: 34)
         return CGRect(
             x: geometry.screenFrame.midX - size.width / 2,
             y: surfaceFrame(for: .expanded).minY - 8 - size.height,
@@ -43,7 +51,7 @@ public struct SurfaceLayout: Equatable, Sendable {
         topCentred(CGSize(width: capped(760), height: surfaceSize(for: .expanded).height + 90))
     }
 
-    public func hitRegion(for state: SurfaceState) -> HitRegion {
+    public func hitRegion(for state: SurfaceState, tabs: Int? = nil) -> HitRegion {
         let surface = surfaceFrame(for: state)
         // One point above the screen, so the topmost pointer position counts.
         let top = geometry.screenFrame.maxY + 1
@@ -53,7 +61,7 @@ public struct SurfaceLayout: Equatable, Sendable {
         return HitRegion(rects: [
             rect(surface, outset: 10, top: top),
             // Reaching up to the surface bridges the gap between the two.
-            rect(tabBarFrame, outset: 10, top: surface.minY),
+            rect(tabBarFrame(tabs: tabs), outset: 10, top: surface.minY),
         ])
     }
 

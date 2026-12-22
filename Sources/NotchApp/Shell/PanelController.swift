@@ -8,6 +8,7 @@ final class PanelController {
     let model: SurfaceModel
     let panel: NotchPanel
     var router = PointerRouter()
+    private let modules: ModuleHost
     private let trackingForwarder = TrackingForwarder()
 
     init(
@@ -15,6 +16,7 @@ final class PanelController {
         pointerMoved: @escaping () -> Void, showMenu: @escaping (NSEvent, NSView) -> Void
     ) {
         self.geometry = geometry
+        self.modules = modules
         let layout = SurfaceLayout(geometry: geometry)
         model = SurfaceModel(layout: layout, opensOnHover: opensOnHover)
         panel = NotchPanel(frame: layout.panelFrame)
@@ -35,7 +37,7 @@ final class PanelController {
     }
 
     var hitRegion: HitRegion {
-        model.layout.hitRegion(for: model.state)
+        model.layout.hitRegion(for: model.state, tabs: modules.tabModules.count)
     }
 
     func setIgnoresMouse(_ ignores: Bool) {

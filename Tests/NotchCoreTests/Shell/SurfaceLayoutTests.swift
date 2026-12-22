@@ -28,6 +28,19 @@ struct SurfaceLayoutTests {
         #expect(layout.tabBarFrame == CGRect(x: 575, y: 726, width: 320, height: 34))
     }
 
+    @Test(arguments: [(1, 60.0), (2, 112), (6, 320), (9, 320)])
+    func tabBarShrinksToItsTabsAndStaysCentred(tabs: Int, width: Double) {
+        #expect(layout.tabBarFrame(tabs: tabs) == CGRect(x: 735 - width / 2, y: 726, width: width, height: 34))
+    }
+
+    @Test func theHitRegionFollowsAShorterTabBar() {
+        // Inside the full bar, outside the bar of two tabs and its 10 points.
+        let point = CGPoint(x: 600, y: 740)
+        #expect(layout.hitRegion(for: .expanded).contains(point))
+        #expect(!layout.hitRegion(for: .expanded, tabs: 2).contains(point))
+        #expect(layout.hitRegion(for: .expanded, tabs: 2).contains(CGPoint(x: 735, y: 740)))
+    }
+
     @Test func panelFrameIs760WideAnd90TallerThanExpanded() {
         #expect(layout.panelFrame == CGRect(x: 355, y: 678, width: 760, height: 278))
     }

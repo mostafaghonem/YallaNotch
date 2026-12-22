@@ -103,7 +103,8 @@ struct SurfaceView: View {
                 AlertView(
                     alert: alert, hasHardwareNotch: model.layout.hasHardwareNotch,
                     notchWidth: notch.width, size: size)
-                    .modifier(OpensSurface(hint: openHint, open: open))
+                    // A press on an alert that takes clicks does that instead of opening.
+                    .modifier(OpensSurface(hint: alert.handlesClick ? "" : openHint, open: open))
                     .transition(contentTransition)
             }
         case .expanded:
@@ -127,7 +128,7 @@ struct SurfaceView: View {
     /// Drawn so that the tab bar's part of the hit region is never invisible.
     private var tabBar: some View {
         let layout = model.layout
-        let frame = layout.tabBarFrame
+        let frame = layout.tabBarFrame(tabs: host.tabModules.count)
         return TabBar(host: host)
             .frame(width: frame.width, height: frame.height)
             .modifier(SurfaceFill(shape: Capsule()))

@@ -13,6 +13,8 @@ struct TabBar: View {
                 button(item, isSelected: item.id == selected)
             }
         }
+        // Keeps the end buttons inside the round ends of the bar, as `tabBarFrame(tabs:)` counts.
+        .padding(.horizontal, 5)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(host.l10n("tabs.label", table: "Shell"))
     }
@@ -26,8 +28,11 @@ struct TabBar: View {
                 .symbolVariant(isSelected ? .fill : .none)
                 .font(isSelected ? Theme.Fonts.tabSelected : Theme.Fonts.tab)
                 .foregroundStyle(isSelected ? theme.accent : theme.textSecondary)
-                .frame(width: 50, height: 28)
-                .overlay(alignment: .topTrailing) { badge(item.badge) }
+                // Narrower when there are so many that they would not fit, never under 24 pt.
+                .frame(minWidth: 24, maxWidth: 50)
+                .frame(height: 28)
+                // Placed from the middle, so that it stays off the symbol on a narrow button.
+                .overlay(alignment: .top) { badge(item.badge) }
         }
         .buttonStyle(.notch(isSelected ? .selected : .plain))
         .help(title)
@@ -45,12 +50,12 @@ struct TabBar: View {
                 .padding(.horizontal, 4)
                 .frame(minWidth: 15, minHeight: 15)
                 .background(theme.accent, in: Capsule())
-                .offset(x: -3, y: -2)
+                .offset(x: 13, y: -3)
         }
     }
 
     private var items: [Item] {
-        host.modules.compactMap { module in
+        host.tabModules.compactMap { module in
             module.tab.map { Item(id: module.id, tab: $0, badge: module.badge.flatMap { $0 > 0 ? $0 : nil }) }
         }
     }

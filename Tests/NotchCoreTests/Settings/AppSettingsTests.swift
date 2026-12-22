@@ -19,6 +19,7 @@ struct AppSettingsTests {
     private let keys = [
         "settings.theme", "settings.language", "settings.opensOnHover",
         "settings.showsOnAllDisplays", "settings.disabledPills", "settings.disabledAlerts",
+        "settings.hiddenTabs",
     ]
 
     private func expectDefaultValues(_ settings: AppSettings) {
@@ -28,6 +29,7 @@ struct AppSettingsTests {
         #expect(settings.showsOnAllDisplays)
         #expect(settings.disabledPills == [])
         #expect(settings.disabledAlerts == [])
+        #expect(settings.hiddenTabs == [])
     }
 
     @Test func emptyStoreGivesDefaultsAndWritesNothing() throws {
@@ -46,6 +48,7 @@ struct AppSettingsTests {
             settings.showsOnAllDisplays = false
             settings.disabledPills = [.music]
             settings.disabledAlerts = [.lowBattery, .charging]
+            settings.hiddenTabs = [.tray, .camera]
 
             #expect(defaults.string(forKey: "settings.theme") == "glass")
             #expect(defaults.string(forKey: "settings.language") == "arabic")
@@ -53,6 +56,7 @@ struct AppSettingsTests {
             #expect(defaults.object(forKey: "settings.showsOnAllDisplays") as? Bool == false)
             #expect(defaults.stringArray(forKey: "settings.disabledPills") == ["music"])
             #expect(defaults.stringArray(forKey: "settings.disabledAlerts") == ["charging", "lowBattery"])
+            #expect(defaults.stringArray(forKey: "settings.hiddenTabs") == ["camera", "tray"])
 
             let reloaded = AppSettings(defaults: defaults)
             #expect(reloaded.theme == .glass)
@@ -61,6 +65,7 @@ struct AppSettingsTests {
             #expect(!reloaded.showsOnAllDisplays)
             #expect(reloaded.disabledPills == [.music])
             #expect(reloaded.disabledAlerts == [.lowBattery, .charging])
+            #expect(reloaded.hiddenTabs == [.tray, .camera])
         }
     }
 
@@ -70,6 +75,7 @@ struct AppSettingsTests {
             defaults.set("french", forKey: "settings.language")
             defaults.set(["weather"], forKey: "settings.disabledPills")
             defaults.set(["rain"], forKey: "settings.disabledAlerts")
+            defaults.set(["weather"], forKey: "settings.hiddenTabs")
             expectDefaultValues(AppSettings(defaults: defaults))
         }
     }
@@ -88,8 +94,28 @@ struct AppSettingsTests {
         }
     }
 
+    @Test func homeIsNeverHidden() throws {
+        try withDefaults { defaults in
+            defaults.set(["home", "music", "weather"], forKey: "settings.hiddenTabs")
+            let settings = AppSettings(defaults: defaults)
+            #expect(settings.hiddenTabs == [.music])
+            settings.hiddenTabs = [.home, .timer]
+            #expect(settings.hiddenTabs == [.timer])
+            #expect(defaults.stringArray(forKey: "settings.hiddenTabs") == ["timer"])
+            settings.set(.home, shown: false)
+            #expect(settings.isShown(.home))
+            #expect(settings.hiddenTabs == [.timer])
+        }
+    }
+
+    @Test func everyTabButHomeAndTheTablessBatteryHasASwitch() {
+        #expect(ModuleID.hideableTabs == [.music, .timer, .calendar, .tray, .camera, .tasks, .prayer, .sessions])
+    }
+
     @Test func choicesAreInTheirDeclaredOrder() {
-        #expect(ModuleID.allCases == [.home, .music, .timer, .calendar, .tray, .camera, .battery])
+        #expect(ModuleID.allCases == [
+            .home, .music, .timer, .calendar, .tray, .camera, .battery, .tasks, .prayer, .sessions,
+        ])
         #expect(ThemeID.allCases == [.black, .white, .glass])
         #expect(LanguageChoice.allCases == [.system, .english, .arabic])
     }
@@ -117,6 +143,18 @@ struct ActivitySwitchTests {
         #expect(!settings.isOn(kind))
         settings.set(kind, on: true)
         #expect(settings.disabledPills == [])
+    }
+
+    @Test(arguments: ModuleID.hideableTabs)
+    func eachTabSwitchesOnItsOwn(tab: ModuleID) throws {
+        let (settings, clean) = try settings()
+        defer { clean() }
+        #expect(settings.isShown(tab))
+        settings.set(tab, shown: false)
+        #expect(settings.hiddenTabs == [tab])
+        #expect(!settings.isShown(tab))
+        settings.set(tab, shown: true)
+        #expect(settings.hiddenTabs == [])
     }
 
     @Test(arguments: AlertKind.allCases)

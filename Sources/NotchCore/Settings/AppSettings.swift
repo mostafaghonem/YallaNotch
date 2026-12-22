@@ -19,6 +19,7 @@ public final class AppSettings {
         static let showsOnAllDisplays = "settings.showsOnAllDisplays"
         static let disabledPills = "settings.disabledPills"
         static let disabledAlerts = "settings.disabledAlerts"
+        static let hiddenTabs = "settings.hiddenTabs"
     }
 
     @ObservationIgnored private let defaults: UserDefaults
@@ -42,6 +43,18 @@ public final class AppSettings {
         didSet { defaults.set(disabledAlerts.map(\.rawValue).sorted(), forKey: Key.disabledAlerts) }
     }
 
+    /// Never Home.
+    public var hiddenTabs: Set<ModuleID> {
+        didSet {
+            // Sets itself once more, without Home, and saves then.
+            guard !hiddenTabs.contains(.home) else {
+                hiddenTabs.remove(.home)
+                return
+            }
+            defaults.set(hiddenTabs.map(\.rawValue).sorted(), forKey: Key.hiddenTabs)
+        }
+    }
+
     public init(defaults: UserDefaults) {
         self.defaults = defaults
         theme = defaults.string(forKey: Key.theme).flatMap(ThemeID.init) ?? .black
@@ -51,6 +64,8 @@ public final class AppSettings {
         showsOnAllDisplays = defaults.object(forKey: Key.showsOnAllDisplays) as? Bool ?? true
         disabledPills = Set((defaults.stringArray(forKey: Key.disabledPills) ?? []).compactMap(PillKind.init))
         disabledAlerts = Set((defaults.stringArray(forKey: Key.disabledAlerts) ?? []).compactMap(AlertKind.init))
+        hiddenTabs = Set((defaults.stringArray(forKey: Key.hiddenTabs) ?? []).compactMap(ModuleID.init))
+            .subtracting([.home])
     }
 }
 
@@ -65,5 +80,11 @@ extension AppSettings {
 
     public func set(_ kind: AlertKind, on: Bool) {
         if on { disabledAlerts.remove(kind) } else { disabledAlerts.insert(kind) }
+    }
+
+    public func isShown(_ tab: ModuleID) -> Bool { !hiddenTabs.contains(tab) }
+
+    public func set(_ tab: ModuleID, shown: Bool) {
+        if shown { hiddenTabs.remove(tab) } else { hiddenTabs.insert(tab) }
     }
 }

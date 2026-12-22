@@ -5,6 +5,7 @@ import NotchCore
 /// and applies the result. Neither monitor needs Accessibility or Input Monitoring permission.
 final class MouseTracker {
     private let surfaces: () -> [PanelController]
+    private let acceptsFileDrags: () -> Bool
     private var monitors: [Any] = []
     private var dragDetector = FileDragDetector(changeCount: NSPasteboard(name: .drag).changeCount)
     private var isSyncing = false
@@ -19,8 +20,9 @@ final class MouseTracker {
         .mouseMoved, .leftMouseDragged, .rightMouseDragged, .leftMouseDown, .rightMouseDown, .leftMouseUp,
     ]
 
-    init(surfaces: @escaping () -> [PanelController]) {
+    init(surfaces: @escaping () -> [PanelController], acceptsFileDrags: @escaping () -> Bool) {
         self.surfaces = surfaces
+        self.acceptsFileDrags = acceptsFileDrags
     }
 
     func start() {
@@ -68,7 +70,7 @@ final class MouseTracker {
             needsSync = click != nil
             // The primary button only. Without it there is no drag, so the pasteboard is left alone.
             let isButtonDown = NSEvent.pressedMouseButtons & 1 != 0
-            let isFileDrag = isButtonDown && isDraggingFiles()
+            let isFileDrag = isButtonDown && acceptsFileDrags() && isDraggingFiles()
             let sample = PointerRouter.Sample(
                 location: click ?? NSEvent.mouseLocation,
                 isButtonDown: isButtonDown, isFileDrag: isFileDrag, isClick: click != nil)
