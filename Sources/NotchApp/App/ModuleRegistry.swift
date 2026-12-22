@@ -12,6 +12,7 @@ enum ModuleRegistry {
             CameraModule(context: pinningSeparately(context)),
             BatteryModule(context: pinningSeparately(context)),
             SessionsModule(context: pinningSeparately(context)),
+            LinksModule(context: pinningSeparately(context)),
         ]
         return [HomeModule(context: context, features: features)] + features
     }

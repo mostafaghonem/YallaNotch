@@ -21,3 +21,4 @@
 "notice.full" = "The tray is full (%lld items)";
 "notice.receiveFailed" = "A file couldn’t be added";
 "notice.airDropFailed" = "AirDrop couldn’t send the files";
+"alert.airDropSent" = "Sent by AirDrop";

@@ -219,8 +219,18 @@ final class TrayModule: NotchModule {
             shared[url.path] = count > 0 ? count : nil
         }
         store.purge(keeping: Array(shared.keys))
+        if error == nil { context.postAlert(sentAlert(files: urls.count, now: Date())) }
         // Closing the window is the user's choice, not a failure.
         if let error, (error as? CocoaError)?.code != .userCancelled { notice = .airDropFailed }
+    }
+
+    /// How many, never which.
+    func sentAlert(files count: Int, now: Date) -> NotchAlert {
+        NotchAlert(
+            kind: .airDropSent, symbol: "checkmark.circle.fill",
+            message: context.l10n("alert.airDropSent", table: "Tray"),
+            trailing: context.l10n("alert.files", table: "Tray", count), tint: .positive, createdAt: now,
+            tab: .tray)
     }
 
     // MARK: - Drags
