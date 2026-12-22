@@ -38,6 +38,8 @@ struct TimerHomeCard: View {
                         }
                     }
                     .lineLimit(1)
+                    // "استراحة طويلة" and "متوقف مؤقتًا" together are wider than a narrow card.
+                    .minimumScaleFactor(0.8)
                     Text(TimerText.clock(seconds, of: module.engine.length, locale: locale))
                         .font(Theme.Fonts.number)
                         .foregroundStyle(isPaused ? theme.textSecondary : theme.textPrimary)
