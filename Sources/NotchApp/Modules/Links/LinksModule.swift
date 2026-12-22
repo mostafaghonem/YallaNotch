@@ -59,6 +59,14 @@ final class LinksModule: NotchModule {
         return true
     }
 
+    /// Offered only while the latest cleaning can still be undone.
+    var menuItem: ModuleMenuItem? {
+        guard let cleanup, let id = cleanup.restorable else { return nil }
+        return ModuleMenuItem(title: context.l10n("menu.restore", table: "Links")) { [weak cleanup] in
+            cleanup?.restore(id)
+        }
+    }
+
     /// The link itself is not shown.
     func notchAlert(id: UUID = UUID(), now: Date) -> NotchAlert {
         NotchAlert(

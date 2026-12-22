@@ -96,6 +96,17 @@ public final class LinkCleanup {
         await clean(clipboard, count: glance.changeCount, run: run)
     }
 
+    /// The latest cleaning, while its original can still come back.
+    public var restorable: UUID? {
+        guard let clipboard, let kept, watch?.canRestore(changeCount: clipboard.changeCount()) == true,
+            now().timeIntervalSince(kept.since) < Self.longestKept
+        else { return nil }
+        return kept.id
+    }
+
+    /// Whether an original is still kept, whether or not it can still be restored. For the tests.
+    var keepsOriginal: Bool { kept != nil }
+
     /// Puts the original back, if `id` is the latest cleaning and nothing has been copied since.
     public func restore(_ id: UUID) {
         guard let clipboard, kept?.id == id else { return }

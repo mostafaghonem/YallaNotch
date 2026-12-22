@@ -295,9 +295,54 @@ struct LinkCleanupTests {
         let id = try #require(await rig.cleanOne())
         rig.cleanup.setOn(false)
         #expect(rig.timers == 0)
+        #expect(!rig.cleanup.keepsOriginal)
+        #expect(rig.cleanup.restorable == nil)
         rig.cleanup.setOn(true)
+        #expect(rig.cleanup.restorable == nil)
+        rig.clipboard.forgetCalls()
         rig.cleanup.restore(id)
+        #expect(!rig.clipboard.asked.contains("write"))
+        #expect(!rig.clipboard.asked.contains("restore"))
         #expect(rig.clipboard.text == cleaned)
+    }
+
+    /// What is on the clipboard when the switch goes back on is left alone, even when the read that
+    /// began before the switch went off ends after it.
+    @Test func switchingOffAndOnDuringTheReadGivesItUp() async {
+        let rig = Rig()
+        rig.cleanup.setOn(true)
+        rig.clipboard.copy(tracked)
+        rig.clipboard.during["original"] = {
+            rig.cleanup.setOn(false)
+            rig.cleanup.setOn(true)
+        }
+        await rig.cleanup.look()
+        #expect(!rig.clipboard.asked.contains("write"))
+        #expect(rig.clipboard.text == tracked)
+        #expect(rig.alerts == [])
+    }
+
+    @Test func restorableIsTheLatestCleaningUntilAnotherCopy() async throws {
+        let rig = Rig()
+        let id = try #require(await rig.cleanOne())
+        #expect(rig.cleanup.restorable == id)
+        rig.clipboard.copy("something else")
+        #expect(rig.cleanup.restorable == nil)
+    }
+
+    @Test func restorableEndsAfterAMinuteAndAfterARestore() async throws {
+        let rig = Rig()
+        let id = try #require(await rig.cleanOne())
+        rig.now += 59
+        #expect(rig.cleanup.restorable == id)
+        rig.now += 1
+        #expect(rig.cleanup.restorable == nil)
+
+        let other = Rig()
+        let otherID = try #require(await other.cleanOne())
+        other.cleanup.restore(otherID)
+        #expect(other.clipboard.text == tracked)
+        #expect(other.cleanup.restorable == nil)
     }
 
     @Test(arguments: LinkCleanup.Away.allCases)
@@ -306,6 +351,8 @@ struct LinkCleanupTests {
         let id = try #require(await rig.cleanOne())
         rig.cleanup.set(reason, true)
         #expect(rig.timers == 0)
+        #expect(!rig.cleanup.keepsOriginal)
+        #expect(rig.cleanup.restorable == nil)
         rig.clipboard.forgetCalls()
         await rig.cleanup.look()
         #expect(rig.clipboard.asked == [])
