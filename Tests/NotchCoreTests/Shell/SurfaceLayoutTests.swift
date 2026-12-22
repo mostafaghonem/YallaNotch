@@ -32,6 +32,11 @@ struct SurfaceLayoutTests {
         #expect(layout.panelFrame == CGRect(x: 355, y: 678, width: 760, height: 278))
     }
 
+    @Test func saysWhetherTheMiddleIsBehindACamera() {
+        #expect(layout.hasHardwareNotch)
+        #expect(!SurfaceLayout(geometry: plainGeometry(externalFrame)).hasHardwareNotch)
+    }
+
     @Test func secondDisplayWithoutNotchGetsAFloatingPill() {
         let external = SurfaceLayout(geometry: plainGeometry(externalFrame))
         #expect(external.surfaceSize(for: .idle) == CGSize(width: 160, height: 25))
