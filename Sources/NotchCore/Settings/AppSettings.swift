@@ -53,3 +53,17 @@ public final class AppSettings {
         disabledAlerts = Set((defaults.stringArray(forKey: Key.disabledAlerts) ?? []).compactMap(AlertKind.init))
     }
 }
+
+/// The switches of the settings window, which store what is off.
+extension AppSettings {
+    public func isOn(_ kind: PillKind) -> Bool { !disabledPills.contains(kind) }
+    public func isOn(_ kind: AlertKind) -> Bool { !disabledAlerts.contains(kind) }
+
+    public func set(_ kind: PillKind, on: Bool) {
+        if on { disabledPills.remove(kind) } else { disabledPills.insert(kind) }
+    }
+
+    public func set(_ kind: AlertKind, on: Bool) {
+        if on { disabledAlerts.remove(kind) } else { disabledAlerts.insert(kind) }
+    }
+}

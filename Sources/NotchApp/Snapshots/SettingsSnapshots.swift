@@ -1,0 +1,84 @@
+#if DEBUG
+import AppKit
+import NotchCore
+import SwiftUI
+
+/// The settings window in each pane and state. Its login item is a stand-in: the real one would
+/// change the user's login items.
+enum SettingsSnapshots {
+    enum Appearance: CaseIterable {
+        case light, dark
+
+        var name: NSAppearance.Name { self == .light ? .aqua : .darkAqua }
+    }
+
+    struct Scene {
+        let name: String
+        let pane: SettingsPane
+        var login = LoginItemStatus.off
+        var failsToSwitch = false
+        var accessibility = ForcedAccessibility()
+        var adjust: (AppSettings) -> Void = { _ in }
+    }
+
+    static let scenes: [Scene] = [
+        Scene(name: "general-off", pane: .general),
+        Scene(name: "general-on", pane: .general, login: .on) {
+            $0.opensOnHover = false
+            $0.showsOnAllDisplays = false
+        },
+        Scene(name: "general-approval", pane: .general, login: .requiresApproval),
+        Scene(name: "general-not-found", pane: .general, login: .notFound),
+        Scene(name: "general-error", pane: .general, failsToSwitch: true),
+        Scene(name: "appearance-black", pane: .appearance),
+        Scene(name: "appearance-white", pane: .appearance) { $0.theme = .white },
+        Scene(name: "appearance-glass", pane: .appearance) { $0.theme = .glass },
+        Scene(
+            name: "appearance-contrast", pane: .appearance,
+            accessibility: ForcedAccessibility(increasedContrast: true)) { $0.theme = .glass },
+        Scene(
+            name: "appearance-reduced", pane: .appearance,
+            accessibility: ForcedAccessibility(reducedTransparency: true)) { $0.theme = .glass },
+        Scene(name: "activities", pane: .activities),
+        Scene(name: "activities-off", pane: .activities) {
+            $0.disabledPills = [.music]
+            $0.disabledAlerts = [.charging, .timerFinished]
+        },
+        Scene(name: "about", pane: .about),
+    ]
+
+    static func window(_ scene: Scene, appearance: Appearance, language: LanguageChoice, region: Locale) -> NSWindow {
+        let settings = AppSettings(defaults: BlankDefaults())
+        settings.language = language
+        scene.adjust(settings)
+        let controller = SettingsWindow(
+            settings: settings, l10n: L10n(settings: settings, baseLocale: region),
+            loginItem: StandInLoginItem(status: scene.login, fails: scene.failsToSwitch))
+        controller.pane.pane = scene.pane
+        controller.accessibility = scene.accessibility
+        controller.photographed = true
+        let window = controller.makeWindow()
+        window.appearance = NSAppearance(named: appearance.name)
+        controller.relabel()
+        if scene.failsToSwitch { controller.login.setOn(true) }
+        return window
+    }
+}
+
+private final class StandInLoginItem: LoginItemService {
+    let status: LoginItemStatus
+    private let fails: Bool
+
+    init(status: LoginItemStatus, fails: Bool) {
+        self.status = status
+        self.fails = fails
+    }
+
+    func register() throws {
+        if fails { throw CocoaError(.featureUnsupported) }
+    }
+
+    func unregister() throws {}
+    func openSystemSettings() {}
+}
+#endif

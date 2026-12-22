@@ -39,6 +39,11 @@ private struct NotchButtonBody: View {
             cornerRadius: kind == .card ? theme.cardRadius : .infinity, style: .continuous)
         label
             .background(fill, in: shape)
+            .overlay {
+                if kind == .selected, let ring = theme.selectionStroke {
+                    Ring(width: 1.5).fill(ring, style: FillStyle(eoFill: true)).allowsHitTesting(false)
+                }
+            }
             .overlay(shape.fill(theme.textPrimary.opacity(feedback)).allowsHitTesting(false))
             // The system focus ring follows this shape.
             .contentShape([.interaction, .focusEffect], shape)
@@ -62,7 +67,7 @@ private struct NotchButtonBody: View {
     private var fill: Color {
         switch kind {
         case .plain, .card: .clear
-        case .selected: theme.card
+        case .selected: theme.selection
         case .prominent: theme.accent
         }
     }
@@ -121,5 +126,16 @@ private struct HoverTracker: NSViewRepresentable {
         override func hitTest(_ point: NSPoint) -> NSView? { nil }
         override func mouseEntered(with event: NSEvent) { changed?(true) }
         override func mouseExited(with event: NSEvent) { changed?(false) }
+    }
+}
+
+/// The edge of a capsule, filled between two outlines. Stroking one left spurs at both ends.
+struct Ring: Shape {
+    let width: CGFloat
+
+    nonisolated func path(in rect: CGRect) -> Path {
+        var path = Capsule().path(in: rect)
+        path.addPath(Capsule().path(in: rect.insetBy(dx: width, dy: width)))
+        return path
     }
 }

@@ -6,6 +6,9 @@ nonisolated struct Theme: Sendable {
     let surface: Color
     let card: Color
     let cardStroke: Color
+    /// The fill of the chosen one of a set, and the ring Increase Contrast draws around it.
+    let selection: Color
+    let selectionStroke: Color?
     let textPrimary: Color
     let textSecondary: Color
     let accent: Color
@@ -14,23 +17,28 @@ nonisolated struct Theme: Sendable {
     let critical: Color
     let cardRadius: CGFloat = 14
     let surfaceRadius: CGFloat = 28
-    /// The surface is drawn with the system glass material, tinted with `surface`.
+    /// The surface is drawn on the system glass material, under `surface` at `surfaceOpacity`.
     let isGlass: Bool
+    let surfaceOpacity: Double
     let colorScheme: ColorScheme
 
-    init(_ id: ThemeID) {
-        let palette = ThemePalette(id)
+    init(_ id: ThemeID, increasedContrast: Bool = false, reduceTransparency: Bool = false) {
+        let palette = ThemePalette(id, increasedContrast: increasedContrast)
+        // With Reduce Transparency glass is a solid surface, with solid fills on it.
+        let glass = palette.surfaceOpacity < 1 && !reduceTransparency
         surface = Color(palette.surface)
-        // On glass a darker fill cannot be told from the material, so a card is a wash of light.
-        card = id == .glass ? Color(palette.textPrimary).opacity(0.12) : Color(palette.card)
+        card = glass ? Color(palette.textPrimary).opacity(palette.cardWash) : Color(palette.card)
+        selection = glass ? Color(palette.textPrimary).opacity(palette.selectionWash) : Color(palette.selection)
         cardStroke = Color(palette.cardStroke)
+        selectionStroke = palette.selectionStroke.map(Color.init)
         textPrimary = Color(palette.textPrimary)
         textSecondary = Color(palette.textSecondary)
         accent = Color(palette.accent)
         positive = Color(palette.positive)
         warning = Color(palette.warning)
         critical = Color(palette.critical)
-        isGlass = id == .glass
+        isGlass = glass
+        surfaceOpacity = glass ? palette.surfaceOpacity : 1
         colorScheme = id == .white ? .light : .dark
     }
 
@@ -41,6 +49,14 @@ nonisolated struct Theme: Sendable {
         case .warning: warning
         case .critical: critical
         }
+    }
+
+    /// The stand-in desktop behind the settings window's theme previews: flat colours, so that
+    /// glass has something to let through. Not part of any theme.
+    enum PreviewDesktop {
+        static let ground = Color(.sRGB, red: 0.36, green: 0.43, blue: 0.52)
+        static let warm = Color(.sRGB, red: 0.93, green: 0.80, blue: 0.62)
+        static let cool = Color(.sRGB, red: 0.55, green: 0.85, blue: 0.82)
     }
 
     /// Nothing smaller than 11 pt, which on macOS is `subheadline`.

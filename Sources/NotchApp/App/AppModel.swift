@@ -16,7 +16,7 @@ final class AppModel {
         let l10n = L10n(settings: settings)
         let host = ModuleHost(settings: settings, l10n: l10n)
         let displays = DisplayCoordinator(settings: settings, host: host)
-        let settingsWindow = SettingsWindow(l10n: l10n)
+        let settingsWindow = SettingsWindow(settings: settings, l10n: l10n, loginItem: SystemLoginItem())
         self.host = host
         self.displays = displays
 
