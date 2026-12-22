@@ -25,10 +25,7 @@ enum SnapshotRenderer {
     /// Returns the process's exit code.
     static func run(directory: String) -> Int32 {
         let folder = URL(fileURLWithPath: directory, isDirectory: true)
-        // A suite of its own: the running app's settings must not change.
-        let suite = "notch.snapshots.\(ProcessInfo.processInfo.processIdentifier)"
-        guard let defaults = UserDefaults(suiteName: suite) else { return 1 }
-        defer { defaults.removePersistentDomain(forName: suite) }
+        let defaults = BlankDefaults()
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             var count = 0
@@ -132,6 +129,16 @@ enum SnapshotRenderer {
         }
         return sheet
     }
+}
+
+/// Reads nothing and keeps nothing: snapshots start from the default settings, whatever the
+/// user chose, and leave no preferences behind. `Sendable` is safe, as it has no state.
+private nonisolated final class BlankDefaults: UserDefaults, @unchecked Sendable {
+    override func object(forKey defaultName: String) -> Any? { nil }
+    override func string(forKey defaultName: String) -> String? { nil }
+    override func stringArray(forKey defaultName: String) -> [String]? { nil }
+    override func set(_ value: Any?, forKey defaultName: String) {}
+    override func set(_ value: Bool, forKey defaultName: String) {}
 }
 
 /// Stands in for a desktop, so that black, white and glass all show.
