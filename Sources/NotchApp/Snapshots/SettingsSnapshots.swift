@@ -18,6 +18,8 @@ enum SettingsSnapshots {
         var login = LoginItemStatus.off
         var failsToSwitch = false
         var accessibility = ForcedAccessibility()
+        /// How far down a pane taller than the window is photographed, from 0 to 1.
+        var scroll = 0.0
         var adjust: (AppSettings) -> Void = { _ in }
     }
 
@@ -40,9 +42,15 @@ enum SettingsSnapshots {
             name: "appearance-reduced", pane: .appearance,
             accessibility: ForcedAccessibility(reducedTransparency: true)) { $0.theme = .glass },
         Scene(name: "activities", pane: .activities),
+        Scene(name: "activities-middle", pane: .activities, scroll: 0.5),
+        Scene(name: "activities-end", pane: .activities, scroll: 1),
         Scene(name: "activities-off", pane: .activities) {
             $0.disabledPills = [.music]
             $0.disabledAlerts = [.charging, .timerFinished]
+        },
+        Scene(name: "activities-end-off", pane: .activities, scroll: 1) {
+            $0.disabledAlerts = [.prayerTime]
+            $0.hiddenTabs = [.camera, .sessions]
         },
         Scene(name: "about", pane: .about),
     ]

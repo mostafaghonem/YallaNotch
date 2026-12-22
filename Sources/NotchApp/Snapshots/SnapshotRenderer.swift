@@ -62,7 +62,7 @@ enum SnapshotRenderer {
                         let image = try autoreleasepool {
                             let window = SettingsSnapshots.window(
                                 scene, appearance: appearance, language: language.choice, region: language.region)
-                            return try capture(window, to: file)
+                            return try capture(window, scrolledTo: scene.scroll, to: file)
                         }
                         guard let image else { return 1 }
                         shots.append(Shot(name: scene.name, column: "\(appearance)", size: image, file: file))
@@ -92,16 +92,33 @@ enum SnapshotRenderer {
     }
 
     /// Draws a window that is never shown, title bar included.
-    private static func capture(_ window: NSWindow, to file: URL) throws -> CGSize? {
+    private static func capture(_ window: NSWindow, scrolledTo fraction: Double, to file: URL) throws -> CGSize? {
         guard let frame = window.contentView?.superview else { return nil }
         frame.layoutSubtreeIfNeeded()
         // Longer than a panel needs: forms and tab views settle over a few turns.
         RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.2))
+        if fraction > 0 {
+            guard scroll(in: frame, to: fraction) else { return nil }
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.2))
+        }
         guard let image = bitmap(size: frame.bounds.size, scale: 2) else { return nil }
         frame.cacheDisplay(in: frame.bounds, to: image)
         window.contentView = nil
         try write(image, to: file)
         return image.size
+    }
+
+    /// Scrolls the first scroll view found, which in a pane is the form. False if there is none.
+    private static func scroll(in view: NSView, to fraction: Double) -> Bool {
+        guard let scrollView = view as? NSScrollView, let content = scrollView.documentView else {
+            return view.subviews.contains { scroll(in: $0, to: fraction) }
+        }
+        let clip = scrollView.contentView
+        let hidden = max(0, content.frame.height - clip.bounds.height)
+        let y = content.isFlipped ? hidden * fraction : hidden * (1 - fraction)
+        clip.scroll(to: CGPoint(x: clip.bounds.minX, y: y))
+        scrollView.reflectScrolledClipView(clip)
+        return true
     }
 
     private static func writeSheet(_ shots: [Shot], to file: URL) throws -> Bool {
