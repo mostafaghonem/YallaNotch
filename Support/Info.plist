@@ -29,6 +29,8 @@
     <true/>
     <key>NSCalendarsFullAccessUsageDescription</key>
     <string>Notch shows your upcoming events. It only reads your calendar and never changes it.</string>
+    <key>NSCameraUseContinuityCameraDeviceType</key>
+    <true/>
     <key>NSCameraUsageDescription</key>
     <string>Notch uses the camera as a mirror while the camera tab is open. Nothing is recorded or saved.</string>
 </dict>

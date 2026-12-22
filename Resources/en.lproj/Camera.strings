@@ -1,0 +1,22 @@
+"tab.title" = "Camera";
+
+"access.message" = "See yourself before a call. Nothing is recorded.";
+"access.allow" = "Allow Camera";
+"denied.message" = "Camera access is off. Turn it on for Notch in Privacy & Security.";
+"restricted.message" = "This Mac restricts camera access. Check Screen Time or ask whoever manages this Mac.";
+"settings.open" = "Open Camera Settings";
+"none.message" = "No camera found. Connect one to use the mirror.";
+
+"choose.message" = "No built-in camera. Choose which camera to use.";
+"suspended.message" = "The camera is blocked. Open the lid or the camera cover.";
+"lost.disconnected" = "The camera was disconnected. Reconnect it, or try again.";
+"lost.interrupted" = "The camera was interrupted. Another app may be using it. Close it, then try again.";
+"lost.failed" = "The camera stopped. Close other apps that use it, then try again.";
+"retry" = "Try Again";
+
+"picker.label" = "Camera";
+"picker.choose" = "Choose Camera";
+"mirror.label" = "Camera mirror";
+"mirror.on" = "Camera on";
+"mirror.starting" = "Camera starting";
+"mirror.off" = "Camera off";
