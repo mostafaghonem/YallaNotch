@@ -1,12 +1,13 @@
-# Tasks, prayer times and new alerts
+# Tasks, prayer times, new alerts and AI sessions
 
-2026-12-22. **Status: waiting for the owner's approval. Nothing here is built.** It moves tasks (from version 2) and prayer times (from version 3) into version 1, and adds alerts.
+2026-12-22. **Status: waiting for the owner's approval. Nothing here is built.** It moves tasks (from version 2) and prayer times (from version 3) into version 1, and adds alerts and a section for running AI sessions.
 
 ## Asked for by the owner
 1. Tasks with a start and end time. The one whose time is now is green.
 2. An alert when a task's time starts, saying what to do now.
 3. Prayer times, with a countdown to the next prayer.
 4. Alerts for the adhan, AirDrop, the battery and cleaned links.
+5. A section for the AI sessions that are running, with a headline for what each is actually doing.
 
 Everything below that is not in this list is a proposal.
 
@@ -49,8 +50,24 @@ Everything below that is not in this list is a proposal.
 - Items marked as hidden or temporary, such as passwords, are skipped. Nothing is stored or sent. Short links are not followed.
 - There is no system notice for a new copy, so the change count is checked about once a second while the feature is on. This is the one exception to the rule against polling.
 
+## AI sessions
+- A tab with one row for each session: its title, the tool, the project folder's name, its state, and one line for what it is doing now.
+- States: working, waiting for you, idle. Working ones come first. Said in words, not only by colour.
+- First version: Claude Code and Codex, the two in use on this Mac. Others can follow where they keep readable sessions. Ordinary chats in the ChatGPT, Gemini and Claude apps cannot be read, and the empty state says which tools are covered.
+- **Claude Code:** titles and states come from its own command, `claude agents --json` (0.14 s here). The line for what it is doing is the description of its latest step, read from the end of the session's log. Checked on this Mac.
+- **Codex:** the title comes from its session index, and working or done from the end of its log. Its steps have no description, so the line is general, such as "Running a command". The files were looked at; showing them live is not proven yet.
+- The logs are not a documented format and an update can change them. Then the row keeps its title and state and leaves the line out, or says that the tool could not be read. It never guesses.
+- Read only: no settings of those tools are changed, and nothing is sent to a session. Key files beside the session files are never opened.
+- Titles and lines stay in memory. They are not stored, logged or sent. They are visible to anyone who can see the screen while the tab is open.
+- Refreshed every 2 seconds while the tab is open, and not at all while it is closed.
+- Clicking a row brings that session's app to the front, where it can be found.
+- To confirm while building: that `claude agents --json` starts nothing and changes nothing, and that it is found when the app is opened from Finder.
+
+## Tabs
+With tasks, prayer and AI sessions there are nine. Settings gets a switch for each tab except Home.
+
 ## Left out
-Ticking off prayers, sunnah, adhkar and Quran; repeating tasks; clipboard history; reminders before a task or prayer.
+Alerts when an AI session finishes or needs an answer; starting, stopping or answering a session from the notch. Ticking off prayers, sunnah, adhkar and Quran; repeating tasks; clipboard history; reminders before a task or prayer.
 
 ## Approaches considered
 - **Own prayer calculation:** no library, but a mistake is easy to make and hard to notice. Rejected.
@@ -58,14 +75,17 @@ Ticking off prayers, sunnah, adhkar and Quran; repeating tasks; clipboard histor
 - **Location permission:** exact, but one more prompt for a difference of about a minute within a city. Can be added later.
 - **Tasks from Apple Reminders:** already synced, but reminders have no end time. Rejected.
 
+- **AI sessions through hooks:** documented and immediate, but it means editing the settings of each tool and running a command at every step. Rejected for now.
+
 ## Order of work
 1. Finish and merge the settings task.
 2. One commit with what is shared: new alert and pill kinds, how long each alert shows and stays valid.
-3. Tasks and prayer in parallel. Typing in the panel comes first in the tasks work and is tried by the owner, because it has never been tested live.
+3. Tasks, prayer and AI sessions in parallel. Typing in the panel comes first in the tasks work and is tried by the owner, because it has never been tested live.
 4. AirDrop and link alerts.
 5. Then the Arabic pass, polish and packaging, as planned.
 
 ## Checks
 - Prayer times for Cairo on a winter and a summer date against independently published times.
 - Link cleaning is tested on a private clipboard, never the owner's.
+- AI sessions are tested with made-up session files. Real titles never go into tests, reports or snapshots.
 - The same review as every other part: code, tests and Impeccable.
