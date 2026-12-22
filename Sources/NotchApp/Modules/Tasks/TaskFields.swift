@@ -233,7 +233,7 @@ struct PanelTimeField: NSViewRepresentable {
         }
 
         @objc func changed(_ picker: NSDatePicker) {
-            parent.time = ClockTime(pickerDate: picker.dateValue) ?? parent.time
+            parent.time = ClockTime(pickerDate: picker.dateValue)
         }
     }
 }
