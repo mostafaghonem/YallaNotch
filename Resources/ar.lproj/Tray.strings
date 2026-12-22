@@ -8,7 +8,7 @@
 "airdrop.sendAll" = "إرسال الكل";
 "airdrop.drop" = "أفلت للإرسال";
 "airdrop.release" = "حرّر للإرسال";
-"airdrop.unavailable" = "غير متاح";
+"airdrop.unavailable" = "تأكد من Wi‑Fi وBluetooth";
 "airdrop.unavailable.help" = "‏AirDrop غير متاح. تأكد من تشغيل Wi-Fi وBluetooth.";
 "item.airdrop" = "إرسال عبر AirDrop";
 "item.reveal" = "إظهار في Finder";

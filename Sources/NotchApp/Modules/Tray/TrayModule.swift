@@ -136,7 +136,7 @@ final class TrayModule: NotchModule {
 
     func reveal(_ id: UUID) {
         Task {
-            await refresh()
+            await resolve(store.items.filter { $0.id == id })
             guard let item = store.presentItems.first(where: { $0.id == id }) else { return }
             NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: item.path)])
         }
@@ -145,24 +145,30 @@ final class TrayModule: NotchModule {
     /// Sends one item, or every item whose file is there.
     func sendByAirDrop(_ id: UUID? = nil) {
         notice = nil
+        let chosen = store.items.filter { id == nil || $0.id == id }
+        let ids = Set(chosen.map(\.id))
         Task {
-            await refresh()
-            share(store.presentItems.filter { id == nil || $0.id == id }.map { URL(fileURLWithPath: $0.path) })
+            await resolve(chosen)
+            share(store.presentItems.filter { ids.contains($0.id) }.map { URL(fileURLWithPath: $0.path) })
         }
     }
 
-    /// Finds every file again: renamed, moved, deleted or returned.
     private func refresh() async {
+        await resolve(store.items)
+        await loadThumbnails()
+    }
+
+    /// Finds files again: renamed, moved, deleted or returned.
+    private func resolve(_ items: [TrayItem]) async {
         await withTaskGroup { group in
             // Each on its own, so that one slow volume holds up no other item.
-            for item in store.items {
+            for item in items {
                 group.addTask { await TrayWork.resolve(item) }
             }
             for await resolution in group {
                 store.apply([resolution])
             }
         }
-        await loadThumbnails()
     }
 
     private func refreshIfVisible() {
@@ -267,13 +273,16 @@ final class TrayModule: NotchModule {
     // MARK: - Promised files
 
     /// A promised file needs somewhere to be, so it goes on the tray wherever it was dropped.
+    /// AppKit wants one destination for all the promises of a drag, and wants them called in here,
+    /// before the drop returns.
     private func receive(_ promises: [NSFilePromiseReceiver], on zone: TrayDropZone) {
+        guard !promises.isEmpty else { return }
+        guard let folder, let staging = try? folder.makeStaging() else {
+            notice = .receiveFailed
+            return
+        }
+        let drop = PromisedDrop(staging: staging, zone: zone)
         for promise in promises {
-            guard let folder, let staging = try? folder.makeStaging() else {
-                notice = .receiveFailed
-                continue
-            }
-            let batch = PromiseBatch()
             // Called on the queue, once for each file.
             promise.receivePromisedFiles(atDestination: staging, options: [:], operationQueue: promiseQueue) {
                 @Sendable [weak self] url, error in
@@ -282,33 +291,43 @@ final class TrayModule: NotchModule {
                 // A copy that cannot be listed is not left behind either.
                 if item == nil, let adopted { folder.delete(adopted) }
                 Task { @MainActor in
-                    self?.received(item, of: batch, from: staging, on: zone)
+                    self?.received(item, of: drop)
                 }
             }
             // Known only once the files are called in. The callbacks above reach the main actor later.
-            batch.remaining = max(promise.fileNames.count, 1)
+            drop.batch.expect(fileCount: promise.fileNames.count)
         }
     }
 
-    private func received(_ item: TrayItem?, of batch: PromiseBatch, from staging: URL, on zone: TrayDropZone) {
-        batch.remaining -= 1
+    private func received(_ item: TrayItem?, of drop: PromisedDrop) {
+        // Listed as it arrives, so that one file that never comes does not hold back the others.
         if let item {
             add([item])
-            if zone == .airDrop, store.items.contains(where: { $0.id == item.id }) {
-                share([URL(fileURLWithPath: item.path)])
-            }
             Task { await loadThumbnails() }
         } else {
-            batch.failed = true
             notice = .receiveFailed
         }
-        guard batch.remaining <= 0 else { return }
-        // A failed or cancelled promise leaves nothing behind.
-        if batch.failed {
-            folder?.discardStaging(staging)
-        } else {
-            folder?.closeStaging(staging)
+        switch drop.batch.receive(item) {
+        case .waiting:
+            break
+        case .finished(let items, let failed):
+            // A failed or cancelled promise leaves nothing behind.
+            if failed {
+                folder?.discardStaging(drop.staging)
+            } else {
+                folder?.closeStaging(drop.staging)
+            }
+            send(items, droppedOn: drop.zone)
+        case .extra:
+            send(item.map { [$0] } ?? [], droppedOn: drop.zone)
         }
+    }
+
+    /// One AirDrop window for the whole drop, with what the tray had room for.
+    private func send(_ items: [TrayItem], droppedOn zone: TrayDropZone) {
+        guard zone == .airDrop else { return }
+        let listed = Set(store.items.map(\.id))
+        share(items.filter { listed.contains($0.id) }.map { URL(fileURLWithPath: $0.path) })
     }
 
     private func observe(
@@ -343,7 +362,13 @@ final class TrayModule: NotchModule {
     #endif
 }
 
-private final class PromiseBatch {
-    var remaining = 0
-    var failed = false
+private final class PromisedDrop {
+    let staging: URL
+    let zone: TrayDropZone
+    var batch = TrayPromiseBatch()
+
+    init(staging: URL, zone: TrayDropZone) {
+        self.staging = staging
+        self.zone = zone
+    }
 }

@@ -131,7 +131,7 @@ struct TrayTabView: View {
         let hasFiles = !module.store.presentItems.isEmpty
         // A container that stays, so that the marker behind it is one view for as long as the tab is.
         ZStack {
-            if module.isAirDropAvailable && hasFiles && module.dragZone != .airDrop {
+            if module.isAirDropAvailable && hasFiles && module.dragZone == nil {
                 Button {
                     module.sendByAirDrop()
                 } label: {

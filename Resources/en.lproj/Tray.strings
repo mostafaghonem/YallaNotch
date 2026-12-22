@@ -8,7 +8,7 @@
 "airdrop.sendAll" = "Send all";
 "airdrop.drop" = "Drop to send";
 "airdrop.release" = "Release to send";
-"airdrop.unavailable" = "Not available";
+"airdrop.unavailable" = "Check Wi‑Fi and Bluetooth";
 "airdrop.unavailable.help" = "AirDrop isn’t available. Check that Wi-Fi and Bluetooth are on.";
 "item.airdrop" = "Send by AirDrop";
 "item.reveal" = "Show in Finder";
