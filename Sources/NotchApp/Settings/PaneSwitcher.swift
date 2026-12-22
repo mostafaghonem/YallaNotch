@@ -26,7 +26,8 @@ struct PaneSwitcher: NSViewRepresentable {
         }
         control.userInterfaceLayoutDirection = direction == .rightToLeft ? .rightToLeft : .leftToRight
         control.selectedSegment = SettingsPane.allCases.firstIndex(of: pane) ?? 0
-        control.setAccessibilityLabel(label)
+        // On the cell, which is what VoiceOver reads as the group.
+        control.cell?.setAccessibilityLabel(label)
     }
 
     final class Coordinator: NSObject {

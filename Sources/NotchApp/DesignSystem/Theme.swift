@@ -51,6 +51,14 @@ nonisolated struct Theme: Sendable {
         }
     }
 
+    /// The stand-in desktop behind the settings window's theme previews: flat colours, so that
+    /// glass has something to let through. Not part of any theme.
+    enum PreviewDesktop {
+        static let ground = Color(.sRGB, red: 0.36, green: 0.43, blue: 0.52)
+        static let warm = Color(.sRGB, red: 0.93, green: 0.80, blue: 0.62)
+        static let cool = Color(.sRGB, red: 0.55, green: 0.85, blue: 0.82)
+    }
+
     /// Nothing smaller than 11 pt, which on macOS is `subheadline`.
     enum Fonts {
         static let clock = Font.system(size: 46, weight: .medium).monospacedDigit()

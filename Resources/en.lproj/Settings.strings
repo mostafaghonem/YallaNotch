@@ -12,7 +12,7 @@
 "login.approval" = "macOS is waiting for your approval. Notch will not open at login until you allow it in System Settings.";
 "login.open" = "Open Login Items Settings…";
 "login.notFound" = "macOS has no record of Notch as a login item. If switching this on fails, move Notch to the Applications folder.";
-"login.failed" = "This could not be changed. %@";
+"login.failed" = "This could not be changed.\n⁨%@⁩";
 "hover" = "Open when the pointer rests on the notch";
 "hover.detail" = "When off, click the notch to open it.";
 "displays" = "Show on all displays";
@@ -56,3 +56,6 @@
 "about.licence.missing" = "The licence text is missing from this copy of Notch.";
 "menu.file" = "File";
 "menu.close" = "Close Window";
+"menu.edit" = "Edit";
+"menu.copy" = "Copy";
+"menu.selectAll" = "Select All";

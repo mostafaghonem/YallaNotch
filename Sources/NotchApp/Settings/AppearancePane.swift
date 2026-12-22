@@ -4,7 +4,17 @@ import SwiftUI
 struct AppearancePane: View {
     let settings: AppSettings
     let l10n: L10n
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.accessibilityReduceTransparency) private var systemReducesTransparency
+    #if DEBUG
+    @Environment(\.forcedAccessibility) private var forced
+    #endif
+
+    private var reducesTransparency: Bool {
+        #if DEBUG
+        if forced.reducedTransparency { return true }
+        #endif
+        return systemReducesTransparency
+    }
 
     var body: some View {
         Form {
@@ -24,7 +34,7 @@ struct AppearancePane: View {
             } footer: {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(text("theme.closed"))
-                    if reduceTransparency {
+                    if reducesTransparency {
                         Text(text("theme.reduced"))
                     }
                 }
@@ -88,12 +98,12 @@ private struct ThemePreview: View {
         let theme = previewTheme
         ZStack(alignment: .top) {
             // Flat shapes, so that glass has something to let through.
-            Color(.sRGB, red: 0.36, green: 0.43, blue: 0.52)
+            Theme.PreviewDesktop.ground
             GeometryReader { area in
-                Circle().fill(Color(.sRGB, red: 0.93, green: 0.80, blue: 0.62))
+                Circle().fill(Theme.PreviewDesktop.warm)
                     .frame(width: area.size.width * 0.6)
                     .position(x: area.size.width * 0.2, y: area.size.height * 0.55)
-                Circle().fill(Color(.sRGB, red: 0.55, green: 0.85, blue: 0.82))
+                Circle().fill(Theme.PreviewDesktop.cool)
                     .frame(width: area.size.width * 0.5)
                     .position(x: area.size.width * 0.85, y: area.size.height * 0.25)
             }
