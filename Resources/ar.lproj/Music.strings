@@ -1,6 +1,6 @@
 "tab.title" = "الموسيقى";
 "empty.title" = "لا شيء قيد التشغيل";
-"unavailable.title" = "تتعذّر قراءة ما يجري تشغيله";
+"unavailable.title" = "تعذّرت قراءة ما يجري تشغيله";
 "unavailable.detail" = "الجزء المسؤول عن قراءته في Notch يتوقف باستمرار.";
 "unavailable.retry" = "إعادة المحاولة";
 "control.play" = "تشغيل";
