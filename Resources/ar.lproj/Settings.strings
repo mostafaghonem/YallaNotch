@@ -40,3 +40,6 @@
 "about.licence.missing" = "نص الرخصة غير موجود في هذه النسخة من Notch.";
 "menu.file" = "ملف";
 "menu.close" = "إغلاق النافذة";
+"menu.edit" = "تحرير";
+"menu.copy" = "نسخ";
+"menu.selectAll" = "تحديد الكل";

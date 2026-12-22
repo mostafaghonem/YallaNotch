@@ -40,3 +40,6 @@
 "about.licence.missing" = "The licence text is missing from this copy of Notch.";
 "menu.file" = "File";
 "menu.close" = "Close Window";
+"menu.edit" = "Edit";
+"menu.copy" = "Copy";
+"menu.selectAll" = "Select All";
