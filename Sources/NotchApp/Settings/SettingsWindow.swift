@@ -66,6 +66,7 @@ final class SettingsWindow {
             for await _ in keys {
                 guard let self else { return }
                 login.refresh()
+                pane.timesBecameKey += 1
             }
         })
         return window
@@ -93,6 +94,8 @@ extension SettingsWindow {
     @Observable
     final class PaneSelection {
         var pane: SettingsPane
+        /// What a pane read from outside the app may have changed while the window was away.
+        var timesBecameKey = 0
 
         init(_ pane: SettingsPane = .general) {
             self.pane = pane

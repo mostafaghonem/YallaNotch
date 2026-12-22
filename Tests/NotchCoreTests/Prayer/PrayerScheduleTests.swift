@@ -88,6 +88,15 @@ struct PrayerWatchTests {
         #expect(watch.due(calculator(), at: asr)?.prayer == .asr)
     }
 
+    @Test func aPrayerAnnouncedWhileTheClockWasAheadIsAnnouncedAtItsRealTime() {
+        let maghrib = time(.maghrib, 12, 22)
+        var watch = watching(from: maghrib - 3 * 3600)
+        // The clock is set forward to the prayer, then back.
+        #expect(watch.due(calculator(), at: maghrib + 5) != nil)
+        #expect(watch.due(calculator(), at: maghrib - 3 * 3600) == nil)
+        #expect(watch.due(calculator(), at: maghrib)?.prayer == .maghrib)
+    }
+
     @Test func aClockSetForwardPastAPrayerAnnouncesItOnlyWhileFresh() {
         var watch = watching(from: time(.dhuhr, 12, 22) + 60)
         #expect(watch.due(calculator(), at: time(.asr, 12, 22) + 3000) == nil)

@@ -8,6 +8,8 @@ struct PrayerPane: View {
     let l10n: L10n
     /// Whether the user's sound file can be played.
     let canPlay: @Sendable (Data) async -> Bool
+    /// The file is looked for again when the window comes back.
+    let timesBecameKey: Int
     @State private var isFileMissing = false
 
     var body: some View {
@@ -64,13 +66,18 @@ struct PrayerPane: View {
                 footnote("prayer.sound.detail")
             }
         }
-        .task(id: settings.prayerSound) {
+        .task(id: FileCheck(sound: settings.prayerSound, timesBecameKey: timesBecameKey)) {
             guard case .file(let bookmark, _) = settings.prayerSound else {
                 isFileMissing = false
                 return
             }
             isFileMissing = !(await canPlay(bookmark))
         }
+    }
+
+    private struct FileCheck: Equatable {
+        let sound: PrayerSound
+        let timesBecameKey: Int
     }
 
     private enum SoundChoice {

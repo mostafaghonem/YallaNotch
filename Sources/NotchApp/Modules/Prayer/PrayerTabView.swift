@@ -7,7 +7,7 @@ struct PrayerTabView: View {
     let module: PrayerModule
     @Environment(\.theme) private var theme
 
-    private static let countdownWidth: CGFloat = 170
+    private static let countdownWidth: CGFloat = 184
 
     var body: some View {
         Group {
@@ -45,9 +45,15 @@ struct PrayerTabView: View {
                 .accessibilityAddTraits(.updatesFrequently)
             }
             place
-            if module.player.isPlaying { stopButton }
         }
         .lineLimit(1)
+        // Below, without moving anything: it comes and goes with the sound.
+        .overlay(alignment: .bottomLeading) {
+            if module.player.isPlaying {
+                // Its own height and a little more, under the city.
+                stopButton.offset(y: 28)
+            }
+        }
     }
 
     /// The city, and that these are its times when the Mac's clock says otherwise.
@@ -68,7 +74,6 @@ struct PrayerTabView: View {
                 .frame(height: 24)
         }
         .buttonStyle(.notch(.selected))
-        .padding(.top, 2)
     }
 
     private func column(_ row: PrayerStatus.Row) -> some View {

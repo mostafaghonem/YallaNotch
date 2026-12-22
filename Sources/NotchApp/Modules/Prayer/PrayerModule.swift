@@ -17,6 +17,9 @@ final class PrayerModule: NotchModule {
     /// The Mac's clock reads differently from the city's.
     private(set) var isElsewhere = false
     private var isPillDue = false
+    /// Goes up when the clock may have jumped, so that the countdowns on screen start again: a
+    /// timeline keeps the dates it was given.
+    private(set) var clockChanges = 0
 
     let player: PrayerPlayer
     @ObservationIgnored let context: ModuleContext
@@ -75,8 +78,8 @@ final class PrayerModule: NotchModule {
 
     func start() {
         isStarted = true
-        observe(NSWorkspace.shared.notificationCenter, NSWorkspace.didWakeNotification)
-        observe(NotificationCenter.default, .NSSystemClockDidChange)
+        observe(NSWorkspace.shared.notificationCenter, NSWorkspace.didWakeNotification, mayJump: true)
+        observe(NotificationCenter.default, .NSSystemClockDidChange, mayJump: true)
         observe(NotificationCenter.default, .NSSystemTimeZoneDidChange)
         observe(NotificationCenter.default, .NSCalendarDayChanged)
         let changes = Observations { [settings = context.settings] in
@@ -156,11 +159,12 @@ final class PrayerModule: NotchModule {
         }
     }
 
-    private func observe(_ center: NotificationCenter, _ name: Notification.Name) {
+    private func observe(_ center: NotificationCenter, _ name: Notification.Name, mayJump: Bool = false) {
         let notifications = center.notifications(named: name).map { _ in () }
         observers.append(Task { [weak self] in
             for await _ in notifications {
                 guard let self else { return }
+                if mayJump { clockChanges += 1 }
                 refresh()
             }
         })

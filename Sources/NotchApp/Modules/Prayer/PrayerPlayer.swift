@@ -29,7 +29,7 @@ final class PrayerPlayer {
             let loaded = await Self.load(sound)
             // Stopped while the file was being opened.
             guard !Task.isCancelled else { return }
-            self?.start(loaded)
+            self?.start(loaded, of: sound)
         }
     }
 
@@ -49,14 +49,15 @@ final class PrayerPlayer {
         open(bookmark) != nil
     }
 
-    private func start(_ loaded: AVAudioPlayer?) {
+    private func start(_ loaded: AVAudioPlayer?, of sound: PrayerSound) {
         guard let loaded, loaded.play() else {
-            stop()
+            // A file that opens and then will not play is replaced by the default, once.
+            if sound == .standard { stop() } else { play(.standard) }
             return
         }
         player = loaded
-        // Ends a long file, and notices the end of a short one.
-        end.schedule(Date(timeIntervalSinceNow: min(loaded.duration, Self.longest))) { [weak self] in
+        // Ends a long file, and notices the end of a short one, with room for the output's delay.
+        end.schedule(Date(timeIntervalSinceNow: min(loaded.duration + 0.5, Self.longest))) { [weak self] in
             self?.stop()
         }
     }

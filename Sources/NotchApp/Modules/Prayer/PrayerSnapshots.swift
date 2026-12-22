@@ -95,6 +95,8 @@ extension PrayerModule: SnapshotProviding {
             ("prayer-last-half-hour", tab(at: time(14, 17, 20))),
             ("prayer-last-minute", tab(at: time(16, 59, 20))),
             ("prayer-after-isha", tab(at: time(19, 40))),
+            ("prayer-ten-hours", tab(at: time(18, 24))),
+            ("prayer-note-ten-hours", home(module(context, at: time(18, 24)), context, cards: true)),
             ("prayer-elsewhere", tab(module(far, at: time(12, 27), macZone: london), far)),
             ("prayer-playing", tab(due, catching)),
             ("prayer-no-times", tab(module(north, at: time(12, 27)), north)),

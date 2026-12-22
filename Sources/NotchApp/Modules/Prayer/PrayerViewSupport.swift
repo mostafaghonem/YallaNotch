@@ -54,9 +54,16 @@ struct PrayerTicker<Content: View>: View {
             TimelineView(Changes(target: target)) {
                 content(PrayerCountdown(until: target, from: $0.date))
             }
+            .id(Run(target: target, clockChanges: module.clockChanges))
         } else {
             content(PrayerCountdown(until: target, from: module.now))
         }
+    }
+
+    /// A new target or a jump of the clock starts the schedule again.
+    private struct Run: Hashable {
+        let target: Date
+        let clockChanges: Int
     }
 
     private nonisolated struct Changes: TimelineSchedule {

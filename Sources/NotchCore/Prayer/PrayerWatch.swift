@@ -23,6 +23,11 @@ public struct PrayerWatch: Sendable {
         let old = calculator
         calculator = new
         let since = lastLooked
+        // What was announced more than a moment ahead of a clock that has gone back was announced
+        // by a clock that was wrong, and is still to come.
+        if let since, now < since {
+            announced = announced.filter { $0.value <= now.addingTimeInterval(Self.longestDelay) }
+        }
         // Also when the clock went back, so that a clock that was ahead does not silence the watch.
         lastLooked = now
         guard let old, let since, let moment = old.latest(at: now),

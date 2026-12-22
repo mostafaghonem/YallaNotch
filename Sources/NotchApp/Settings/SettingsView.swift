@@ -40,7 +40,8 @@ struct SettingsView: View {
         case .general: GeneralPane(settings: settings, l10n: l10n, login: login)
         case .appearance: AppearancePane(settings: settings, l10n: l10n)
         case .activities: ActivitiesPane(settings: settings, l10n: l10n)
-        case .prayer: PrayerPane(settings: settings, l10n: l10n, canPlay: canPlay)
+        case .prayer: PrayerPane(
+                settings: settings, l10n: l10n, canPlay: canPlay, timesBecameKey: self.pane.timesBecameKey)
         case .about: AboutPane(l10n: l10n)
         }
     }
