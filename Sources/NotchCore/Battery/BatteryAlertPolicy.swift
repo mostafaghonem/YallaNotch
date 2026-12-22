@@ -9,12 +9,13 @@ public enum BatteryAlert: Equatable, Sendable {
 /// had theirs, so that a level wobbling around one does not repeat it.
 public struct BatteryAlertPolicy: Equatable, Sendable {
     private static let thresholds = [BatterySeverity.lowThreshold, BatterySeverity.criticalThreshold]
-    /// A loose cable plugs in again and again.
-    private static let chargingInterval: TimeInterval = 10
+    /// A loose cable plugs and unplugs again and again.
+    private static let repeatInterval: TimeInterval = 10
 
     /// Passed already. Plugging in clears them.
     private var passed: Set<Int> = []
     private var lastChargingAlert: Date?
+    private var lastCriticalAlert: Date?
 
     public init() {}
 
@@ -23,7 +24,7 @@ public struct BatteryAlertPolicy: Equatable, Sendable {
         if new.isPluggedIn {
             passed = []
             guard let old, !old.isPluggedIn else { return [] }
-            if let last = lastChargingAlert, now.timeIntervalSince(last) < Self.chargingInterval { return [] }
+            guard Self.isDue(lastChargingAlert, now: now) else { return [] }
             lastChargingAlert = now
             return [.charging]
         }
@@ -32,12 +33,21 @@ public struct BatteryAlertPolicy: Equatable, Sendable {
         passed.formUnion(reached)
         // Only the lowest, when a reading jumps over several.
         guard let threshold = fresh.min() else { return [] }
+        let isCritical = threshold == BatterySeverity.criticalThreshold
         if let old {
-            // Unplugging below a threshold is not a fall through it.
-            guard old.percent > threshold else { return [] }
+            // Falling through a threshold counts. Unplugging below one only does when very low.
+            guard old.percent > threshold || (old.isPluggedIn && isCritical) else { return [] }
         } else {
-            guard threshold == BatterySeverity.criticalThreshold else { return [] }
+            guard isCritical else { return [] }
+        }
+        if isCritical {
+            guard Self.isDue(lastCriticalAlert, now: now) else { return [] }
+            lastCriticalAlert = now
         }
         return [.lowBattery(threshold: threshold)]
+    }
+
+    private static func isDue(_ last: Date?, now: Date) -> Bool {
+        last.map { now.timeIntervalSince($0) >= repeatInterval } ?? true
     }
 }

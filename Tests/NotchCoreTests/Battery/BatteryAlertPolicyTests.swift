@@ -68,9 +68,29 @@ struct BatteryAlertPolicyTests {
         #expect(run([plugged(5)]) == [[]])
     }
 
-    @Test func unpluggingBelowAThresholdIsNotACrossing() {
+    @Test func unpluggingBetweenElevenAndTwentyIsSilent() {
         #expect(run([plugged(15), unplugged(15), unplugged(14)]) == [[], [], []])
-        #expect(run([plugged(8), unplugged(8)]) == [[], []])
+        #expect(run([plugged(20), unplugged(20)]) == [[], []])
+        #expect(run([plugged(11), unplugged(11)]) == [[], []])
+    }
+
+    @Test func unpluggingAtTenOrLessAlertsOncePerDischarge() {
+        #expect(run([plugged(10), unplugged(10), unplugged(9)]) == [[], [.lowBattery(threshold: 10)], []])
+        #expect(
+            run([plugged(8), unplugged(8), plugged(8), unplugged(8)])
+                == [[], [.lowBattery(threshold: 10)], [.charging], [.lowBattery(threshold: 10)]])
+    }
+
+    @Test func aLooseCableRepeatsTheVeryLowAlertAtMostOnceInTenSeconds() {
+        // Two seconds apart: unplugged at 2, 6, 10 and 14.
+        let readings = (0..<8).map { $0.isMultiple(of: 2) ? plugged(8) : unplugged(8) }
+        #expect(
+            run(readings, step: 2)
+                == [[], [.lowBattery(threshold: 10)], [.charging], [], [], [], [], [.lowBattery(threshold: 10)]])
+        // Launching low counts as the first of them.
+        #expect(
+            run([unplugged(8), plugged(8), unplugged(8)], step: 2)
+                == [[.lowBattery(threshold: 10)], [.charging], []])
     }
 
     @Test func aFailedReadingDoesNotRepeatAnAlert() {
