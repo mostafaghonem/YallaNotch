@@ -43,7 +43,7 @@ Cognitive load is low: one of eight checks fails (six tabs is more than four cho
 | P2 | The panel closed 0.35 s after allowing the camera | Fixed in `912c727` |
 | P2 | The camera stayed on when the screen was locked with the pointer on it | Fixed in `912c727`, `1eb273a`; uses an undocumented notification, needs a live check |
 | P2 | An iPhone could report itself as a built-in camera | Fixed in `912c727` |
-| P2 | Drags from Mail did not open the tray | Fixed in `d34df36`, needs a live check |
+| P2 | Drags from Mail did not open the tray | Fixed in `d34df36`; confirmed live by the owner |
 | P2 | Removing one tray item could not be undone | Fixed in `3af41f4` |
 | P2 | A full tray looked as if it would accept a drop | Fixed in `3af41f4` |
 | P3 | Permission and settings buttons are worded differently in calendar and camera | `polish` before Task 12 |
@@ -61,6 +61,10 @@ Still open from earlier: Increase Contrast and real glass (Task 10), a keyboard 
 - Safety rules broken on purpose: calendar 4, camera 6, tray 5. Two showed missing tray tests, since added. Two changed nothing: one step was redundant and is removed, one is covered by a second safeguard.
 - The merged release was run for 20 s as a copy with another bundle identifier, because a second copy quits by design while the owner's is open: two helpers, no measurable CPU over 15 s closed, 13 MB, a clean quit with no helper left, no crash report. No permission was asked for and no tab was opened.
 
-## Known risk
+## Live checks by the owner
 
-`NSFilePromiseReceiver` throws, and so ends the app, when a promised file is called in outside a real drag. A temporary test program did so with a fake drag. The tray calls it inside `performDragOperation`, as the AppKit header asks, but only a real drag from Mail can prove it.
+2026-12-22, signed release: dragging an attachment from Mail works, and so does the camera. Still open: screen lock, tray after a restart, drag out, AirDrop, calendar, menu bar beside the pill.
+
+## Risk settled by the Mail check
+
+`NSFilePromiseReceiver` throws, and so ends the app, when a promised file is called in outside a real drag. A temporary test program did so with a fake drag. The tray calls it inside `performDragOperation`, as the AppKit header asks, and the real drag from Mail confirmed it.
