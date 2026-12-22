@@ -4,14 +4,14 @@ In progress. Judged from source and generated snapshots, in English and Arabic. 
 
 ## Audits
 
-| Dimension | Settings and themes | Shared groundwork |
-|---|---|---|
-| Accessibility | 4 | 4 |
-| Performance | 4 | 4 |
-| Appearance and theming | 4 | 4 |
-| Platform conformance | 3 | 3 |
-| Adaptivity | 3 | 3 |
-| **Total** | **18/20** | **18/20** |
+| Dimension | Settings and themes | Shared groundwork | Prayer | AI sessions |
+|---|---|---|---|---|
+| Accessibility | 4 | 4 | 4 | 4 |
+| Performance | 4 | 4 | 4 | 3 |
+| Appearance and theming | 4 | 4 | 4 | 4 |
+| Platform conformance | 3 | 3 | 3 | 4 |
+| Adaptivity | 3 | 3 | 3 | 3 |
+| **Total** | **18/20** | **18/20** | **18/20** | **18/20** |
 
 Pass mark: 16 and no open P0 or P1.
 
@@ -21,6 +21,9 @@ Pass mark: 16 and no open P0 or P1.
 |---|---|---|
 | P2 | "Show on all displays" off with the lid closed leaves no panel, so Settings cannot be reached | Fixed in Task 13: the main display takes over |
 | P2 | An alert that is showing or waiting outlives its switch | Fixed in Task 13 |
+| P2 | A long prayer sound cannot be stopped from the notch once its alert is gone and the tab is hidden | Fixed in Task 15: "Stop Sound" in the notch's right-click menu |
+| P2 | An older `claude` was asked first and cost about twice the CPU | Fixed in Task 16: the newest installed one is asked |
+| P3 | Asking `claude` every 2 s costs some CPU | Accepted: only while the AI sessions tab is open |
 | P3 | With three cards the short Arabic date says "ثلاثاء", not "الثلاثاء" | Task 11 |
 | P3 | The panes are chosen in the window, not in its toolbar | Accepted: the toolbar does not turn round for Arabic when only the app is in Arabic |
 | P3 | The system's own error text can be English in the Arabic window | Accepted: it stands on its own line |
@@ -33,6 +36,8 @@ Closed from phase 3: Increase Contrast, the glass tint, and the memory use of th
 - Settings and themes: 344 tests pass on a clean copy with warnings as errors; eight faults planted in the settings, login and theme code were all caught by tests. Text reaches 4.5:1 on every theme, on glass over both a white and a black backdrop. The model leaves out the real material's blur and highlights.
 - Test builds have their own identifier: one ran beside the owner's open copy without closing it.
 - `scripts/check-strings.sh` compares the English and Arabic texts.
+- Prayer: 9 simulated city-years with random sleeps, 11,618 announcements, none wrong, late or repeated. Times agree with an independent service to within 2 minutes on eight dates in Cairo.
+- AI sessions: the `claude` command runs in a sandbox that refuses writes to disk and the network. Asked on this Mac, it listed the sessions and left no process behind. Twelve faults planted in the rules: eleven caught, the twelfth has a test now.
 - The link cleaner was tried on 48 links outside its own tests.
 
 ## Live checks for the owner
@@ -41,3 +46,5 @@ Closed from phase 3: Increase Contrast, the glass tint, and the memory use of th
 - Every pane with the keyboard alone, and Command-W with an Arabic keyboard layout.
 - "Open Notch at login": on, restart, off.
 - Changing theme, language and hover while the panel is in use.
+- Prayer: the times against your own mosque, the sound, "Stop Sound" in the menu, and one prayer after the Mac slept through it.
+- AI sessions: rows that change while you watch, and a click that brings the right app forward.
