@@ -16,18 +16,77 @@ struct ClaudeCommandTests {
         return kill(pid, 0) == 0
     }
 
-    @Test func looksInTheFixedPlacesNewestNvmFirst() throws {
+    /// The fixed places in the temporary home, and the newest nvm version, by date.
+    @Test func looksInTheFixedPlacesNewestInstalledFirst() throws {
         let box = try SessionSandbox()
         defer { box.remove() }
-        for version in ["v9.1.0", "v22.3.0", "v18.0.0"] {
-            _ = try program(box, ".nvm/versions/node/\(version)/bin/claude", "true")
+        let now = Date(timeIntervalSince1970: 1_797_936_000)
+        let local = try program(box, ".local/bin/claude", "true")
+        let folder = try program(box, ".claude/local/claude", "true")
+        _ = try program(box, ".nvm/versions/node/v9.1.0/bin/claude", "true")
+        let nvm = try program(box, ".nvm/versions/node/v22.3.0/bin/claude", "true")
+        _ = try program(box, ".nvm/versions/node/v18.0.0/bin/claude", "true")
+        for file in [local, folder, nvm] { try box.touch(file, now) }
+        // The places under the real home (Homebrew, /usr/local) are left out: they may exist on this Mac.
+        func inTheHome() -> [String] {
+            let home = box.home.path(percentEncoded: false)
+            return ClaudeLocator.candidates(home: box.home).map { $0.path(percentEncoded: false) }
+                .filter { $0.hasPrefix(home) }
         }
-        let paths = ClaudeLocator.candidates(home: box.home).map { $0.path(percentEncoded: false) }
-        let home = box.home.path(percentEncoded: false)
-        #expect(paths == [
-            "\(home)/.local/bin/claude", "/opt/homebrew/bin/claude", "/usr/local/bin/claude",
-            "\(home)/.claude/local/claude", "\(home)/.nvm/versions/node/v22.3.0/bin/claude",
-        ].map { $0.replacingOccurrences(of: "//", with: "/") })
+        #expect(inTheHome() == [local, folder, nvm].map { $0.path(percentEncoded: false) })
+        try box.touch(nvm, now.addingTimeInterval(100))
+        #expect(inTheHome() == [nvm, local, folder].map { $0.path(percentEncoded: false) })
+    }
+
+    @Test func newestFirstPutsTheNewestProgramFirst() throws {
+        let box = try SessionSandbox()
+        defer { box.remove() }
+        let now = Date(timeIntervalSince1970: 1_797_936_000)
+        let middle = try program(box, "middle/claude", "true")
+        let oldest = try program(box, "oldest/claude", "true")
+        let newest = try program(box, "newest/claude", "true")
+        try box.touch(middle, now.addingTimeInterval(-60))
+        try box.touch(oldest, now.addingTimeInterval(-600))
+        try box.touch(newest, now)
+        #expect(ClaudeLocator.newestFirst([oldest, middle, newest]) == [newest, middle, oldest])
+    }
+
+    /// A link has the date of the file it points to, not its own.
+    @Test func aSymbolicLinkCountsWithTheFileItPointsTo() throws {
+        let box = try SessionSandbox()
+        defer { box.remove() }
+        let now = Date(timeIntervalSince1970: 1_797_936_000)
+        let target = try program(box, "old/claude", "true")
+        let regular = try program(box, "middle/claude", "true")
+        try box.touch(target, now.addingTimeInterval(-600))
+        try box.touch(regular, now.addingTimeInterval(-60))
+        let link = box.url("link/claude")
+        try FileManager.default.createDirectory(at: link.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: target)
+        // The link was made just now, so its own date would put it first.
+        #expect(ClaudeLocator.newestFirst([link, regular]) == [regular, link])
+    }
+
+    @Test func aFileThatIsNotExecutableOrMissingIsLeftOut() throws {
+        let box = try SessionSandbox()
+        defer { box.remove() }
+        let now = Date(timeIntervalSince1970: 1_797_936_000)
+        let runnable = try program(box, "runs/claude", "true")
+        let plain = try box.write("plain/claude", "not a program\n", changed: now)
+        let missing = box.url("nowhere/claude")
+        try box.touch(runnable, now.addingTimeInterval(-60))
+        #expect(ClaudeLocator.newestFirst([plain, missing, runnable]) == [runnable])
+    }
+
+    @Test func equalDatesKeepTheInputOrder() throws {
+        let box = try SessionSandbox()
+        defer { box.remove() }
+        let now = Date(timeIntervalSince1970: 1_797_936_000)
+        let first = try program(box, "first/claude", "true")
+        let second = try program(box, "second/claude", "true")
+        let third = try program(box, "third/claude", "true")
+        for file in [first, second, third] { try box.touch(file, now) }
+        #expect(ClaudeLocator.newestFirst([third, first, second]) == [third, first, second])
     }
 
     @Test func readsTheAnswerAfterANotice() async throws {

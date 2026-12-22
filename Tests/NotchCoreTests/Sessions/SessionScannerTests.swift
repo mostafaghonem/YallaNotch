@@ -44,6 +44,19 @@ struct SessionScannerTests {
         #expect(scan.sessions[0].changedAt == now.addingTimeInterval(-500))
     }
 
+    /// The id becomes part of a path: one that climbs out of the projects folder finds no transcript.
+    @Test func anIdThatClimbsOutOfTheProjectsFolderFindsNoTranscript() async throws {
+        let box = try SessionSandbox()
+        defer { box.remove() }
+        try box.write(".claude/projects/p/a.jsonl", "")
+        try box.write(".claude/projects/outside.jsonl", Lines.toolUse("Bash", description: "Made up step"),
+                      changed: now.addingTimeInterval(-3))
+        let scan = await scanner(box, FakeClaude(.agents([agent("../outside", .working)]))).read(now: now)
+        #expect(scan.sessions.map(\.id) == ["claude:../outside"])
+        #expect(scan.sessions[0].step == nil)
+        #expect(scan.sessions[0].changedAt == now.addingTimeInterval(-500))
+    }
+
     @Test func aMovedSessionIsReadFromItsNewestFile() async throws {
         let box = try SessionSandbox()
         defer { box.remove() }

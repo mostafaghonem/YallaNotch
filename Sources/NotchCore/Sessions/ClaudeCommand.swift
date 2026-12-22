@@ -13,6 +13,7 @@ public protocol ClaudeListing: Sendable {
 /// The places `claude` is looked for. An app opened from Finder has a bare `PATH`, and a login
 /// shell is not started.
 public enum ClaudeLocator {
+    /// The places `claude` is looked for, the newest installed one first.
     public static func candidates(home: URL) -> [URL] {
         let nvm = home.appending(path: ".nvm/versions/node")
         let versions = (try? FileManager.default.contentsOfDirectory(atPath: nvm.path(percentEncoded: false))) ?? []
@@ -20,14 +21,29 @@ public enum ClaudeLocator {
             .sorted { $0.compare($1, options: .numeric) == .orderedDescending }
             .map { nvm.appending(path: $0).appending(path: "bin/claude") }
             .first { isProgram($0) }
-        return [
+        return newestFirst([
             home.appending(path: ".local/bin/claude"), URL(filePath: "/opt/homebrew/bin/claude"),
             URL(filePath: "/usr/local/bin/claude"), home.appending(path: ".claude/local/claude"),
-        ] + (newest.map { [$0] } ?? [])
+        ] + (newest.map { [$0] } ?? []))
+    }
+
+    /// The programs that can run, the newest first by the file each one resolves to. A tie keeps the input order.
+    static func newestFirst(_ programs: [URL]) -> [URL] {
+        programs.enumerated()
+            .filter { isProgram($0.element) }
+            .map { (url: $0.element, index: $0.offset, changed: modified($0.element)) }
+            .sorted { $0.changed != $1.changed ? $0.changed > $1.changed : $0.index < $1.index }
+            .map(\.url)
     }
 
     static func isProgram(_ url: URL) -> Bool {
         FileManager.default.isExecutableFile(atPath: url.path(percentEncoded: false))
+    }
+
+    private static func modified(_ url: URL) -> Date {
+        let target = url.resolvingSymlinksInPath().path(percentEncoded: false)
+        let attributes = try? FileManager.default.attributesOfItem(atPath: target)
+        return attributes?[.modificationDate] as? Date ?? .distantPast
     }
 }
 
