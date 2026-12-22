@@ -85,6 +85,11 @@ public struct TaskStore: Sendable {
         removed = []
     }
 
+    /// A damaged file set aside is news once; what stops saving stays said.
+    public mutating func forgetSetAside() {
+        if trouble == .setAside { trouble = nil }
+    }
+
     public mutating func dropOldDone(now: Date, calendar: Calendar) {
         let kept = plan.withoutOldDone(at: now, calendar: calendar)
         guard kept != plan else { return }

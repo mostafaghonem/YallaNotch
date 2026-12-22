@@ -143,6 +143,7 @@ final class TasksModule: NotchModule {
         isTabVisible = false
         resetDraft()
         store.commitRemovals()
+        store.forgetSetAside()
         ticked = []
         savedForTomorrow = false
         hoveredTask = nil
@@ -263,6 +264,12 @@ final class TasksModule: NotchModule {
         savedForTomorrow = task.day > TaskDay(moment, calendar: calendar)
         resetDraft()
         schedule(moment)
+    }
+
+    /// Return in a time field saves too, and the row is then ready for the next title.
+    func saveFromTimeField() {
+        save()
+        focusRequest += 1
     }
 
     /// The cancel button: gives up the edit, and the keyboard with it.

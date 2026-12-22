@@ -95,6 +95,18 @@ struct TaskStoreTests {
         #expect(first == "first damage")
     }
 
+    @Test func thatAFileWasSetAsideIsSaidOnce() throws {
+        try write("damage")
+        var store = opened()
+        store.forgetSetAside()
+        #expect(store.trouble == nil)
+        try FileManager.default.removeItem(at: folder)
+        try FileManager.default.createDirectory(at: file, withIntermediateDirectories: true)
+        var unreadable = opened()
+        unreadable.forgetSetAside()
+        #expect(unreadable.trouble == .unreadable)
+    }
+
     @Test func aTimeOutsideTheDayIsDamage() throws {
         try write(#"{"items":[{"id":"\#(UUID().uuidString)","title":"x","day":{"year":2026,"month":12,"day":22},"from":{"hour":25,"minute":0},"to":{"hour":1,"minute":0},"isDone":false}]}"#)
         #expect(opened().trouble == .setAside)

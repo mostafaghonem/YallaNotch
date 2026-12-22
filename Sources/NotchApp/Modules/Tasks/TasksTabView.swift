@@ -63,7 +63,7 @@ struct TasksTabView: View {
     private func timeField(_ key: String, _ time: Binding<ClockTime>) -> some View {
         PanelTimeField(
             time: time, label: module.text(key), locale: locale, layoutDirection: layoutDirection,
-            colour: theme.textPrimary, colorScheme: theme.colorScheme, submit: module.save,
+            colour: theme.textPrimary, colorScheme: theme.colorScheme, submit: module.saveFromTimeField,
             cancel: module.resetDraft)
             .fixedSize()
     }
@@ -196,7 +196,7 @@ private struct TaskRow: View {
             isBeingEdited ? theme.selection : .clear,
             in: RoundedRectangle(cornerRadius: 8, style: .continuous))
         .contentShape(Rectangle())
-        .onHover { module.hover(task.id, $0) }
+        .background(RowHover { module.hover(task.id, $0) })
         .id(task.id)
     }
 
@@ -232,6 +232,8 @@ private struct TaskRow: View {
                     .fixedSize()
             }
             Text(when)
+                // Digits alone have no direction, and would put the end before the start in Arabic.
+                .writingDirection(strategy: .layoutBased)
                 .font(Theme.Fonts.detail.monospacedDigit())
                 .foregroundStyle(state == .now ? theme.positive : theme.textSecondary)
                 .fixedSize()
@@ -264,5 +266,35 @@ private struct TaskRow: View {
     private func spokenValue(_ state: TaskState) -> String {
         [state == .now ? module.text("state.now") : nil, task.isDone ? module.text("state.done") : nil, when]
             .compactMap(\.self).joined(separator: ", ")
+    }
+}
+
+/// Says when the pointer is over a row. SwiftUI's `onHover` is not promised in a window that is
+/// not key, so this asks AppKit for `activeAlways`.
+private struct RowHover: NSViewRepresentable {
+    let changed: (Bool) -> Void
+
+    func makeNSView(context: Context) -> TrackingView {
+        TrackingView()
+    }
+
+    func updateNSView(_ view: TrackingView, context: Context) {
+        view.changed = changed
+    }
+
+    final class TrackingView: NSView {
+        var changed: ((Bool) -> Void)?
+
+        override func updateTrackingAreas() {
+            super.updateTrackingAreas()
+            trackingAreas.forEach(removeTrackingArea)
+            addTrackingArea(NSTrackingArea(
+                rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self))
+        }
+
+        /// Behind the row, and never in the way of a click.
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+        override func mouseEntered(with event: NSEvent) { changed?(true) }
+        override func mouseExited(with event: NSEvent) { changed?(false) }
     }
 }
