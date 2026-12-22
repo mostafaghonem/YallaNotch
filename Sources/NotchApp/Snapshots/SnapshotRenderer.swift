@@ -8,7 +8,7 @@ import SwiftUI
 enum SnapshotRenderer {
     private static let providers: [any SnapshotProviding.Type] = [
         ShellSnapshots.self, AccessibilitySnapshots.self, HomeModule.self, MusicModule.self, TimerModule.self, CalendarModule.self,
-        TrayModule.self, CameraModule.self, BatteryModule.self,
+        TrayModule.self, CameraModule.self, BatteryModule.self, SessionsModule.self,
     ]
 
     private static let languages: [(code: String, choice: LanguageChoice, region: Locale)] = [
