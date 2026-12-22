@@ -16,13 +16,19 @@ struct AboutPane: View {
                 .frame(maxWidth: .infinity)
                 .accessibilityElement(children: .combine)
             }
-            Section {
-                LicenceText(
-                    text: licence ?? l10n("about.licence.missing", table: "Settings"),
-                    label: l10n("about.licence", table: "Settings"))
-                    .frame(height: 220)
-            } header: {
-                Text(l10n("about.licence", table: "Settings"))
+            if licences.isEmpty {
+                Section {
+                    Text(l10n("about.licence.missing", table: "Settings"))
+                }
+            }
+            ForEach(licences) { licence in
+                let title = l10n("about.licence", table: "Settings", licence.library)
+                Section {
+                    LicenceText(text: licence.text, label: title)
+                        .frame(height: 150)
+                } header: {
+                    Text(title)
+                }
             }
         }
     }
@@ -31,14 +37,28 @@ struct AboutPane: View {
         Bundle.main.object(forInfoDictionaryKey: key) as? String ?? ""
     }
 
-    private var licence: String? {
-        Bundle.main.url(forResource: "mediaremote-adapter-LICENSE", withExtension: "txt")
-            .flatMap { try? String(contentsOf: $0, encoding: .utf8) }
+    /// Every `<library>-LICENSE.txt` the bundle ships, by library name.
+    private var licences: [Licence] {
+        let suffix = "-LICENSE"
+        return (Bundle.main.urls(forResourcesWithExtension: "txt", subdirectory: nil) ?? [])
+            .compactMap { url in
+                let name = url.deletingPathExtension().lastPathComponent
+                guard name.hasSuffix(suffix), let text = try? String(contentsOf: url, encoding: .utf8)
+                else { return nil }
+                return Licence(library: String(name.dropLast(suffix.count)), text: text)
+            }
+            .sorted { $0.library.localizedStandardCompare($1.library) == .orderedAscending }
+    }
+
+    private struct Licence: Identifiable {
+        let library: String
+        let text: String
+        var id: String { library }
     }
 }
 
 /// A read-only text view: it takes keyboard focus, scrolls with the arrows and lets the text be
-/// selected. The licence is English, so it reads left to right in either language.
+/// selected. A licence is English, so it reads left to right in either language.
 private struct LicenceText: NSViewRepresentable {
     let text: String
     let label: String

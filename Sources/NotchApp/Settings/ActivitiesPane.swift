@@ -23,6 +23,16 @@ struct ActivitiesPane: View {
             } header: {
                 Text(text("activities.alerts"))
             }
+            Section {
+                ForEach(ModuleID.hideableTabs, id: \.self) { tab in
+                    Toggle(text("tab.\(tab.rawValue)"), isOn: Binding(
+                        get: { settings.isShown(tab) }, set: { settings.set(tab, shown: $0) }))
+                }
+            } header: {
+                Text(text("activities.tabs"))
+            } footer: {
+                Text(text("activities.tabs.detail"))
+            }
         }
     }
 
