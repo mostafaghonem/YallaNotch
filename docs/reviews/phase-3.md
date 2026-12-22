@@ -43,7 +43,7 @@ Cognitive load is low: one of eight checks fails (six tabs is more than four cho
 | P2 | The panel closed 0.35 s after allowing the camera | Fixed in `912c727` |
 | P2 | The camera stayed on when the screen was locked with the pointer on it | Fixed in `912c727`, `1eb273a`; uses an undocumented notification, needs a live check |
 | P2 | An iPhone could report itself as a built-in camera | Fixed in `912c727` |
-| P2 | Drags from Mail did not open the tray | Fixed in `d34df36`; the owner reports that Mail works |
+| P2 | Drags from Mail did not open the tray | Fixed in `d34df36`, needs a live check |
 | P2 | Removing one tray item could not be undone | Fixed in `3af41f4` |
 | P2 | A full tray looked as if it would accept a drop | Fixed in `3af41f4` |
 | P3 | Permission and settings buttons are worded differently in calendar and camera | `polish` before Task 12 |
@@ -63,7 +63,7 @@ Still open from earlier: Increase Contrast and real glass (Task 10), a keyboard 
 
 ## Live checks by the owner
 
-2026-12-22, signed release: the owner reports that dragging from Mail works, and so does the camera. The tray was empty afterwards and had never received a promised file, so it is not known how that attachment arrived. Still open: screen lock, tray after a restart, drag out, AirDrop, calendar, menu bar beside the pill.
+2026-12-22, signed release: the owner reports that the camera and dragging from Mail work. Mail stays open: the tray was empty, before and after a restart, and the system log shows no drag reaching the app in either run (22:34 to 22:37). Still open too: screen lock, tray after a restart, drag out, AirDrop, calendar, menu bar beside the pill.
 
 ## Known risk, still open
 
