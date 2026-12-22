@@ -19,7 +19,7 @@ struct AppSettingsTests {
     private let keys = [
         "settings.theme", "settings.language", "settings.opensOnHover",
         "settings.showsOnAllDisplays", "settings.disabledPills", "settings.disabledAlerts",
-        "settings.hiddenTabs",
+        "settings.hiddenTabs", "settings.linkCleaned",
     ]
 
     private func expectDefaultValues(_ settings: AppSettings) {
@@ -28,7 +28,10 @@ struct AppSettingsTests {
         #expect(settings.opensOnHover)
         #expect(settings.showsOnAllDisplays)
         #expect(settings.disabledPills == [])
-        #expect(settings.disabledAlerts == [])
+        // Link cleaning changes the clipboard, so it alone starts off.
+        #expect(settings.disabledAlerts == [.linkCleaned])
+        #expect(!settings.isOn(.linkCleaned))
+        #expect(!settings.clipboardAccessRefused)
         #expect(settings.hiddenTabs == [])
     }
 
@@ -64,7 +67,7 @@ struct AppSettingsTests {
             #expect(!reloaded.opensOnHover)
             #expect(!reloaded.showsOnAllDisplays)
             #expect(reloaded.disabledPills == [.music])
-            #expect(reloaded.disabledAlerts == [.lowBattery, .charging])
+            #expect(reloaded.disabledAlerts == [.lowBattery, .charging, .linkCleaned])
             #expect(reloaded.hiddenTabs == [.tray, .camera])
         }
     }
@@ -114,7 +117,7 @@ struct AppSettingsTests {
 
     @Test func choicesAreInTheirDeclaredOrder() {
         #expect(ModuleID.allCases == [
-            .home, .music, .timer, .calendar, .tray, .camera, .battery, .tasks, .prayer, .sessions,
+            .home, .music, .timer, .calendar, .tray, .camera, .battery, .tasks, .prayer, .sessions, .links,
         ])
         #expect(ThemeID.allCases == [.black, .white, .glass])
         #expect(LanguageChoice.allCases == [.system, .english, .arabic])
@@ -157,15 +160,82 @@ struct ActivitySwitchTests {
         #expect(settings.hiddenTabs == [])
     }
 
-    @Test(arguments: AlertKind.allCases)
+    @Test(arguments: AlertKind.allCases.filter { $0 != .linkCleaned })
     func eachAlertSwitchesOnItsOwn(kind: AlertKind) throws {
         let (settings, clean) = try settings()
         defer { clean() }
         #expect(settings.isOn(kind))
         settings.set(kind, on: false)
-        #expect(settings.disabledAlerts == [kind])
+        #expect(settings.disabledAlerts == [kind, .linkCleaned])
         #expect(!settings.isOn(kind))
         settings.set(kind, on: true)
-        #expect(settings.disabledAlerts == [])
+        #expect(settings.disabledAlerts == [.linkCleaned])
+    }
+}
+
+/// Link cleaning changes the clipboard, so only an explicit yes turns it on.
+@MainActor
+struct LinkSwitchTests {
+    private func withDefaults(_ body: (UserDefaults) throws -> Void) throws {
+        let suite = FileManager.default.temporaryDirectory
+            .appendingPathComponent("notch-tests-\(UUID().uuidString)").path
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer {
+            defaults.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(atPath: suite + ".plist")
+        }
+        try body(defaults)
+    }
+
+    @Test func isOffWithNothingStored() throws {
+        try withDefaults { defaults in
+            #expect(!AppSettings(defaults: defaults).isOn(.linkCleaned))
+        }
+    }
+
+    /// A list stored by a version that had no link cleaning does not name it.
+    @Test(arguments: [[], ["charging"], ["charging", "lowBattery", "timerFinished", "taskStarted", "prayerTime"]])
+    func isOffWithAnOlderListOfDisabledAlerts(stored: [String]) throws {
+        try withDefaults { defaults in
+            defaults.set(stored, forKey: "settings.disabledAlerts")
+            #expect(!AppSettings(defaults: defaults).isOn(.linkCleaned))
+        }
+    }
+
+    @Test func staysAsSetAfterAReload() throws {
+        try withDefaults { defaults in
+            defaults.set(["charging"], forKey: "settings.disabledAlerts")
+            let settings = AppSettings(defaults: defaults)
+            settings.set(.linkCleaned, on: true)
+            #expect(settings.isOn(.linkCleaned))
+            #expect(!settings.disabledAlerts.contains(.linkCleaned))
+            #expect(defaults.object(forKey: "settings.linkCleaned") as? Bool == true)
+            let reloaded = AppSettings(defaults: defaults)
+            #expect(reloaded.isOn(.linkCleaned))
+            #expect(!reloaded.isOn(.charging))
+
+            reloaded.set(.linkCleaned, on: false)
+            #expect(reloaded.disabledAlerts == [.charging, .linkCleaned])
+            #expect(!AppSettings(defaults: defaults).isOn(.linkCleaned))
+            // The list of what is off never carries it: its own key alone decides.
+            #expect(defaults.stringArray(forKey: "settings.disabledAlerts") == ["charging"])
+        }
+    }
+
+    @Test func settingTheListNeverTurnsItOn() throws {
+        try withDefaults { defaults in
+            let settings = AppSettings(defaults: defaults)
+            settings.disabledAlerts = [.charging]
+            #expect(!settings.isOn(.linkCleaned))
+            settings.set(.charging, on: true)
+            #expect(!settings.isOn(.linkCleaned))
+        }
+    }
+
+    @Test func refusedAccessIsNotStored() throws {
+        try withDefaults { defaults in
+            AppSettings(defaults: defaults).clipboardAccessRefused = true
+            #expect(!AppSettings(defaults: defaults).clipboardAccessRefused)
+        }
     }
 }
