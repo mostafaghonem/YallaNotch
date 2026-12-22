@@ -17,7 +17,7 @@ struct MusicPillArtwork: View {
 struct MusicPillBars: View {
     /// Of the full height, as the bars stand when still.
     private static let playing: [CGFloat] = [0.5, 1, 0.65, 0.85]
-    private static let paused: [CGFloat] = [0.3, 0.3, 0.3, 0.3]
+    private static let paused: [CGFloat] = [0.4, 0.65, 0.45, 0.55]
 
     let music: MusicModule
     @Environment(\.accessibilityReduceMotion) private var reduceMotion

@@ -86,7 +86,8 @@ struct MusicProgress: View {
     }
 
     private func time(_ seconds: TimeInterval) -> String {
-        let pattern: Duration.TimeFormatStyle.Pattern = duration >= 3600 ? .hourMinuteSecond : .minuteSecond
+        // Hours only where there are some: a long track starts at 0:00 like any other.
+        let pattern: Duration.TimeFormatStyle.Pattern = seconds >= 3600 ? .hourMinuteSecond : .minuteSecond
         return Duration.seconds(max(seconds, 0)).formatted(.time(pattern: pattern).locale(locale))
     }
 }
