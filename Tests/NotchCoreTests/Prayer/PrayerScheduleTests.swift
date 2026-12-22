@@ -262,6 +262,11 @@ struct PrayerCountdownTests {
         #expect(PrayerCountdown(until: target, from: next) != countdown(before))
     }
 
+    @Test func knowsTheLengthItsWordsStandFor() {
+        #expect(countdown(2 * 3600 + 13 * 60 + 1).length == 2 * 3600 + 14 * 60)
+        #expect(countdown(61).length == 61)
+    }
+
     @Test func stopsAtThePrayer() {
         #expect(PrayerCountdown.nextChange(after: target, until: target) == nil)
     }

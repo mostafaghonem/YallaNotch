@@ -17,6 +17,14 @@ public enum PrayerCountdown: Equatable, Sendable {
         }
     }
 
+    /// The whole seconds the words stand for.
+    public var length: Int {
+        switch self {
+        case .hours(let hours, let minutes): hours * 3600 + minutes * 60
+        case .seconds(let seconds): seconds
+        }
+    }
+
     public static func secondsLeft(until target: Date, from now: Date) -> Int {
         // A thousandth off, or a moment meant to be a whole second rounds up past it.
         max(0, Int((target.timeIntervalSince(now) - 0.001).rounded(.up)))
