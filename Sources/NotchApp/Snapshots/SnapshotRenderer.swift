@@ -19,7 +19,9 @@ enum SnapshotRenderer {
     private struct Shot {
         let name: String
         let theme: ThemeID
-        let image: NSBitmapImageRep
+        /// In points. The pixels stay on disk until the contact sheet draws them.
+        let size: CGSize
+        let file: URL
     }
 
     /// Returns the process's exit code.
@@ -39,14 +41,24 @@ enum SnapshotRenderer {
                         settings: settings, l10n: L10n(settings: settings, baseLocale: language.region),
                         postAlert: { _ in }, openTab: { _ in }, setPinned: { _ in })
                     for scene in providers.flatMap({ $0.snapshots(context: context) }) {
-                        guard let image = render(scene.view) else { return 1 }
-                        shots.append(Shot(name: scene.name, theme: theme, image: image))
-                        try write(image, to: folder.appending(path: "\(scene.name)-\(theme.rawValue)-\(language.code).png"))
+                        let file = folder.appending(path: "\(scene.name)-\(theme.rawValue)-\(language.code).png")
+                        // No run loop drains here: without a pool every window lives until exit.
+                        let size: CGSize? = try autoreleasepool {
+                            guard let image = render(scene.view) else { return nil }
+                            try write(image, to: file)
+                            return image.size
+                        }
+                        guard let size else { return 1 }
+                        shots.append(Shot(name: scene.name, theme: theme, size: size, file: file))
                         count += 1
                     }
                 }
-                guard let sheet = contactSheet(shots) else { return 1 }
-                try write(sheet, to: folder.appending(path: "contact-\(language.code).png"))
+                let wroteSheet = try autoreleasepool {
+                    guard let sheet = contactSheet(shots) else { return false }
+                    try write(sheet, to: folder.appending(path: "contact-\(language.code).png"))
+                    return true
+                }
+                guard wroteSheet else { return 1 }
             }
             print("wrote \(count) snapshots and \(languages.count) contact sheets to \(folder.path)")
             return 0
@@ -103,10 +115,10 @@ enum SnapshotRenderer {
         let columns = ThemeID.allCases.map { theme in shots.filter { $0.theme == theme } }
         let label: CGFloat = 18
         let gap: CGFloat = 8
-        let width = columns[0].map(\.image.size.width).max() ?? 0
+        let width = columns[0].map(\.size.width).max() ?? 0
         let size = CGSize(
             width: CGFloat(columns.count) * (width + gap) + gap,
-            height: columns[0].reduce(gap) { $0 + $1.image.size.height + label + gap })
+            height: columns[0].reduce(gap) { $0 + $1.size.height + label + gap })
         guard let sheet = bitmap(size: size, scale: 1), let context = NSGraphicsContext(bitmapImageRep: sheet)
         else { return nil }
         NSGraphicsContext.saveGraphicsState()
@@ -122,8 +134,12 @@ enum SnapshotRenderer {
                 name.draw(at: CGPoint(x: x, y: top - label + 3), withAttributes: [
                     .font: NSFont.systemFont(ofSize: 12), .foregroundColor: NSColor.black,
                 ])
-                top -= label + shot.image.size.height
-                shot.image.draw(in: NSRect(origin: CGPoint(x: x, y: top), size: shot.image.size))
+                top -= label + shot.size.height
+                let drawn = autoreleasepool {
+                    NSImage(contentsOf: shot.file)?.representations.first?
+                        .draw(in: NSRect(origin: CGPoint(x: x, y: top), size: shot.size))
+                }
+                guard drawn == true else { return nil }
                 top -= gap
             }
         }

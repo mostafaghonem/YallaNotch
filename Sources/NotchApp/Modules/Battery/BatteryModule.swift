@@ -1,16 +1,80 @@
+import Foundation
 import NotchCore
 import Observation
 import SwiftUI
 
+/// The charge in the panel's header, and an alert on plugging in and when it runs low.
 @Observable
 final class BatteryModule: NotchModule {
     let id = ModuleID.battery
+    /// Nil on a Mac without a battery, and while stopped.
+    private(set) var state: BatteryState?
+    @ObservationIgnored private let l10n: L10n
+    @ObservationIgnored private let postAlert: (NotchAlert) -> Void
+    /// Kept across `stop()`, so that a restart does not repeat an alert.
+    @ObservationIgnored private var policy = BatteryAlertPolicy()
+    @ObservationIgnored private var monitor: PowerSourceMonitor?
+    @ObservationIgnored private var firstReading: Task<Void, Never>?
 
-    init(context: ModuleContext) {}
-}
+    init(context: ModuleContext) {
+        l10n = context.l10n
+        postAlert = context.postAlert
+    }
 
-#if DEBUG
-extension BatteryModule: SnapshotProviding {
-    static func snapshots(context: ModuleContext) -> [(name: String, view: AnyView)] { [] }
+    var headerAccessory: AnyView? {
+        state.map { AnyView(BatteryAccessory(state: $0, l10n: l10n)) }
+    }
+
+    func start() {
+        guard monitor == nil else { return }
+        let monitor = PowerSourceMonitor { [weak self] in self?.refresh() }
+        monitor.start()
+        self.monitor = monitor
+        // One turn later: modules start before the displays that show their alerts.
+        firstReading = Task { [weak self] in
+            guard !Task.isCancelled else { return }
+            self?.refresh()
+        }
+    }
+
+    func stop() {
+        firstReading?.cancel()
+        firstReading = nil
+        monitor?.stop()
+        monitor = nil
+        state = nil
+    }
+
+    /// Takes a new reading. IOKit also reports changes that are not ours, such as time remaining.
+    func update(_ new: BatteryState?, now: Date) {
+        guard new != state else { return }
+        let old = state
+        state = new
+        guard let new else { return }
+        for alert in policy.alerts(from: old, to: new, now: now) {
+            postAlert(notchAlert(alert, percent: new.percent, now: now))
+        }
+    }
+
+    func notchAlert(_ alert: BatteryAlert, percent: Int, now: Date) -> NotchAlert {
+        let kind: AlertKind
+        let symbol: String
+        let key: String
+        let tint: AlertTint
+        switch alert {
+        case .charging:
+            (kind, symbol, key, tint) = (.charging, "bolt.fill", "alert.pluggedIn", .positive)
+        case .lowBattery(BatterySeverity.criticalThreshold):
+            (kind, symbol, key, tint) = (.lowBattery, "battery.0percent", "alert.veryLow", .critical)
+        case .lowBattery:
+            (kind, symbol, key, tint) = (.lowBattery, "battery.25percent", "alert.low", .warning)
+        }
+        return NotchAlert(
+            kind: kind, symbol: symbol, message: l10n(key, table: "Battery"),
+            trailing: l10n.percent(percent), tint: tint, createdAt: now)
+    }
+
+    private func refresh() {
+        update(PowerSourceMonitor.read(), now: Date())
+    }
 }
-#endif
