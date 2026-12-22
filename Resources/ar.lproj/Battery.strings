@@ -1,0 +1,10 @@
+"alert.pluggedIn" = "تم توصيل الشاحن";
+"alert.low" = "البطارية منخفضة";
+"alert.veryLow" = "البطارية منخفضة جدًا";
+
+"status.onBattery" = "البطارية %@";
+"status.charging" = "البطارية %@، جارٍ الشحن";
+"status.pluggedIn" = "البطارية %@، الشاحن موصول دون شحن";
+"status.charged" = "البطارية %@، مشحونة بالكامل";
+"status.low" = "البطارية %@، منخفضة";
+"status.veryLow" = "البطارية %@، منخفضة جدًا";

@@ -1,0 +1,10 @@
+"alert.pluggedIn" = "Plugged in";
+"alert.low" = "Low battery";
+"alert.veryLow" = "Battery very low";
+
+"status.onBattery" = "Battery %@";
+"status.charging" = "Battery %@, charging";
+"status.pluggedIn" = "Battery %@, plugged in, not charging";
+"status.charged" = "Battery %@, fully charged";
+"status.low" = "Battery %@, low";
+"status.veryLow" = "Battery %@, very low";
