@@ -22,4 +22,9 @@ struct TabMemoryTests {
     func closingChangesNothing(wasExpanded: Bool) {
         #expect(TabMemory.tab(.camera, wasExpanded: wasExpanded, isExpanded: false) == .camera)
     }
+
+    @Test func aSelectedTabThatIsNotOfferedFallsBackToHome() {
+        #expect(TabMemory.shown(.timer, offered: [.home, .timer]) == .timer)
+        #expect(TabMemory.shown(.tray, offered: [.home, .timer]) == .home)
+    }
 }

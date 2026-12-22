@@ -2,7 +2,7 @@ import Foundation
 
 /// The live activities that can occupy the pill. Declaration order is priority.
 public enum PillKind: String, CaseIterable, Codable, Sendable {
-    case timer, music
+    case timer, prayer, music
 }
 
 public struct PillCandidate: Equatable, Sendable {
