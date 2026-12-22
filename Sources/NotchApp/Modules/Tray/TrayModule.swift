@@ -7,6 +7,8 @@ import UniformTypeIdentifiers
 /// Where on the surface a drag is.
 enum TrayDropZone {
     case tray, airDrop
+    /// Over the tray, or with promises over AirDrop, when there is no room: it is refused.
+    case full
 }
 
 /// Something the user should be told, until the next action or until the tab goes.
@@ -105,7 +107,10 @@ final class TrayModule: NotchModule {
         dragZone = nil
         notice = nil
         hoveredItem = nil
-        store.commitClear(keeping: Array(shared.keys))
+        store.commitRemovals(keeping: Array(shared.keys))
+        // What is gone for good takes its picture with it.
+        let paths = Set(store.items.map(\.path))
+        thumbnails = thumbnails.filter { paths.contains($0.key) }
     }
 
     // MARK: - Items
@@ -120,7 +125,8 @@ final class TrayModule: NotchModule {
 
     func remove(_ id: UUID) {
         notice = nil
-        store.remove(id, keeping: Array(shared.keys))
+        hoveredItem = nil
+        store.remove(id)
     }
 
     func clearAll() {
@@ -128,9 +134,9 @@ final class TrayModule: NotchModule {
         store.clear()
     }
 
-    func undoClear() {
+    func undo() {
         notice = nil
-        store.undoClear()
+        store.undo()
         Task { await refresh() }
     }
 
@@ -180,7 +186,9 @@ final class TrayModule: NotchModule {
     private func loadThumbnails() async {
         for item in store.presentItems where thumbnails[item.path] == nil && isTabVisible {
             guard let image = await TrayWork.thumbnail(path: item.path, side: TrayTabView.thumbnailSide)
+            // It may have gone for good while its picture was made.
             else { continue }
+            guard store.items.contains(where: { $0.path == item.path }) else { continue }
             thumbnails[item.path] = NSImage(cgImage: image, size: NSSize(
                 width: CGFloat(image.width) / 2, height: CGFloat(image.height) / 2))
         }
@@ -233,9 +241,12 @@ final class TrayModule: NotchModule {
         begin(.outgoingDrag)
     }
 
-    /// A drag this tray accepts is over `zone`, or nil where it takes nothing.
+    /// A drag of files is over `zone`, or nil where there is nothing to say about it.
     func dragMoved(to zone: TrayDropZone?) {
-        if dragZone == nil && zone != nil { begin(.incomingDrag) }
+        // Only a drag that can still be dropped holds the surface open.
+        let holds = zone == .tray || zone == .airDrop
+        if holds && dragZone != zone { begin(.incomingDrag) }
+        if !holds { end(.incomingDrag) }
         dragZone = zone
     }
 
@@ -254,6 +265,8 @@ final class TrayModule: NotchModule {
             // Sent from where they are, without going on the tray. After the drop has returned, so that
             // the app the files came from is not left waiting on the AirDrop window.
             case .airDrop: Task { share(urls) }
+            // Refused before it gets here.
+            case .full: break
             }
         }
         receive(promises, on: zone)
@@ -346,12 +359,14 @@ final class TrayModule: NotchModule {
     /// Puts a fixed state on the module, for snapshots.
     func preview(
         items: [TrayItem], missing: Set<UUID> = [], cleared: Bool = false, thumbnails: [String: NSImage] = [:],
-        dragZone: TrayDropZone? = nil, notice: TrayNotice? = nil, airDrop: Bool = true, hovered: UUID? = nil
+        dragZone: TrayDropZone? = nil, notice: TrayNotice? = nil, airDrop: Bool = true, hovered: UUID? = nil,
+        removed: UUID? = nil
     ) {
         store.add(items)
         store.apply(items.filter { missing.contains($0.id) }.map {
             TrayResolution(id: $0.id, bookmark: $0.bookmark, name: $0.name, path: $0.path, isMissing: true)
         })
+        if let removed { store.remove(removed) }
         if cleared { store.clear() }
         self.thumbnails = thumbnails
         self.dragZone = dragZone

@@ -35,10 +35,10 @@ struct TrayTabView: View {
     @ViewBuilder
     private var row: some View {
         if module.dragZone == .tray {
+            message(symbol: "tray.and.arrow.down.fill", text: text("drop.keep"), colour: theme.accent, isTarget: true)
+        } else if module.dragZone == .full {
             message(
-                symbol: module.store.isFull ? "exclamationmark.triangle.fill" : "tray.and.arrow.down.fill",
-                text: module.store.isFull ? text("drop.full") : text("drop.keep"),
-                colour: module.store.isFull ? theme.warning : theme.accent, isTarget: true)
+                symbol: "exclamationmark.triangle.fill", text: text("drop.full"), colour: theme.warning, isTarget: true)
         } else if module.store.items.isEmpty {
             message(symbol: "tray.and.arrow.down", text: text("empty"), colour: theme.textSecondary, isTarget: false)
         } else {
@@ -93,7 +93,7 @@ struct TrayTabView: View {
             }
             Spacer(minLength: 8)
             if module.store.canUndo {
-                footerButton("footer.undo", symbol: "arrow.uturn.backward", kind: .selected) { module.undoClear() }
+                footerButton("footer.undo", symbol: "arrow.uturn.backward", kind: .selected) { module.undo() }
             }
             if !module.store.items.isEmpty {
                 footerButton("footer.clear", symbol: "xmark", kind: .plain) { module.clearAll() }

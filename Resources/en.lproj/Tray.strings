@@ -15,7 +15,7 @@
 "item.remove" = "Remove from tray";
 "item.missing" = "Missing";
 "item.missing.help" = "%@ is missing";
-"footer.undo" = "Undo clear";
+"footer.undo" = "Undo";
 "footer.clear" = "Clear tray";
 "footer.clear.help" = "Takes everything off the tray. Your files stay where they are.";
 "notice.full" = "The tray is full (%lld items)";

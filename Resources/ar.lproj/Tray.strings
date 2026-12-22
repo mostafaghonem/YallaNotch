@@ -15,7 +15,7 @@
 "item.remove" = "إزالة من القائمة";
 "item.missing" = "مفقود";
 "item.missing.help" = "الملف %@ مفقود";
-"footer.undo" = "تراجع عن المسح";
+"footer.undo" = "تراجع";
 "footer.clear" = "مسح القائمة";
 "footer.clear.help" = "يزيل كل العناصر من القائمة. تبقى ملفاتك في أماكنها.";
 "notice.full" = "امتلأت القائمة (الحد %lld)";

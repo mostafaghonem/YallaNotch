@@ -15,17 +15,23 @@ public struct TrayStore: Sendable {
         }
     }
 
+    /// An item taken off, and where it was at that moment.
+    private struct Removal: Codable {
+        var item: TrayItem
+        let index: Int
+    }
+
     private struct Saved: Codable {
         var items: [TrayItem]
-        var cleared: [TrayItem]
+        var removed: [Removal]
         var discarded: [TrayItem]
     }
 
     public private(set) var items: [TrayItem] = []
     /// Items whose file is not there now.
     public private(set) var missing: Set<UUID> = []
-    /// Taken off by "Clear all", while it can still be undone.
-    private var cleared: [TrayItem] = []
+    /// Taken off one by one or all at once, oldest first, while that can still be undone.
+    private var removed: [Removal] = []
     /// Gone for good, their copies not deleted yet.
     private var discarded: [TrayItem] = []
     private let folder: TrayFolder?
@@ -36,7 +42,7 @@ public struct TrayStore: Sendable {
         self.folder = folder
     }
 
-    public var canUndo: Bool { !cleared.isEmpty }
+    public var canUndo: Bool { !removed.isEmpty }
     public var isFull: Bool { items.count >= Self.capacity }
     public var presentItems: [TrayItem] { items.filter { !missing.contains($0.id) } }
     public var presentPaths: [String] { presentItems.map(\.path) }
@@ -60,7 +66,7 @@ public struct TrayStore: Sendable {
             return
         }
         items = saved.items
-        discarded = saved.discarded + saved.cleared
+        discarded = saved.discarded + saved.removed.map(\.item)
         purge()
     }
 
@@ -77,9 +83,9 @@ public struct TrayStore: Sendable {
                 overflow += 1
                 // A copy made for this drop that nothing will ever list.
                 if item.isOwnedCopy, !isListed(item.path) { folder?.delete(URL(fileURLWithPath: item.path)) }
-            } else if let index = cleared.firstIndex(where: { $0.path == item.path }) {
+            } else if let index = removed.firstIndex(where: { $0.item.path == item.path }) {
                 // The same file again: it keeps what it was, a copy of the tray's included.
-                items.append(cleared.remove(at: index))
+                items.append(removed.remove(at: index).item)
                 added += 1
             } else {
                 items.append(item)
@@ -90,32 +96,34 @@ public struct TrayStore: Sendable {
         return AddResult(added: added, overflow: overflow)
     }
 
-    /// Takes one item off. Only a copy of the tray's own leaves the disk with it.
-    public mutating func remove(_ id: UUID, keeping inUse: [String] = []) {
+    /// Takes one item off. Nothing leaves the disk until it can no longer be undone.
+    public mutating func remove(_ id: UUID) {
         guard let index = items.firstIndex(where: { $0.id == id }) else { return }
-        discarded.append(items.remove(at: index))
-        missing.remove(id)
-        purge(keeping: inUse)
+        removed.append(Removal(item: items.remove(at: index), index: index))
+        save()
     }
 
     public mutating func clear() {
-        cleared += items
+        // From the end, so that each keeps its own place.
+        removed += items.enumerated().reversed().map { Removal(item: $0.element, index: $0.offset) }
         items = []
         save()
     }
 
-    /// Puts back everything that was cleared, ahead of what was dropped since. The limit is for
-    /// drops: undoing never leaves anything out.
-    public mutating func undoClear() {
-        items = cleared + items
-        cleared = []
+    /// Puts back everything taken off, latest first, each where it was. The limit is for drops:
+    /// undoing never leaves anything out.
+    public mutating func undo() {
+        for removal in removed.reversed() {
+            items.insert(removal.item, at: min(removal.index, items.count))
+        }
+        removed = []
         save()
     }
 
     /// Ends the chance to undo.
-    public mutating func commitClear(keeping inUse: [String] = []) {
-        discarded += cleared
-        cleared = []
+    public mutating func commitRemovals(keeping inUse: [String] = []) {
+        discarded += removed.map(\.item)
+        removed = []
         purge(keeping: inUse)
     }
 
@@ -144,7 +152,7 @@ public struct TrayStore: Sendable {
                 item.path = resolution.path
             }
             for index in items.indices { update(&items[index]) }
-            for index in cleared.indices { update(&cleared[index]) }
+            for index in removed.indices { update(&removed[index].item) }
             if !items.contains(where: { $0.id == resolution.id }) { continue }
             if resolution.isMissing {
                 missing.insert(resolution.id)
@@ -156,12 +164,12 @@ public struct TrayStore: Sendable {
     }
 
     private func isListed(_ path: String) -> Bool {
-        items.contains { $0.path == path } || cleared.contains { $0.path == path }
+        items.contains { $0.path == path } || removed.contains { $0.item.path == path }
     }
 
     private func save() {
         guard canSave, let folder else { return }
-        let saved = Saved(items: items, cleared: cleared, discarded: discarded)
+        let saved = Saved(items: items, removed: removed, discarded: discarded)
         guard let data = try? JSONEncoder().encode(saved) else { return }
         // A full disk leaves the last saved tray as it was.
         try? FileManager.default.createDirectory(at: folder.root, withIntermediateDirectories: true)

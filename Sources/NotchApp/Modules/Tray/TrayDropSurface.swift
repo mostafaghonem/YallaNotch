@@ -15,7 +15,7 @@ struct TrayDropSurface: View {
         ZStack {
             TrayDropArea(module: module)
             if module.dragZone != nil {
-                shape.strokeBorder(theme.accent, lineWidth: 2)
+                shape.strokeBorder(module.dragZone == .full ? theme.warning : theme.accent, lineWidth: 2)
                     .padding(.vertical, inset)
                     .padding(.horizontal, Theme.Metrics.surfaceTopRadius.expanded + inset)
                     .allowsHitTesting(false)
@@ -44,6 +44,8 @@ private struct TrayDropArea: NSViewRepresentable {
 /// and drags are looked for by frame, not by hit test, so they still find it.
 final class TrayDropView: NSView {
     private(set) weak var module: TrayModule?
+    /// What the drag over the view carries, read once for each drag.
+    private var carried: (drag: Int, urls: Bool, promises: Bool)?
 
     init(module: TrayModule) {
         self.module = module
@@ -74,7 +76,9 @@ final class TrayDropView: NSView {
 
     override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
         defer { module?.dragEnded() }
-        guard let module, let zone = zone(of: sender), operation(for: sender) != [] else { return false }
+        guard let module, let zone = zone(of: sender), zone != .full, operation(for: sender, on: zone) != []
+        else { return false }
+        // Read again here: promises are called in on receivers read during the drop.
         let content = Self.content(of: sender.draggingPasteboard)
         guard !content.urls.isEmpty || !content.promises.isEmpty else { return false }
         module.drop(urls: content.urls, promises: content.promises, on: zone)
@@ -82,27 +86,40 @@ final class TrayDropView: NSView {
     }
 
     private func track(_ sender: any NSDraggingInfo) -> NSDragOperation {
-        let operation = operation(for: sender)
-        module?.dragMoved(to: operation == [] ? nil : zone(of: sender))
+        let zone = zone(of: sender)
+        let operation = operation(for: sender, on: zone)
+        // A refusal for lack of room is shown. Other refusals show nothing.
+        module?.dragMoved(to: operation != [] || zone == .full ? zone : nil)
         return operation
     }
 
-    /// Nil where nothing is taken: an AirDrop target that cannot send, and the tray under a drag of
-    /// its own item.
+    private func carried(by sender: any NSDraggingInfo) -> (drag: Int, urls: Bool, promises: Bool) {
+        if let carried, carried.drag == sender.draggingSequenceNumber { return carried }
+        let content = Self.content(of: sender.draggingPasteboard)
+        let new = (sender.draggingSequenceNumber, !content.urls.isEmpty, !content.promises.isEmpty)
+        carried = new
+        return new
+    }
+
+    /// Nil where nothing is taken: a drag without files, an AirDrop target that cannot send, and the
+    /// tray under a drag of its own item.
     private func zone(of sender: any NSDraggingInfo) -> TrayDropZone? {
-        guard let module else { return nil }
+        let carried = carried(by: sender)
+        guard let module, carried.urls || carried.promises else { return nil }
         if let target = module.airDropArea, target.window === window,
             target.bounds.contains(target.convert(sender.draggingLocation, from: nil))
         {
-            return module.isAirDropAvailable ? .airDrop : nil
+            guard module.isAirDropAvailable else { return nil }
+            // Real files are sent from where they are. Promised ones need room on the tray.
+            return !carried.urls && module.store.isFull ? .full : .airDrop
         }
-        return sender.draggingSource as? TrayDragSource === module.dragSource ? nil : .tray
+        if sender.draggingSource as? TrayDragSource === module.dragSource { return nil }
+        return module.store.isFull ? .full : .tray
     }
 
     /// Never a move or a delete, which would let the source remove the original.
-    private func operation(for sender: any NSDraggingInfo) -> NSDragOperation {
-        let content = Self.content(of: sender.draggingPasteboard)
-        guard zone(of: sender) != nil, !content.urls.isEmpty || !content.promises.isEmpty else { return [] }
+    private func operation(for sender: any NSDraggingInfo, on zone: TrayDropZone?) -> NSDragOperation {
+        guard zone == .tray || zone == .airDrop else { return [] }
         let allowed = sender.draggingSourceOperationMask
         return [NSDragOperation.copy, .generic, .link].first { allowed.contains($0) } ?? []
     }

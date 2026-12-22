@@ -63,17 +63,21 @@ struct TrayStoreTests {
         var tray = store(box)
         tray.add([try box.item(file)])
         tray.remove(tray.items[0].id)
+        tray.commitRemovals()
         #expect(tray.items.isEmpty)
         #expect(box.exists(file))
     }
 
-    @Test func removingAnOwnedCopyDeletesIt() throws {
+    @Test func aRemovedCopyStaysUntilUndoIsOver() throws {
         let box = try TraySandbox()
         defer { box.remove() }
         let copy = try box.write("Tray/Files/a.txt")
         var tray = store(box)
         tray.add([try box.item(copy, owned: true)])
         tray.remove(tray.items[0].id)
+        #expect(tray.items.isEmpty && tray.canUndo)
+        #expect(box.exists(copy))
+        tray.commitRemovals()
         #expect(!box.exists(copy))
     }
 
@@ -87,7 +91,7 @@ struct TrayStoreTests {
         tray.clear()
         #expect(tray.items.isEmpty && tray.canUndo)
         #expect(box.exists(copy))
-        tray.commitClear()
+        tray.commitRemovals()
         #expect(!tray.canUndo)
         #expect(!box.exists(copy))
         #expect(box.exists(original))
@@ -100,7 +104,7 @@ struct TrayStoreTests {
         var tray = store(box)
         tray.add([try box.item(original, owned: true)])
         tray.clear()
-        tray.commitClear()
+        tray.commitRemovals()
         #expect(box.exists(original))
     }
 
@@ -115,6 +119,7 @@ struct TrayStoreTests {
         tray.apply(tray.items.map { TrayBookmark.resolve($0) })
         #expect(tray.items[0].path.hasSuffix("/home/a.txt"))
         tray.remove(tray.items[0].id)
+        tray.commitRemovals()
         #expect(box.exists(moved))
     }
 
@@ -129,9 +134,55 @@ struct TrayStoreTests {
         tray.add([b])
         tray.clear()
         tray.add([try box.item(try box.write("home/c.txt"))])
-        tray.undoClear()
+        tray.undo()
         #expect(tray.items.map(\.name) == ["a.txt", "b.txt", "c.txt"])
         #expect(!tray.canUndo)
+    }
+
+    @Test func undoPutsEverythingBackWhereItWas() throws {
+        let box = try TraySandbox()
+        defer { box.remove() }
+        var tray = store(box)
+        tray.add(try ["a", "b", "c", "d", "e"].map { try box.item(try box.write("home/\($0)")) })
+        tray.remove(tray.items[1].id)
+        tray.remove(tray.items[2].id)
+        tray.add([try box.item(try box.write("home/f"))])
+        #expect(tray.items.map(\.name) == ["a", "c", "e", "f"])
+        tray.undo()
+        #expect(tray.items.map(\.name) == ["a", "b", "c", "d", "e", "f"])
+        tray.remove(tray.items[0].id)
+        tray.clear()
+        tray.undo()
+        #expect(tray.items.map(\.name) == ["a", "b", "c", "d", "e", "f"])
+        #expect(!tray.canUndo)
+    }
+
+    @Test func aRemovalThatOutlivedTheAppIsFinishedAtLaunch() throws {
+        let box = try TraySandbox()
+        defer { box.remove() }
+        let copy = try box.write("Tray/Files/a.txt")
+        var tray = store(box)
+        tray.add([try box.item(copy, owned: true)])
+        tray.remove(tray.items[0].id)
+        let next = store(box)
+        #expect(next.items.isEmpty && !next.canUndo)
+        #expect(!box.exists(copy))
+    }
+
+    /// Removed while AirDrop reads it, then dropped on the tray again: it is listed, so it stays.
+    @Test func aCopyDroppedBackWhileInUseSurvivesTheNextPurge() throws {
+        let box = try TraySandbox()
+        defer { box.remove() }
+        let copy = try box.write("Tray/Files/a.txt")
+        var tray = store(box)
+        tray.add([try box.item(copy, owned: true)])
+        let inUse = [tray.items[0].path]
+        tray.remove(tray.items[0].id)
+        tray.commitRemovals(keeping: inUse)
+        tray.add([try box.item(copy)])
+        tray.purge()
+        #expect(box.exists(copy))
+        #expect(tray.items.count == 1)
     }
 
     @Test func aClearedCopyDroppedBackStaysOwnedAndIsNotDeleted() throws {
@@ -142,7 +193,7 @@ struct TrayStoreTests {
         tray.add([try box.item(copy, owned: true)])
         tray.clear()
         tray.add([try box.item(copy)])
-        tray.commitClear()
+        tray.commitRemovals()
         #expect(box.exists(copy))
         #expect(tray.items.map(\.isOwnedCopy) == [true])
     }
@@ -155,7 +206,7 @@ struct TrayStoreTests {
         tray.add([try box.item(copy, owned: true)])
         let inUse = [tray.items[0].path]
         tray.clear()
-        tray.commitClear(keeping: inUse)
+        tray.commitRemovals(keeping: inUse)
         #expect(box.exists(copy))
         tray.purge()
         #expect(!box.exists(copy))
@@ -199,12 +250,18 @@ struct TrayStoreTests {
     @Test func aFileThatCannotBeReadIsNotOverwritten() throws {
         let box = try TraySandbox()
         defer { box.remove() }
-        // A folder where the file should be cannot be read, and is not damage to set aside.
-        try box.write("Tray/tray.json/precious", "x")
+        // An atomic write would replace a file it may not read, so only the store can hold back.
+        let manifest = try box.write("Tray/tray.json", "precious")
+        let permissions = { (mode: Int) in
+            try FileManager.default.setAttributes([.posixPermissions: mode], ofItemAtPath: manifest.path)
+        }
+        try permissions(0)
+        defer { try? permissions(0o600) }
         var tray = store(box)
         tray.add([try box.item(try box.write("home/a.txt"))])
         #expect(tray.items.count == 1)
-        #expect(box.exists(box.root.appending(path: "tray.json/precious")))
+        try permissions(0o600)
+        #expect(try String(contentsOf: manifest, encoding: .utf8) == "precious")
     }
 
     @Test func worksInMemoryWithoutAFolder() throws {
@@ -214,7 +271,7 @@ struct TrayStoreTests {
         tray.load()
         tray.add([try box.item(try box.write("home/a.txt"))])
         tray.clear()
-        tray.commitClear()
+        tray.commitRemovals()
         #expect(tray.items.isEmpty)
     }
 
