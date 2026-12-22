@@ -58,6 +58,12 @@ final class PrayerModule: NotchModule {
         AnyView(PrayerNote(module: self))
     }
 
+    /// The one way to stop a long file once its alert has gone and the tab is hidden.
+    var menuItem: ModuleMenuItem? {
+        guard player.isPlaying else { return nil }
+        return ModuleMenuItem(title: text("menu.stopSound")) { [player] in player.stop() }
+    }
+
     var pill: ModulePill? {
         guard isPillDue, let next = status.next else { return nil }
         return ModulePill(

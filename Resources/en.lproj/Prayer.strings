@@ -12,10 +12,11 @@
 "place.elsewhere" = "%@ time";
 "row.next" = "Next";
 "row.tomorrow" = "Tomorrow";
+"menu.stopSound" = "Stop Sound";
 "sound.stop" = "Stop sound";
 "note.none" = "No prayer times today";
 "none.title" = "No prayer times today in %@";
-"none.detail" = "The sun gives none there today. You can choose another city in Settings.";
+"none.detail" = "The sun does not rise or set there as usual today. You can choose another city in Settings.";
 "alert.message" = "Time for %@";
 "pill.hours" = "%@h";
 "pill.label" = "%@ left";

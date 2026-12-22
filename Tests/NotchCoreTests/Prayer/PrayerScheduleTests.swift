@@ -206,19 +206,24 @@ struct PrayerStatusTests {
         #expect(status.rows?.contains { $0.isTomorrow || $0.isPast } == false)
     }
 
-    @Test func showsYesterdayUntilItsLateIshaHasPassed() {
-        let calc = calculator(north, method: .muslimWorldLeague)
-        guard let isha = calc.day(containing: at(north, 6, 20, 12))?.last else {
-            Issue.record("no times")
-            return
-        }
-        let midnight = at(north, 6, 21, 0)
-        #expect(isha.date > midnight, "the fixture needs an Isha after midnight")
-        #expect(isha.date - 60 > midnight)
-        let status = status(isha.date - 60, calc, north)
-        #expect(status.rows?.last?.moment == isha)
-        #expect(status.rows?.last?.isNext == true && status.rows?.last?.isTomorrow == false)
-        #expect(self.status(isha.date + 1, calc, north).rows?.last?.moment != isha)
+    @Test func showsYesterdayUntilItsLateIshaHasPassed() throws {
+        let west = PrayerCity(
+            id: "far-west", country: "FR", latitude: 47.9, longitude: -20, timeZoneID: "Europe/Paris")
+        let calc = calculator(west)
+        let june21 = try #require(calc.day(containing: at(west, 6, 21, 12)))
+        let june22 = try #require(calc.day(containing: at(west, 6, 22, 12)))
+        let isha = try #require(june21.last)
+        let moment = at(west, 6, 22, 0, 30)
+        try #require(isha.date > moment, "the fixture needs yesterday's Isha still to come")
+
+        let before = status(moment, calc, west)
+        #expect(before.rows?.map(\.moment) == june21)
+        #expect(before.rows?.last?.isNext == true && before.rows?.last?.isTomorrow == false)
+        #expect(before.next == isha)
+        // Nearly two hours off at 00:30, so the next change is the last hour's start, then Isha itself.
+        #expect(before.nextChange == isha.date - 3600)
+        #expect(status(isha.date - 60, calc, west).nextChange == isha.date)
+        #expect(status(isha.date + 1, calc, west).rows?.map(\.moment) == june22)
     }
 
     @Test func aDayWithoutTimesSaysSo() {

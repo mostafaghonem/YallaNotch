@@ -87,4 +87,4 @@
 "prayer.sound.none" = "None";
 "prayer.sound.choose" = "Choose Audio File…";
 "prayer.sound.missing" = "This file cannot be played. It may have been moved or deleted. The short system sound plays instead.";
-"prayer.sound.detail" = "At most the first 5 minutes of a file are played. A click on the alert stops the sound.";
+"prayer.sound.detail" = "At most the first 5 minutes of a file are played. A click on the alert stops the sound; later, a right-click on the notch does.";
