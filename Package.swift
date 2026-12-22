@@ -6,7 +6,8 @@ let package = Package(
     platforms: [.macOS(.v26)],
     products: [.executable(name: "Notch", targets: ["NotchApp"])],
     targets: [
-        .target(name: "NotchCore"),
+        .target(name: "Adhan", path: "Vendor/Adhan/Sources"),
+        .target(name: "NotchCore", dependencies: ["Adhan"]),
         .executableTarget(
             name: "NotchApp",
             dependencies: ["NotchCore"],
