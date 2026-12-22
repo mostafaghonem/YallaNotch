@@ -59,12 +59,9 @@ final class MouseTracker {
         var click = click
         repeat {
             needsSync = false
-            let pasteboard = NSPasteboard(name: .drag)
-            // The primary button only.
+            // The primary button only. Without it there is no drag, so the pasteboard is left alone.
             let isButtonDown = NSEvent.pressedMouseButtons & 1 != 0
-            let isFileDrag = dragDetector.isFileDrag(changeCount: pasteboard.changeCount, isButtonDown: isButtonDown) {
-                pasteboard.types?.contains(.fileURL) ?? false
-            }
+            let isFileDrag = isButtonDown && isDraggingFiles()
             let sample = PointerRouter.Sample(
                 location: click ?? NSEvent.mouseLocation,
                 isButtonDown: isButtonDown, isFileDrag: isFileDrag, isClick: click != nil)
@@ -75,6 +72,13 @@ final class MouseTracker {
                 if !output.events.isEmpty { surface.model.send(output.events) }
             }
         } while needsSync
+    }
+
+    private func isDraggingFiles() -> Bool {
+        let pasteboard = NSPasteboard(name: .drag)
+        return dragDetector.isFileDrag(changeCount: pasteboard.changeCount, isButtonDown: true) {
+            pasteboard.types?.contains(.fileURL) ?? false
+        }
     }
 
     private func handle(_ event: NSEvent) {
