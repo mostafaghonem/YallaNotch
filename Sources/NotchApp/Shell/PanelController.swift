@@ -59,6 +59,10 @@ private final class SurfaceHostingView: NSHostingView<SurfaceView> {
     /// The panel is usually not key, and the first click must still reach a control.
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
+    /// `NSHostingView` answers true for its whole area, which would let any click take the keyboard.
+    /// SwiftUI's text inputs are AppKit views of their own and still answer true.
+    override var needsPanelToBecomeKey: Bool { false }
+
     override func rightMouseDown(with event: NSEvent) {
         showMenu?(event, self)
     }

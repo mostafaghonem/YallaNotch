@@ -2,7 +2,7 @@ import AppKit
 
 /// The borderless window over the menu bar. It never activates the app.
 final class NotchPanel: NSPanel {
-    /// True only while the surface is expanded.
+    /// True only while the surface is expanded. Even then, only text input takes key status.
     var allowsKey = false {
         didSet {
             guard !allowsKey, isKeyWindow else { return }
@@ -20,6 +20,8 @@ final class NotchPanel: NSPanel {
             contentRect: frame, styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered, defer: false)
         isFloatingPanel = true
+        // The user's app keeps the keyboard: only a view that needs typing makes the panel key.
+        becomesKeyOnlyIfNeeded = true
         // After `isFloatingPanel`, which sets its own level.
         level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue + 3)
         collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
