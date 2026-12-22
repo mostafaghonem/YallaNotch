@@ -9,6 +9,19 @@ public struct PrayerCity: Identifiable, Hashable, Sendable {
     /// An IANA identifier, such as "Africa/Cairo".
     public let timeZoneID: String
 
+    public init(id: String, country: String, latitude: Double, longitude: Double, timeZoneID: String) {
+        self.id = id
+        self.country = country
+        self.latitude = latitude
+        self.longitude = longitude
+        self.timeZoneID = timeZoneID
+    }
+
+    /// Whether this city's clocks and those of `zone` read differently at that moment.
+    public func keepsAnotherTime(than zone: TimeZone, at moment: Date) -> Bool {
+        timeZone.secondsFromGMT(for: moment) != zone.secondsFromGMT(for: moment)
+    }
+
     /// Falls back to GMT rather than crashing when the system has no such zone; a test checks that every zone exists.
     public var timeZone: TimeZone { TimeZone(identifier: timeZoneID) ?? .gmt }
 

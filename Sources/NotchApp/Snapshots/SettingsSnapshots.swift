@@ -20,6 +20,8 @@ enum SettingsSnapshots {
         var accessibility = ForcedAccessibility()
         /// How far down a pane taller than the window is photographed, from 0 to 1.
         var scroll = 0.0
+        /// What the Prayer pane is told of the sound file, which is never opened.
+        var canPlay = false
         var adjust: (AppSettings) -> Void = { _ in }
     }
 
@@ -52,6 +54,18 @@ enum SettingsSnapshots {
             $0.disabledAlerts = [.prayerTime]
             $0.hiddenTabs = [.camera, .sessions]
         },
+        Scene(name: "prayer", pane: .prayer),
+        Scene(name: "prayer-end", pane: .prayer, scroll: 1),
+        Scene(name: "prayer-file", pane: .prayer, scroll: 1, canPlay: true) {
+            $0.prayerSound = .file(bookmark: Data(), name: "Adhan.mp3")
+            $0.prayerCity = PrayerCity.city(id: "sharm-el-sheikh") ?? .cairo
+            $0.prayerMethod = .dubai
+            $0.asrRule = .hanafi
+            $0.prayerPill = .always
+        },
+        Scene(name: "prayer-missing", pane: .prayer, scroll: 1) {
+            $0.prayerSound = .file(bookmark: Data(), name: "A very long recording of the adhan from Makkah.mp3")
+        },
         Scene(name: "about", pane: .about),
         Scene(name: "about-end", pane: .about, scroll: 1),
     ]
@@ -64,6 +78,8 @@ enum SettingsSnapshots {
             settings: settings, l10n: L10n(settings: settings, baseLocale: region),
             loginItem: StandInLoginItem(status: scene.login, fails: scene.failsToSwitch))
         controller.pane.pane = scene.pane
+        let playable = scene.canPlay
+        controller.canPlay = { _ in playable }
         controller.accessibility = scene.accessibility
         controller.photographed = true
         let window = controller.makeWindow()

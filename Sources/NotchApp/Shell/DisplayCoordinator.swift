@@ -217,6 +217,12 @@ final class DisplayCoordinator: NSObject {
     private func showMenu(for event: NSEvent, in view: NSView) {
         let menu = NSMenu()
         menu.userInterfaceLayoutDirection = host.l10n.layoutDirection == .rightToLeft ? .rightToLeft : .leftToRight
+        for item in host.modules.compactMap(\.menuItem) {
+            let entry = menu.addItem(withTitle: item.title, action: #selector(runModuleItem), keyEquivalent: "")
+            entry.target = self
+            entry.representedObject = item
+        }
+        if !menu.items.isEmpty { menu.addItem(.separator()) }
         let settingsItem = menu.addItem(
             withTitle: host.l10n("menu.settings", table: "Shell"),
             action: #selector(openSettings), keyEquivalent: "")
@@ -228,6 +234,10 @@ final class DisplayCoordinator: NSObject {
         // Returns when the menu closes. The monitors hear nothing until then.
         NSMenu.popUpContextMenu(menu, with: event, for: view)
         tracker.sync()
+    }
+
+    @objc private func runModuleItem(_ sender: NSMenuItem) {
+        (sender.representedObject as? ModuleMenuItem)?.action()
     }
 
     @objc private func openSettings() {
