@@ -54,6 +54,14 @@ enum SettingsSnapshots {
             $0.disabledAlerts = [.prayerTime]
             $0.hiddenTabs = [.camera, .sessions]
         },
+        Scene(name: "activities-links-off", pane: .activities, scroll: 0.62),
+        Scene(name: "activities-links-on", pane: .activities, scroll: 0.62) {
+            $0.set(.linkCleaned, on: true)
+        },
+        Scene(name: "activities-links-refused", pane: .activities, scroll: 0.62) {
+            $0.set(.linkCleaned, on: true)
+            $0.clipboardAccessRefused = true
+        },
         Scene(name: "prayer", pane: .prayer),
         Scene(name: "prayer-end", pane: .prayer, scroll: 1),
         Scene(name: "prayer-file", pane: .prayer, scroll: 1, canPlay: true) {

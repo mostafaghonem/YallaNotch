@@ -31,6 +31,7 @@ struct AlertKindTests {
     @Test(arguments: [
         (AlertKind.charging, 3.0, 10.0), (.lowBattery, 3, 10), (.timerFinished, 3, 10),
         (.taskStarted, 8, 120), (.prayerTime, 10, 600),
+        (.airDropSent, 3, 10), (.linkCleaned, 5, 5),
     ])
     func eachKindHasItsTimes(kind: AlertKind, duration: TimeInterval, wait: TimeInterval) {
         #expect(kind.duration == duration)

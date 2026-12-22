@@ -20,6 +20,7 @@ public final class AppSettings {
         static let disabledPills = "settings.disabledPills"
         static let disabledAlerts = "settings.disabledAlerts"
         static let hiddenTabs = "settings.hiddenTabs"
+        static let linkCleaned = "settings.linkCleaned"
         static let prayerCity = "settings.prayer.city"
         static let prayerMethod = "settings.prayer.method"
         static let asrRule = "settings.prayer.asr"
@@ -46,9 +47,23 @@ public final class AppSettings {
     public var disabledPills: Set<PillKind> {
         didSet { defaults.set(disabledPills.map(\.rawValue).sorted(), forKey: Key.disabledPills) }
     }
+    /// What is off. `linkCleaned` is in it until it is turned on with `set(_:on:)`, which alone
+    /// changes it.
     public var disabledAlerts: Set<AlertKind> {
-        didSet { defaults.set(disabledAlerts.map(\.rawValue).sorted(), forKey: Key.disabledAlerts) }
+        get { cleansLinks ? storedDisabledAlerts : storedDisabledAlerts.union([.linkCleaned]) }
+        set { storedDisabledAlerts = newValue.subtracting([.linkCleaned]) }
     }
+    private var storedDisabledAlerts: Set<AlertKind> {
+        didSet { defaults.set(storedDisabledAlerts.map(\.rawValue).sorted(), forKey: Key.disabledAlerts) }
+    }
+    /// Its own yes or no: it is off at first, which a list of what is off cannot say for a list
+    /// stored before link cleaning existed.
+    private var cleansLinks: Bool {
+        didSet { defaults.set(cleansLinks, forKey: Key.linkCleaned) }
+    }
+    /// macOS refuses the app the clipboard. Said by the running link cleaner for the settings
+    /// window, and not stored.
+    public var clipboardAccessRefused = false
 
     /// Never Home.
     public var hiddenTabs: Set<ModuleID> {
@@ -100,7 +115,9 @@ public final class AppSettings {
         opensOnHover = defaults.object(forKey: Key.opensOnHover) as? Bool ?? true
         showsOnAllDisplays = defaults.object(forKey: Key.showsOnAllDisplays) as? Bool ?? true
         disabledPills = Set((defaults.stringArray(forKey: Key.disabledPills) ?? []).compactMap(PillKind.init))
-        disabledAlerts = Set((defaults.stringArray(forKey: Key.disabledAlerts) ?? []).compactMap(AlertKind.init))
+        storedDisabledAlerts = Set((defaults.stringArray(forKey: Key.disabledAlerts) ?? []).compactMap(AlertKind.init))
+            .subtracting([.linkCleaned])
+        cleansLinks = defaults.object(forKey: Key.linkCleaned) as? Bool ?? false
         hiddenTabs = Set((defaults.stringArray(forKey: Key.hiddenTabs) ?? []).compactMap(ModuleID.init))
             .subtracting([.home])
         prayerCity = defaults.string(forKey: Key.prayerCity).flatMap(PrayerCity.city(id:)) ?? .cairo
@@ -134,6 +151,10 @@ extension AppSettings {
     }
 
     public func set(_ kind: AlertKind, on: Bool) {
+        guard kind != .linkCleaned else {
+            cleansLinks = on
+            return
+        }
         if on { disabledAlerts.remove(kind) } else { disabledAlerts.insert(kind) }
     }
 

@@ -43,6 +43,14 @@
 "alert.taskStarted.detail" = "Shows when the time of a task begins.";
 "alert.prayerTime" = "Prayer time";
 "alert.prayerTime.detail" = "Shows when the time of a prayer begins, with the sound chosen in Prayer. When off, there is no sound either.";
+"alert.airDropSent" = "AirDrop sent";
+"alert.airDropSent.detail" = "Shows how many files, once AirDrop says they were sent.";
+"alert.linkCleaned" = "Cleaned links";
+"alert.linkCleaned.detail" = "Removes tracking parts, such as utm_ and fbclid, from a web link you copy. To put the original back, click the alert, or right-click the notch within a minute.";
+"links.privacy" = "Notch reads what you copied only when macOS says it looks like a web link, changes it only when there is something to remove, and sends nothing anywhere.";
+"links.permission" = "macOS may ask whether Notch can use the clipboard: choose Allow Paste. To stop being asked, open System Settings › Privacy & Security › Paste from Other Apps and set Notch to Allow. Notch appears there after macOS has asked once.";
+"links.refused" = "macOS is not letting Notch read the clipboard, so links are not cleaned.";
+"links.openSettings" = "Open Clipboard Privacy Settings…";
 "tab.music" = "Music";
 "tab.timer" = "Timer";
 "tab.calendar" = "Calendar";

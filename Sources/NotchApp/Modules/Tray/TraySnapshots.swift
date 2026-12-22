@@ -46,7 +46,18 @@ extension TrayModule: SnapshotProviding {
         ]
         let many = (1...50).map { "\(SnapshotScene.text("Invoice", "فاتورة", context)) \($0).pdf" }
 
+        func sent(_ count: Int, geometry: NotchGeometry = SnapshotScene.notched) -> AnyView {
+            let module = TrayModule(context: context, folder: nil, sharing: NoAirDrop())
+            return SnapshotScene.closed(
+                context: context, alert: module.sentAlert(files: count, now: SnapshotScene.date), geometry: geometry)
+        }
+
         return [
+            ("tray-airdrop-sent-1", sent(1)),
+            ("tray-airdrop-sent-2", sent(2)),
+            ("tray-airdrop-sent-3", sent(3)),
+            ("tray-airdrop-sent-11", sent(11)),
+            ("tray-airdrop-sent-no-notch", sent(50, geometry: SnapshotScene.plain)),
             ("tray-empty", tray([])),
             ("tray-items", tray(some)),
             ("tray-long-names", tray(long)),
