@@ -79,8 +79,8 @@ public struct CameraSwitch: Equatable, Sendable {
     private var activeID: String?
     private var hasStarted = false
     private var trouble: CameraTrouble?
-    /// The camera that was unplugged while in use, to resume if it comes back.
-    private var unpluggedID: String?
+    /// The camera that was in use when the trouble came.
+    private var lostID: String?
 
     public init(pickedID: String? = nil) {
         self.pickedID = pickedID
@@ -134,12 +134,10 @@ public struct CameraSwitch: Equatable, Sendable {
         case .devices(let new):
             guard isTabVisible else { break }
             devices = new
-            if let activeID, !new.contains(where: { $0.id == activeID }) {
-                trouble = .disconnected
-                unpluggedID = activeID
-            } else if trouble == .disconnected, new.contains(where: { $0.id == unpluggedID }),
-                selected?.id == unpluggedID
-            {
+            if let id = activeID ?? (trouble == nil ? nil : lostID), !new.contains(where: { $0.id == id }) {
+                // Unplugging may first show as a failure of the session.
+                lose(.disconnected, id)
+            } else if trouble == .disconnected, new.contains(where: { $0.id == lostID }), selected?.id == lostID {
                 trouble = nil
             }
         case .picked(let id):
@@ -156,11 +154,16 @@ public struct CameraSwitch: Equatable, Sendable {
         case .started(let ticket):
             if ticket == self.ticket, activeID != nil { hasStarted = true }
         case .failed(let ticket):
-            if ticket == self.ticket, activeID != nil { trouble = .failed }
+            if ticket == self.ticket, let activeID { lose(.failed, activeID) }
         case .interrupted(let ticket):
-            if ticket == self.ticket, activeID != nil { trouble = .interrupted }
+            if ticket == self.ticket, let activeID { lose(.interrupted, activeID) }
         }
         return reconcile()
+    }
+
+    private mutating func lose(_ why: CameraTrouble, _ deviceID: String) {
+        trouble = why
+        lostID = deviceID
     }
 
     private mutating func reconcile() -> CameraCommand? {

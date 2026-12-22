@@ -187,6 +187,13 @@ struct CameraSwitchTests {
         #expect(camera.handle(.devices([builtIn])) == .start(deviceID: "built-in", ticket: 2))
     }
 
+    @Test func anUnplugReportedFirstByTheSessionIsStillSaidToBeOne() {
+        var camera = running([builtIn, external], picked: "usb")
+        _ = camera.handle(.failed(ticket: 1))
+        #expect(camera.handle(.devices([builtIn])) == nil)
+        #expect(camera.state == .lost(.disconnected))
+    }
+
     @Test func unpluggingAnotherCameraChangesNothing() {
         var camera = running([builtIn, external])
         #expect(camera.handle(.devices([builtIn])) == nil)
