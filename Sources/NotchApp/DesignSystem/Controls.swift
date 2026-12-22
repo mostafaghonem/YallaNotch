@@ -41,7 +41,7 @@ private struct NotchButtonBody: View {
             .background(fill, in: shape)
             .overlay {
                 if kind == .selected, let ring = theme.selectionStroke {
-                    shape.strokeBorder(ring, lineWidth: 1.5).allowsHitTesting(false)
+                    Ring(width: 1.5).fill(ring, style: FillStyle(eoFill: true)).allowsHitTesting(false)
                 }
             }
             .overlay(shape.fill(theme.textPrimary.opacity(feedback)).allowsHitTesting(false))
@@ -126,5 +126,16 @@ private struct HoverTracker: NSViewRepresentable {
         override func hitTest(_ point: NSPoint) -> NSView? { nil }
         override func mouseEntered(with event: NSEvent) { changed?(true) }
         override func mouseExited(with event: NSEvent) { changed?(false) }
+    }
+}
+
+/// The edge of a capsule, filled between two outlines. Stroking one left spurs at both ends.
+struct Ring: Shape {
+    let width: CGFloat
+
+    nonisolated func path(in rect: CGRect) -> Path {
+        var path = Capsule().path(in: rect)
+        path.addPath(Capsule().path(in: rect.insetBy(dx: width, dy: width)))
+        return path
     }
 }

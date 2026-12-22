@@ -30,7 +30,8 @@ done
 # The now-playing adapter. `cp -R` keeps the framework's symlinks.
 mkdir -p "$app/Contents/Frameworks"
 cp -R Vendor/built/MediaRemoteAdapter.framework "$app/Contents/Frameworks/"
-cp Vendor/built/mediaremote-adapter.pl Vendor/built/LICENSE "$app/Contents/Resources/"
+cp Vendor/built/mediaremote-adapter.pl "$app/Contents/Resources/"
+cp Vendor/built/LICENSE "$app/Contents/Resources/mediaremote-adapter-LICENSE.txt"
 
 if [[ "${NOTCH_ADHOC:-}" == 1 ]]; then
     echo "notice: NOTCH_ADHOC=1, signing ad hoc"

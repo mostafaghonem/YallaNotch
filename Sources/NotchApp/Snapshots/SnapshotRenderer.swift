@@ -7,7 +7,7 @@ import SwiftUI
 /// sheet per provider and language. The views are hosted in a window that is never shown.
 enum SnapshotRenderer {
     private static let providers: [any SnapshotProviding.Type] = [
-        ShellSnapshots.self, HomeModule.self, MusicModule.self, TimerModule.self, CalendarModule.self,
+        ShellSnapshots.self, AccessibilitySnapshots.self, HomeModule.self, MusicModule.self, TimerModule.self, CalendarModule.self,
         TrayModule.self, CameraModule.self, BatteryModule.self,
     ]
 
@@ -18,7 +18,8 @@ enum SnapshotRenderer {
 
     private struct Shot {
         let name: String
-        let theme: ThemeID
+        /// The theme or the window's appearance: one column of the contact sheet.
+        let column: String
         /// In points. The pixels stay on disk until the contact sheet draws them.
         let size: CGSize
         let file: URL
@@ -46,7 +47,7 @@ enum SnapshotRenderer {
                         for scene in provider.snapshots(context: context) {
                             let file = folder.appending(path: "\(scene.name)-\(theme.rawValue)-\(language.code).png")
                             guard let size = try save(scene.view, to: file) else { return 1 }
-                            shots.append(Shot(name: scene.name, theme: theme, size: size, file: file))
+                            shots.append(Shot(name: scene.name, column: theme.rawValue, size: size, file: file))
                             count += 1
                         }
                     }
@@ -54,6 +55,23 @@ enum SnapshotRenderer {
                     guard try writeSheet(shots, to: folder.appending(path: name)) else { return 1 }
                     sheets += 1
                 }
+                var shots: [Shot] = []
+                for appearance in SettingsSnapshots.Appearance.allCases {
+                    for scene in SettingsSnapshots.scenes {
+                        let file = folder.appending(path: "settings-\(scene.name)-\(appearance)-\(language.code).png")
+                        let image = try autoreleasepool {
+                            let window = SettingsSnapshots.window(
+                                scene, appearance: appearance, language: language.choice, region: language.region)
+                            return try capture(window, to: file)
+                        }
+                        guard let image else { return 1 }
+                        shots.append(Shot(name: scene.name, column: "\(appearance)", size: image, file: file))
+                        count += 1
+                    }
+                }
+                let name = "contact-\(language.code)-Settings.png"
+                guard try writeSheet(shots, to: folder.appending(path: name)) else { return 1 }
+                sheets += 1
             }
             print("wrote \(count) snapshots and \(sheets) contact sheets to \(folder.path)")
             return 0
@@ -71,6 +89,19 @@ enum SnapshotRenderer {
             try write(image, to: file)
             return image.size
         }
+    }
+
+    /// Draws a window that is never shown, title bar included.
+    private static func capture(_ window: NSWindow, to file: URL) throws -> CGSize? {
+        guard let frame = window.contentView?.superview else { return nil }
+        frame.layoutSubtreeIfNeeded()
+        // Longer than a panel needs: forms and tab views settle over a few turns.
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.2))
+        guard let image = bitmap(size: frame.bounds.size, scale: 2) else { return nil }
+        frame.cacheDisplay(in: frame.bounds, to: image)
+        window.contentView = nil
+        try write(image, to: file)
+        return image.size
     }
 
     private static func writeSheet(_ shots: [Shot], to file: URL) throws -> Bool {
@@ -123,9 +154,11 @@ enum SnapshotRenderer {
         try data.write(to: url)
     }
 
-    /// Scenes down, themes across, at actual size, each with its name.
+    /// Scenes down, themes or appearances across, at actual size, each with its name.
     private static func contactSheet(_ shots: [Shot]) -> NSBitmapImageRep? {
-        let columns = ThemeID.allCases.map { theme in shots.filter { $0.theme == theme } }
+        var names: [String] = []
+        for shot in shots where !names.contains(shot.column) { names.append(shot.column) }
+        let columns = names.map { name in shots.filter { $0.column == name } }
         let label: CGFloat = 18
         let gap: CGFloat = 8
         let width = columns[0].map(\.size.width).max() ?? 0
@@ -143,7 +176,7 @@ enum SnapshotRenderer {
             let x = gap + CGFloat(column) * (width + gap)
             var top = size.height - gap
             for shot in shots {
-                let name = "\(shot.name) · \(shot.theme.rawValue)"
+                let name = "\(shot.name) · \(shot.column)"
                 name.draw(at: CGPoint(x: x, y: top - label + 3), withAttributes: [
                     .font: NSFont.systemFont(ofSize: 12), .foregroundColor: NSColor.black,
                 ])
@@ -162,7 +195,7 @@ enum SnapshotRenderer {
 
 /// Reads nothing and keeps nothing: snapshots start from the default settings, whatever the
 /// user chose, and leave no preferences behind. `Sendable` is safe, as it has no state.
-private nonisolated final class BlankDefaults: UserDefaults, @unchecked Sendable {
+nonisolated final class BlankDefaults: UserDefaults, @unchecked Sendable {
     override func object(forKey defaultName: String) -> Any? { nil }
     override func string(forKey defaultName: String) -> String? { nil }
     override func stringArray(forKey defaultName: String) -> [String]? { nil }
