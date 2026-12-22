@@ -10,7 +10,7 @@
 "choose.message" = "No built-in camera. Choose which camera to use.";
 "suspended.message" = "The camera is blocked. Open the lid or the camera cover.";
 "lost.disconnected" = "The camera was disconnected. Reconnect it, or try again.";
-"lost.interrupted" = "The camera was interrupted. Another app may be using it. Close that app, then try again.";
+"lost.interrupted" = "The camera was interrupted. Another app may be using it. Close it, then try again.";
 "lost.failed" = "The camera stopped. Close other apps that use it, then try again.";
 "retry" = "Try Again";
 
