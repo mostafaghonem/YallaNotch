@@ -1,9 +1,12 @@
 import SwiftUI
 
+extension Theme.Metrics {
+    /// The height of the control row of a card on Home, so that neighbouring rows line up.
+    static let cardControlHeight: CGFloat = 30
+}
+
 /// The card on Home. A click on it opens the tab; the controls are beside that button, not in it.
 struct MusicCard: View {
-    private static let controlsHeight: CGFloat = 30
-
     let music: MusicModule
     @Environment(\.theme) private var theme
 
@@ -25,7 +28,7 @@ struct MusicCard: View {
                     }
                     Spacer(minLength: 0)
                     // Room for the controls, which lie over the card.
-                    Color.clear.frame(height: Self.controlsHeight)
+                    Color.clear.frame(height: Theme.Metrics.cardControlHeight)
                 }
             }
         }
@@ -34,8 +37,8 @@ struct MusicCard: View {
         // The track is read before the controls that lie over it.
         .accessibilitySortPriority(1)
         .overlay(alignment: .bottom) {
-            MusicControls(music: music)
-                .frame(height: Self.controlsHeight)
+            MusicControls(music: music, isOnCard: true)
+                .frame(height: Theme.Metrics.cardControlHeight)
                 .padding(.bottom, Theme.Metrics.cardPadding)
         }
         .accessibilityElement(children: .contain)
