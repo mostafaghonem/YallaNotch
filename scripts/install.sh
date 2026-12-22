@@ -61,6 +61,7 @@ staging=""
 replaced=0
 placed=0
 finished=0
+quit_one=0
 
 cleanup() {
     local status=$?
@@ -74,6 +75,7 @@ cleanup() {
                 echo "error: the previous version is at $backup. Rename it to Notch.app." >&2
             fi
         fi
+        if [[ $quit_one == 1 ]]; then echo "The app had quit for this install: open it again." >&2; fi
     fi
     rm -rf "$work"
     if [[ -n "$staging" ]]; then rm -rf "$staging"; fi
@@ -142,6 +144,7 @@ if [[ "$was_running" != 0 ]]; then
     done
     [[ "$left" == 0 ]] ||
         fail "the app did not quit. Quit it yourself and run this again. Nothing was changed."
+    quit_one=1
 fi
 
 if [[ -e "$target" ]]; then
