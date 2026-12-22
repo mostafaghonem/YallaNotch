@@ -167,6 +167,53 @@ struct AlertKindTests {
         #expect(queue == before)
     }
 
+    @Test func droppingTheKindOnScreenShowsTheNextAndForgetsTheWaitingOnesOfThatKind() {
+        var queue = AlertQueue()
+        queue.enqueue(alert(.taskStarted, "first"), now: start)
+        queue.enqueue(alert(.taskStarted, "second"), now: start)
+        queue.enqueue(alert(.charging, "battery"), now: start)
+        queue.drop([.taskStarted], now: at(2))
+        #expect(queue.current?.message == "battery")
+        #expect(queue.deadline == at(5))
+        #expect(drain(&queue, from: 2) == ["battery@2"])
+    }
+
+    @Test func droppingAWaitingKindLeavesTheOneOnScreenAndItsDeadline() {
+        var queue = AlertQueue()
+        queue.enqueue(alert(.charging, "battery"), now: start)
+        queue.enqueue(alert(.prayerTime, "prayer"), now: start)
+        queue.drop([.prayerTime], now: at(1))
+        #expect(queue.deadline == at(3))
+        #expect(drain(&queue, from: 0) == ["battery@0"])
+    }
+
+    @Test func droppingSkipsStaleAlertsForTheNextFreshOne() {
+        var queue = AlertQueue()
+        queue.enqueue(alert(.prayerTime, "prayer"), now: start)
+        queue.enqueue(alert(.charging, "old"), now: start)
+        queue.enqueue(alert(.taskStarted, "task"), now: start)
+        queue.drop([.prayerTime], now: at(11))
+        #expect(queue.current?.message == "task")
+    }
+
+    @Test func anAlertSetAsideByTheOpenPanelIsDroppedToo() {
+        var queue = AlertQueue()
+        queue.enqueue(alert(.prayerTime, "prayer"), now: start)
+        queue.setSuspended(true, now: at(1))
+        queue.drop([.prayerTime], now: at(2))
+        #expect(queue.current == nil)
+        queue.setSuspended(false, now: at(3))
+        #expect(queue.current == nil)
+    }
+
+    @Test func droppingNothingChangesNothing() {
+        var queue = AlertQueue()
+        queue.enqueue(alert(.charging), now: start)
+        let before = queue
+        queue.drop([], now: at(100))
+        #expect(queue == before)
+    }
+
     @Test func anAlertCarriesNoTabAndTakesNoClickUnlessItSays() {
         let plain = NotchAlert(
             kind: .charging, symbol: "bolt", message: "", trailing: nil, tint: .neutral, createdAt: start)

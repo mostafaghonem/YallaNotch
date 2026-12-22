@@ -120,6 +120,13 @@ public struct AlertQueue: Equatable, Sendable {
         clear(now: now)
     }
 
+    /// Forgets every alert of `kinds`, as when its switch is turned off: waiting, set aside by the
+    /// open panel, or on screen.
+    public mutating func drop(_ kinds: Set<AlertKind>, now: Date) {
+        waiting.removeAll { kinds.contains($0.alert.kind) }
+        if let current, kinds.contains(current.kind) { clear(now: now) }
+    }
+
     private mutating func clear(now: Date) {
         current = nil
         deadline = nil
