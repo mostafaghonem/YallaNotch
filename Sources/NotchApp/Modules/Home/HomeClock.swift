@@ -1,8 +1,11 @@
 import SwiftUI
 
-/// Time and date, straight on the surface. Alone it is larger and centred under the notch.
+/// Time, date and a module's note, straight on the surface. Alone it is larger and centred under the
+/// notch. The note never widens the clock, so it cannot cost a card its room.
 struct HomeClock: View {
     let fixedDate: Date?
+    /// A view one line high.
+    let note: AnyView?
     let isAlone: Bool
     /// The date in short, for a row with no room to spare.
     var isCompact = false
@@ -23,11 +26,34 @@ struct HomeClock: View {
                     .foregroundStyle(theme.textSecondary)
                     // In full, however it is shown.
                     .accessibilityLabel(fullDate(date))
+                if note != nil {
+                    // Keeps the note's line. A space is narrower than any time or date.
+                    Text(verbatim: " ")
+                        .font(noteFont)
+                        .hidden()
+                }
             }
             .lineLimit(1)
             .fixedSize()
             .accessibilityElement(children: .combine)
+            // Over the finished stack, so it is proposed the clock's width. Alone there is room
+            // for all of the surface.
+            .overlay(alignment: .bottom) {
+                if let note {
+                    note
+                        .font(noteFont)
+                        .foregroundStyle(theme.textSecondary)
+                        .lineLimit(1)
+                        .frame(width: isAlone ? Self.widestNote : nil)
+                }
+            }
         }
+    }
+
+    private static let widestNote = Theme.Metrics.contentSize.width - 2 * Theme.Metrics.contentInset
+
+    private var noteFont: Font {
+        isAlone ? Theme.Fonts.emphasis : Theme.Fonts.detailEmphasis
     }
 
     private var format: Date.FormatStyle {

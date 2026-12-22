@@ -7,16 +7,27 @@ import Observation
 final class SurfaceModel {
     let layout: SurfaceLayout
     private var machine: PresentationMachine
-    var alert: NotchAlert?
+    var alert: NotchAlert? {
+        didSet { updateHover() }
+    }
+    /// The user's choice. An alert that takes clicks overrides it while it shows.
+    var opensOnHover: Bool {
+        didSet { updateHover() }
+    }
     /// Set from outside, from the modules' pills.
     var activePill: PillKind?
 
     @ObservationIgnored private let deadline = DeadlineTask()
     /// Called after events are handled. The flag says that they opened the surface.
     @ObservationIgnored var didHandleEvents: ((SurfaceModel, [PresentationMachine.Event], _ didOpen: Bool) -> Void)?
+    /// A click on the closed surface while an alert shows. True means it was dealt with.
+    @ObservationIgnored var alertClicked: ((NotchAlert) -> Bool)?
+    /// Takes an alert that was dealt with off the screen.
+    @ObservationIgnored var dismissAlert: ((NotchAlert.ID) -> Void)?
 
     init(layout: SurfaceLayout, opensOnHover: Bool) {
         self.layout = layout
+        self.opensOnHover = opensOnHover
         machine = PresentationMachine(opensOnHover: opensOnHover)
     }
 
@@ -28,14 +39,6 @@ final class SurfaceModel {
 
     var isExpanded: Bool { machine.isExpanded }
 
-    var opensOnHover: Bool {
-        get { machine.opensOnHover }
-        set {
-            machine.opensOnHover = newValue
-            scheduleDeadline()
-        }
-    }
-
     func send(_ event: PresentationMachine.Event) {
         send([event])
     }
@@ -43,8 +46,21 @@ final class SurfaceModel {
     /// Handles all the events before anyone reacts, so no one sees a state in between.
     func send(_ events: [PresentationMachine.Event]) {
         let wasExpanded = isExpanded
-        for event in events { apply(event) }
+        // The alert that is on screen now, whatever handling the events does to it.
+        let onScreen = alert
+        var dealtWith: NotchAlert.ID?
+        for event in events {
+            if event == .clicked, !isExpanded, let onScreen, alertClicked?(onScreen) == true {
+                dealtWith = onScreen.id
+                // Stays closed: this drops a hover that the same pointer sample started.
+                apply(.escape)
+            } else {
+                apply(event)
+            }
+        }
         didHandleEvents?(self, events, !wasExpanded && isExpanded)
+        // Last, so that the alert holds hover off until every event is handled.
+        if let dealtWith { dismissAlert?(dealtWith) }
     }
 
     /// Like `send`, but without telling the owner.
@@ -56,7 +72,16 @@ final class SurfaceModel {
 
     func invalidate() {
         didHandleEvents = nil
+        alertClicked = nil
+        dismissAlert = nil
         deadline.cancel()
+    }
+
+    private func updateHover() {
+        let allowed = opensOnHover && alert?.handlesClick != true
+        guard allowed != machine.opensOnHover else { return }
+        machine.opensOnHover = allowed
+        scheduleDeadline()
     }
 
     private func scheduleDeadline() {

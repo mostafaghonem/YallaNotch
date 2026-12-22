@@ -12,9 +12,10 @@ final class DisplayCoordinator: NSObject {
     private var announcer = AlertAnnouncer()
     private let alertDeadline = DeadlineTask()
     private var observers: [Task<Void, Never>] = []
-    private lazy var tracker = MouseTracker { [weak self] in
-        self?.controllers.map(\.controller) ?? []
-    }
+    private lazy var tracker = MouseTracker(
+        surfaces: { [weak self] in self?.controllers.map(\.controller) ?? [] },
+        // A hidden tray must not be opened by a drag, which then counts as any other drag.
+        acceptsFileDrags: { [weak self] in self?.settings.isShown(.tray) ?? false })
     #if DEBUG
     private var loggedStates: [CGDirectDisplayID: SurfaceState] = [:]
     #endif
@@ -78,12 +79,15 @@ final class DisplayCoordinator: NSObject {
 
     private func observeSettings() {
         let changes = Observations { [settings] in
-            [settings.showsOnAllDisplays, settings.opensOnHover]
+            (settings.showsOnAllDisplays, settings.opensOnHover, settings.disabledAlerts, settings.hiddenTabs)
         }
         observers.append(Task { [weak self] in
             for await _ in changes {
                 guard let self else { return }
                 for entry in controllers { entry.controller.model.opensOnHover = settings.opensOnHover }
+                // A switched-off alert goes at once, showing or waiting.
+                queue.drop(settings.disabledAlerts, now: Date())
+                // Ends in `refresh`, which also tells a module whose tab was just hidden.
                 rebuild()
             }
         })
@@ -104,12 +108,18 @@ final class DisplayCoordinator: NSObject {
     private func rebuild() {
         var old = Dictionary(uniqueKeysWithValues: controllers.map { ($0.display, $0.controller) })
         var new: [(display: CGDirectDisplayID, controller: PanelController)] = []
+        let key = NSDeviceDescriptionKey("NSScreenNumber")
+        var screens: [(display: CGDirectDisplayID, screen: NSScreen)] = []
         for screen in NSScreen.screens {
-            let key = NSDeviceDescriptionKey("NSScreenNumber")
             guard let display = screen.deviceDescription[key] as? CGDirectDisplayID,
-                settings.showsOnAllDisplays || CGDisplayIsBuiltin(display) != 0,
-                !new.contains(where: { $0.display == display })
+                !screens.contains(where: { $0.display == display })
             else { continue }
+            screens.append((display, screen))
+        }
+        let shown = DisplayChoice.shown(screens, showsOnAll: settings.showsOnAllDisplays) {
+            CGDisplayIsBuiltin($0.display) != 0
+        }
+        for (display, screen) in shown {
             let geometry = NotchGeometry(
                 screenFrame: screen.frame, safeAreaTop: screen.safeAreaInsets.top,
                 auxiliaryTopLeft: screen.auxiliaryTopLeftArea, auxiliaryTopRight: screen.auxiliaryTopRightArea,
@@ -139,6 +149,8 @@ final class DisplayCoordinator: NSObject {
             pointerMoved: { [weak self] in self?.tracker.sync() },
             showMenu: { [weak self] event, view in self?.showMenu(for: event, in: view) })
         controller.model.activePill = activePill
+        controller.model.alertClicked = { [weak host] in host?.alertClicked($0) ?? false }
+        controller.model.dismissAlert = { [weak self] in self?.dismiss($0) }
         controller.model.didHandleEvents = { [weak self] model, events, didOpen in
             self?.surfaceChanged(model, events: events, didOpen: didOpen)
         }
@@ -147,7 +159,10 @@ final class DisplayCoordinator: NSObject {
     }
 
     private func surfaceChanged(_ model: SurfaceModel, events: [PresentationMachine.Event], didOpen: Bool) {
-        // Also when already open on another tab. Ignored until the tray has a tab.
+        // By hover, click or VoiceOver. Before `refresh`, so no other tab shows first. The queue
+        // still holds the alert that was on screen: `refresh` is what suspends it.
+        if didOpen, let tab = queue.current?.tab { host.selectForAlert(tab) }
+        // Also when already open on another tab, and over an alert's. Ignored without a tray tab.
         if events.contains(.fileDragEntered) { host.select(.tray) }
         if didOpen {
             for entry in controllers where entry.controller.model !== model && entry.controller.model.isExpanded {
@@ -156,6 +171,11 @@ final class DisplayCoordinator: NSObject {
                 entry.controller.model.apply(.pointerExited)
             }
         }
+        refresh()
+    }
+
+    private func dismiss(_ alert: NotchAlert.ID) {
+        queue.dismiss(alert, now: Date())
         refresh()
     }
 

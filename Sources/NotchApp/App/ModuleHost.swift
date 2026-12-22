@@ -28,8 +28,13 @@ final class ModuleHost {
         self.modules = modules
     }
 
+    /// The modules whose tab is offered: those that have one and are not hidden.
+    var tabModules: [any NotchModule] {
+        modules.filter { $0.tab != nil && settings.isShown($0.id) }
+    }
+
     var currentTab: ModuleID {
-        modules.contains { $0.id == selectedTab && $0.tab != nil } ? selectedTab : .home
+        TabMemory.shown(selectedTab, offered: tabModules.map(\.id))
     }
 
     /// The pill to show, which the settings may switch off kind by kind.
@@ -45,10 +50,22 @@ final class ModuleHost {
 
     var isPinned: Bool { pins.isPinned }
 
+    /// Ignored when the tab is not offered.
     func select(_ tab: ModuleID) {
-        guard modules.contains(where: { $0.id == tab && $0.tab != nil }) else { return }
+        guard tabModules.contains(where: { $0.id == tab }) else { return }
         selectedTab = tab
         updateVisibility()
+    }
+
+    /// The tab an alert names, or Home when that one is not offered.
+    func selectForAlert(_ tab: ModuleID) {
+        selectedTab = TabMemory.shown(tab, offered: tabModules.map(\.id))
+        updateVisibility()
+    }
+
+    /// Offers a clicked alert to each module until one deals with it.
+    func alertClicked(_ alert: NotchAlert) -> Bool {
+        modules.contains { $0.alertClicked(alert) }
     }
 
     func setSurfaceExpanded(_ expanded: Bool) {
@@ -61,7 +78,8 @@ final class ModuleHost {
         if pins.set(pinned) { pinningChanged?(isPinned) }
     }
 
-    /// Tells the module whose tab is on screen, and the one whose tab no longer is.
+    /// Call when something other than a selection may have changed what is on screen, such as a
+    /// tab that was hidden. Tells the module whose tab is on screen, and the one whose tab no longer is.
     private func updateVisibility() {
         guard let change = visibility.update(tab: currentTab, isExpanded: isSurfaceExpanded) else { return }
         modules.first { $0.id == change.hidden }?.tabVisibilityChanged(false)

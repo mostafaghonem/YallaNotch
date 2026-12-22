@@ -36,6 +36,12 @@ protocol NotchModule: AnyObject {
     /// Laid under the whole open surface while this module's tab shows, to take drops anywhere on it.
     /// It must let every click through.
     var dropSurface: AnyView? { get }
+    /// One line under the clock on Home, nil: none. The clock sets its font and colour, and cuts it
+    /// short when it is wider than the clock. The first module in the registry that has one wins.
+    var homeNote: AnyView? { get }
+    /// An alert was clicked, of any module. True means this module dealt with it: the alert goes and
+    /// the surface stays closed. Answer true only for your own alerts.
+    func alertClicked(_ alert: NotchAlert) -> Bool
     func makeTabView() -> AnyView           // fills 648 x 132 pt
     func start()
     func stop()
@@ -49,6 +55,8 @@ extension NotchModule {
     var homeCard: AnyView? { nil }
     var pill: ModulePill? { nil }
     var dropSurface: AnyView? { nil }
+    var homeNote: AnyView? { nil }
+    func alertClicked(_ alert: NotchAlert) -> Bool { false }
     func makeTabView() -> AnyView { AnyView(EmptyView()) }
     func start() {}
     func stop() {}
