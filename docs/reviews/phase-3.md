@@ -59,7 +59,7 @@ Still open from earlier: Increase Contrast and real glass (Task 10), a keyboard 
 
 - 330 tests pass on the merged code with warnings as errors. The signed release bundle verifies and holds no fixtures.
 - Safety rules broken on purpose: calendar 4, camera 6, tray 5. Two showed missing tray tests, since added. Two changed nothing: one step was redundant and is removed, one is covered by a second safeguard.
-- The signed release has **not** been run: a second copy quits by design while the owner's is open.
+- The merged release was run for 20 s as a copy with another bundle identifier, because a second copy quits by design while the owner's is open: two helpers, no measurable CPU over 15 s closed, 13 MB, a clean quit with no helper left, no crash report. No permission was asked for and no tab was opened.
 
 ## Known risk
 
