@@ -9,8 +9,8 @@ final class ModuleHost {
     private(set) var modules: [any NotchModule] = []
     private var selectedTab = ModuleID.home
     @ObservationIgnored private var isSurfaceExpanded = false
-    @ObservationIgnored private var visibleTab: ModuleID?
-    @ObservationIgnored private var pins = 0
+    @ObservationIgnored private var visibility = TabVisibility()
+    @ObservationIgnored private var pins = PinCount()
     @ObservationIgnored var pinningChanged: ((_ isPinned: Bool) -> Void)?
     @ObservationIgnored var openSettings: () -> Void = {}
 
@@ -43,7 +43,7 @@ final class ModuleHost {
         return pills.first { $0.kind == kind }
     }
 
-    var isPinned: Bool { pins > 0 }
+    var isPinned: Bool { pins.isPinned }
 
     func select(_ tab: ModuleID) {
         guard modules.contains(where: { $0.id == tab && $0.tab != nil }) else { return }
@@ -57,18 +57,13 @@ final class ModuleHost {
     }
 
     func setPinned(_ pinned: Bool) {
-        let wasPinned = isPinned
-        pins = max(0, pins + (pinned ? 1 : -1))
-        if isPinned != wasPinned { pinningChanged?(isPinned) }
+        if pins.set(pinned) { pinningChanged?(isPinned) }
     }
 
     /// Tells the module whose tab is on screen, and the one whose tab no longer is.
     private func updateVisibility() {
-        let visible = isSurfaceExpanded ? currentTab : nil
-        guard visible != visibleTab else { return }
-        let old = visibleTab
-        visibleTab = visible
-        modules.first { $0.id == old }?.tabVisibilityChanged(false)
-        modules.first { $0.id == visible }?.tabVisibilityChanged(true)
+        guard let change = visibility.update(tab: currentTab, isExpanded: isSurfaceExpanded) else { return }
+        modules.first { $0.id == change.hidden }?.tabVisibilityChanged(false)
+        modules.first { $0.id == change.shown }?.tabVisibilityChanged(true)
     }
 }

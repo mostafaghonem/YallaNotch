@@ -21,7 +21,8 @@ nonisolated struct Theme: Sendable {
     init(_ id: ThemeID) {
         let palette = ThemePalette(id)
         surface = Color(palette.surface)
-        card = Color(palette.card).opacity(id == .glass ? 0.6 : 1)
+        // On glass a darker fill cannot be told from the material, so a card is a wash of light.
+        card = id == .glass ? Color(palette.textPrimary).opacity(0.12) : Color(palette.card)
         cardStroke = Color(palette.cardStroke)
         textPrimary = Color(palette.textPrimary)
         textSecondary = Color(palette.textSecondary)
@@ -48,6 +49,8 @@ nonisolated struct Theme: Sendable {
         static let clockAlone = Font.system(size: 60, weight: .medium).monospacedDigit()
         /// The AM or PM beside a clock.
         static let clockPeriod = Font.title3.weight(.semibold)
+        /// The one large figure of a card or tab, such as time left.
+        static let number = Font.system(size: 30, weight: .medium).monospacedDigit()
         static let title = Font.title3.weight(.semibold)
         static let emphasis = Font.body.weight(.semibold)
         static let body = Font.body
@@ -56,6 +59,8 @@ nonisolated struct Theme: Sendable {
         /// Condensed, so that `00:00` keeps clear of the edges of a 44 pt wing.
         static let pill = Font.subheadline.weight(.semibold).width(.condensed).monospacedDigit()
         static let icon = Font.system(size: 13, weight: .semibold)
+        static let tab = Font.system(size: 14)
+        static let tabSelected = Font.system(size: 14, weight: .bold)
     }
 
     enum Metrics {

@@ -93,7 +93,8 @@ final class DisplayCoordinator: NSObject {
         observers.append(Task { [weak self] in
             for await kind in kinds {
                 guard let self else { return }
-                activePill = kind
+                // A pill may change without changing its kind, which needs no new hit test.
+                if kind != activePill { activePill = kind }
             }
         })
     }

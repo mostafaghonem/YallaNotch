@@ -24,7 +24,7 @@ struct TabBar: View {
         } label: {
             Image(systemName: item.tab.symbol)
                 .symbolVariant(isSelected ? .fill : .none)
-                .font(.system(size: 14, weight: isSelected ? .bold : .regular))
+                .font(isSelected ? Theme.Fonts.tabSelected : Theme.Fonts.tab)
                 .foregroundStyle(isSelected ? theme.accent : theme.textSecondary)
                 .frame(width: 50, height: 28)
                 .overlay(alignment: .topTrailing) { badge(item.badge) }

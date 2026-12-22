@@ -35,6 +35,11 @@ struct LocalizationTests {
         #expect(locale.region?.identifier == "EG")
     }
 
+    @Test func localeKeepsTheClockPreference() {
+        let locale = Localization.locale(base: Locale(identifier: "en_US@hours=h23"), language: "ar")
+        #expect(locale.hourCycle == .zeroToTwentyThree)
+    }
+
     @Test func readsTheChosenLanguage() throws {
         let bundle = try makeBundle(strings: ["en": "\"hello\" = \"Hello\";", "ar": "\"hello\" = \"مرحبا\";"])
         let arabic = Localization.string(

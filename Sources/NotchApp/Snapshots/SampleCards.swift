@@ -46,7 +46,7 @@ struct SampleTimerCard: View {
             VStack(alignment: .leading, spacing: 6) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(Duration.seconds(seconds), format: .time(pattern: .minuteSecond).locale(locale))
-                        .font(.system(size: 30, weight: .medium).monospacedDigit())
+                        .font(Theme.Fonts.number)
                     Text(label).font(Theme.Fonts.detail).foregroundStyle(theme.textSecondary)
                 }
                 Spacer(minLength: 0)
