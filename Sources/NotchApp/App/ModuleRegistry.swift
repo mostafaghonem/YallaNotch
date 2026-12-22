@@ -7,6 +7,7 @@ enum ModuleRegistry {
             MusicModule(context: pinningSeparately(context)),
             TimerModule(context: pinningSeparately(context)),
             CalendarModule(context: pinningSeparately(context)),
+            PrayerModule(context: pinningSeparately(context)),
             TrayModule(context: pinningSeparately(context)),
             CameraModule(context: pinningSeparately(context)),
             BatteryModule(context: pinningSeparately(context)),

@@ -24,6 +24,12 @@ struct ModuleContext {
     let setPinned: (Bool) -> Void
 }
 
+/// A line a module adds to the notch's right-click menu.
+struct ModuleMenuItem {
+    let title: String
+    let action: () -> Void
+}
+
 /// One feature. Implement it in an `@Observable` class: the shell reads these properties in view
 /// bodies, so a change shows by itself and nothing has to be announced.
 protocol NotchModule: AnyObject {
@@ -39,6 +45,9 @@ protocol NotchModule: AnyObject {
     /// One line under the clock on Home, nil: none. The clock sets its font and colour, and cuts it
     /// short when it is wider than the clock. The first module in the registry that has one wins.
     var homeNote: AnyView? { get }
+    /// Offered at the top of the notch's right-click menu, also while the tab is hidden. nil: none.
+    /// Read when the menu opens, so the action must do no harm once its reason has passed.
+    var menuItem: ModuleMenuItem? { get }
     /// An alert was clicked, of any module. True means this module dealt with it: the alert goes and
     /// the surface stays closed. Answer true only for your own alerts.
     func alertClicked(_ alert: NotchAlert) -> Bool
@@ -56,6 +65,7 @@ extension NotchModule {
     var pill: ModulePill? { nil }
     var dropSurface: AnyView? { nil }
     var homeNote: AnyView? { nil }
+    var menuItem: ModuleMenuItem? { nil }
     func alertClicked(_ alert: NotchAlert) -> Bool { false }
     func makeTabView() -> AnyView { AnyView(EmptyView()) }
     func start() {}
