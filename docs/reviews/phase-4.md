@@ -4,14 +4,14 @@ In progress. Judged from source and generated snapshots, in English and Arabic. 
 
 ## Audits
 
-| Dimension | Settings and themes |
-|---|---|
-| Accessibility | 4 |
-| Performance | 4 |
-| Appearance and theming | 4 |
-| Platform conformance | 3 |
-| Adaptivity | 3 |
-| **Total** | **18/20** |
+| Dimension | Settings and themes | Shared groundwork |
+|---|---|---|
+| Accessibility | 4 | 4 |
+| Performance | 4 | 4 |
+| Appearance and theming | 4 | 4 |
+| Platform conformance | 3 | 3 |
+| Adaptivity | 3 | 3 |
+| **Total** | **18/20** | **18/20** |
 
 Pass mark: 16 and no open P0 or P1.
 
@@ -19,8 +19,9 @@ Pass mark: 16 and no open P0 or P1.
 
 | | Finding | Outcome |
 |---|---|---|
-| P2 | "Show on all displays" off with the lid closed leaves no panel, so Settings cannot be reached | Task 13 |
-| P2 | An alert that is showing or waiting outlives its switch | Task 13 |
+| P2 | "Show on all displays" off with the lid closed leaves no panel, so Settings cannot be reached | Fixed in Task 13: the main display takes over |
+| P2 | An alert that is showing or waiting outlives its switch | Fixed in Task 13 |
+| P3 | With three cards the short Arabic date says "ثلاثاء", not "الثلاثاء" | Task 11 |
 | P3 | The panes are chosen in the window, not in its toolbar | Accepted: the toolbar does not turn round for Arabic when only the app is in Arabic |
 | P3 | The system's own error text can be English in the Arabic window | Accepted: it stands on its own line |
 | P3 | The window buttons stay on the left in Arabic when the system is in English | Accepted: the system draws them |
