@@ -1,0 +1,170 @@
+import AppKit
+import NotchCore
+import Observation
+
+/// One panel per screen, and what they share: the alert queue, the pill and the mouse tracker.
+final class DisplayCoordinator {
+    private let settings: AppSettings
+    /// In screen order.
+    private var controllers: [(display: CGDirectDisplayID, controller: PanelController)] = []
+    private var queue = AlertQueue()
+    private let alertDeadline = DeadlineTask()
+    private var observers: [Task<Void, Never>] = []
+    private lazy var tracker = MouseTracker { [weak self] in
+        self?.controllers.map(\.controller) ?? []
+    }
+    #if DEBUG
+    private var loggedStates: [CGDirectDisplayID: SurfaceState] = [:]
+    #endif
+
+    var activePill: PillKind? {
+        didSet {
+            for entry in controllers { entry.controller.model.activePill = activePill }
+            refresh()
+        }
+    }
+
+    init(settings: AppSettings) {
+        self.settings = settings
+    }
+
+    func start() {
+        rebuild()
+        tracker.start()
+        observe(NotificationCenter.default, NSApplication.didChangeScreenParametersNotification) { $0.rebuild() }
+        // The pointer can move unheard across these.
+        observe(NSWorkspace.shared.notificationCenter, NSWorkspace.activeSpaceDidChangeNotification) { $0.tracker.sync() }
+        observe(NSWorkspace.shared.notificationCenter, NSWorkspace.didWakeNotification) { $0.tracker.sync() }
+        observeSettings()
+    }
+
+    func stop() {
+        observers.forEach { $0.cancel() }
+        observers = []
+        tracker.stop()
+        alertDeadline.cancel()
+        controllers.forEach { $0.controller.close() }
+        controllers = []
+    }
+
+    func post(_ alert: NotchAlert) {
+        guard !settings.disabledAlerts.contains(alert.kind) else { return }
+        queue.enqueue(alert, now: Date())
+        refresh()
+    }
+
+    private func observe(
+        _ center: NotificationCenter, _ name: Notification.Name,
+        action: @escaping (DisplayCoordinator) -> Void
+    ) {
+        let notifications = center.notifications(named: name).map { _ in () }
+        observers.append(Task { [weak self] in
+            for await _ in notifications {
+                guard let self else { return }
+                action(self)
+            }
+        })
+    }
+
+    private func observeSettings() {
+        let changes = Observations { [settings] in
+            [settings.showsOnAllDisplays, settings.opensOnHover]
+        }
+        observers.append(Task { [weak self] in
+            for await _ in changes {
+                guard let self else { return }
+                for entry in controllers { entry.controller.model.opensOnHover = settings.opensOnHover }
+                rebuild()
+            }
+        })
+    }
+
+    /// Matches the panels to the screens, keeping those whose screen did not change.
+    private func rebuild() {
+        var old = Dictionary(uniqueKeysWithValues: controllers.map { ($0.display, $0.controller) })
+        var new: [(display: CGDirectDisplayID, controller: PanelController)] = []
+        for screen in NSScreen.screens {
+            let key = NSDeviceDescriptionKey("NSScreenNumber")
+            guard let display = screen.deviceDescription[key] as? CGDirectDisplayID,
+                settings.showsOnAllDisplays || CGDisplayIsBuiltin(display) != 0,
+                !new.contains(where: { $0.display == display })
+            else { continue }
+            let geometry = NotchGeometry(
+                screenFrame: screen.frame, safeAreaTop: screen.safeAreaInsets.top,
+                auxiliaryTopLeft: screen.auxiliaryTopLeftArea, auxiliaryTopRight: screen.auxiliaryTopRightArea,
+                menuBarHeight: screen.frame.maxY - screen.visibleFrame.maxY)
+            if let controller = old[display], controller.geometry == geometry {
+                old[display] = nil
+                // macOS may have moved the window while the displays changed.
+                controller.panel.setFrame(controller.model.layout.panelFrame, display: true)
+                controller.panel.orderFrontRegardless()
+                new.append((display, controller))
+            } else {
+                new.append((display, makeController(geometry: geometry)))
+            }
+        }
+        old.values.forEach { $0.close() }
+        controllers = new
+        #if DEBUG
+        loggedStates = loggedStates.filter { entry in old[entry.key] == nil }
+        shellLog.debug("displays rebuilt, panels=\(new.count)")
+        #endif
+        refresh()
+    }
+
+    private func makeController(geometry: NotchGeometry) -> PanelController {
+        let controller = PanelController(
+            geometry: geometry, opensOnHover: settings.opensOnHover,
+            pointerMoved: { [weak self] in self?.tracker.sync() },
+            showMenu: { [weak self] event, view in self?.showMenu(for: event, in: view) })
+        controller.model.activePill = activePill
+        controller.model.didHandleEvents = { [weak self] model, didOpen in
+            self?.surfaceChanged(model, didOpen: didOpen)
+        }
+        return controller
+    }
+
+    private func surfaceChanged(_ model: SurfaceModel, didOpen: Bool) {
+        if didOpen {
+            for entry in controllers where entry.controller.model !== model && entry.controller.model.isExpanded {
+                entry.controller.model.apply(.escape)
+            }
+        }
+        refresh()
+    }
+
+    private func alertDeadlineReached() {
+        queue.deadlineReached(now: Date())
+        refresh()
+    }
+
+    /// Brings everything that depends on the states up to date, then hit tests once.
+    private func refresh() {
+        queue.setSuspended(controllers.contains { $0.controller.model.isExpanded }, now: Date())
+        for (display, controller) in controllers {
+            controller.model.alert = queue.current
+            controller.panel.allowsKey = controller.model.isExpanded
+            #if DEBUG
+            let state = controller.model.state
+            if loggedStates[display] != state {
+                loggedStates[display] = state
+                shellLog.debug("panel \(controller.panel.windowNumber) state=\(String(describing: state), privacy: .public) key=\(controller.panel.isKeyWindow)")
+            }
+            #endif
+        }
+        alertDeadline.schedule(queue.deadline) { [weak self] in
+            self?.alertDeadlineReached()
+        }
+        tracker.sync()
+    }
+
+    private func showMenu(for event: NSEvent, in view: NSView) {
+        let menu = NSMenu()
+        menu.addItem(
+            withTitle: Bundle.main.localizedString(forKey: "menu.quit", value: nil, table: "Shell"),
+            action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
+        // Returns when the menu closes. The monitors hear nothing until then.
+        NSMenu.popUpContextMenu(menu, with: event, for: view)
+        tracker.sync()
+    }
+}

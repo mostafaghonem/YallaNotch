@@ -1,0 +1,77 @@
+import AppKit
+import NotchCore
+import SwiftUI
+
+/// The panel, model and pointer state of one display.
+final class PanelController {
+    let geometry: NotchGeometry
+    let model: SurfaceModel
+    let panel: NotchPanel
+    var router = PointerRouter()
+    private let trackingForwarder = TrackingForwarder()
+
+    init(geometry: NotchGeometry, opensOnHover: Bool, pointerMoved: @escaping () -> Void, showMenu: @escaping (NSEvent, NSView) -> Void) {
+        self.geometry = geometry
+        let layout = SurfaceLayout(geometry: geometry)
+        model = SurfaceModel(layout: layout, opensOnHover: opensOnHover)
+        panel = NotchPanel(frame: layout.panelFrame)
+
+        let host = SurfaceHostingView(rootView: SurfaceView(model: model))
+        // The notch inset must not shift the content, and SwiftUI must not resize the panel.
+        host.safeAreaRegions = []
+        host.sizingOptions = []
+        host.showMenu = showMenu
+        trackingForwarder.pointerMoved = pointerMoved
+        // While the panel takes the mouse, the global monitor hears nothing over it.
+        host.addTrackingArea(NSTrackingArea(
+            rect: .zero, options: [.mouseMoved, .mouseEnteredAndExited, .activeAlways, .inVisibleRect],
+            owner: trackingForwarder))
+        panel.contentView = host
+        panel.setFrame(layout.panelFrame, display: true)
+        panel.orderFrontRegardless()
+    }
+
+    var hitRegion: HitRegion {
+        model.layout.hitRegion(for: model.state)
+    }
+
+    func setIgnoresMouse(_ ignores: Bool) {
+        guard panel.ignoresMouseEvents != ignores else { return }
+        panel.ignoresMouseEvents = ignores
+        #if DEBUG
+        shellLog.debug("panel \(self.panel.windowNumber) ignoresMouseEvents=\(ignores)")
+        #endif
+    }
+
+    func close() {
+        model.invalidate()
+        trackingForwarder.pointerMoved = nil
+        panel.ignoresMouseEvents = true
+        panel.orderOut(nil)
+        panel.contentView = nil
+        panel.close()
+    }
+}
+
+private final class SurfaceHostingView: NSHostingView<SurfaceView> {
+    var showMenu: ((NSEvent, NSView) -> Void)?
+
+    /// The panel is usually not key, and the first click must still reach a control.
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    /// `NSHostingView` answers true for its whole area, which would let any click take the keyboard.
+    /// SwiftUI's text inputs are AppKit views of their own and still answer true.
+    override var needsPanelToBecomeKey: Bool { false }
+
+    override func rightMouseDown(with event: NSEvent) {
+        showMenu?(event, self)
+    }
+}
+
+private final class TrackingForwarder: NSResponder {
+    var pointerMoved: (() -> Void)?
+
+    override func mouseEntered(with event: NSEvent) { pointerMoved?() }
+    override func mouseMoved(with event: NSEvent) { pointerMoved?() }
+    override func mouseExited(with event: NSEvent) { pointerMoved?() }
+}
