@@ -251,8 +251,10 @@ for t in tables:
             continue
         a, b = en[k], ar[k]
         if a["kind"] != b["kind"]:
-            problem(3, t, k, f"plural rules in {a['kind'] == 'stringsdict'} en.lproj "
-                             f"but {b['kind'] == 'stringsdict'} ar.lproj")
+            plural = [l for l, e in (("en", a), ("ar", b)) if e["kind"] == "stringsdict"]
+            plain = [l for l, e in (("en", a), ("ar", b)) if e["kind"] == "strings"]
+            problem(3, t, k, f"plural rules are in {plural[0]}.lproj only, not in "
+                             f"{plain[0]}.lproj")
             continue
         if a["kind"] == "strings":
             if specs(a["value"]) != specs(b["value"]):
@@ -304,7 +306,24 @@ for _, text in swift:
 # one its own folder looks keys up in, so `text("x")` in Modules/Timer means the Timer table.
 FUNC = re.compile(r'\bfunc\s+(\w+)\s*(?:<[^>]*>)?\s*\(([^)]*)\)')
 L10N_IDENT = re.compile(r'\bl10n\(\s*\w+\s*,\s*table:\s*"([^"\\\n]+)"')
+def body_of(text, pos):
+    """The brace-matched body of the function whose signature ends before `pos`."""
+    start = text.find("{", pos)
+    if start < 0:
+        return ""
+    depth = 0
+    for j in range(start, len(text)):
+        if text[j] == "{":
+            depth += 1
+        elif text[j] == "}":
+            depth -= 1
+            if depth == 0:
+                return text[start:j + 1]
+    return text[start:]
+
+
 helpers, plain_defs, folder_tables = {}, {}, {}
+candidates = []  # (path, folder, name, mode, body) for each function taking a `key: String`
 for path, text in swift:
     folder = os.path.dirname(path)
     for m in L10N_IDENT.finditer(text):
@@ -318,7 +337,27 @@ for path, text in swift:
         else:
             plain_defs.setdefault(path, set()).add(name)
             continue
+        if name in plain_defs.get(path, set()):
+            continue
+        candidates.append((path, folder, name, mode, body_of(text, m.end())))
+        plain_defs.setdefault(path, set())  # set up; names with key params are filtered below
+
+# A candidate is a text helper when its body asks l10n(, directly or through another helper.
+is_helper = [False] * len(candidates)
+changed = True
+while changed:
+    changed = False
+    active = {candidates[i][2] for i in range(len(candidates)) if is_helper[i]}
+    for i, (_, _, name, _, body) in enumerate(candidates):
+        if not is_helper[i] and (re.search(r'\bl10n\(', body) or
+                                 any(re.search(r'\b' + a + r'\(', body) for a in active)):
+            is_helper[i] = True
+            changed = True
+for i, (path, folder, name, mode, body) in enumerate(candidates):
+    if is_helper[i]:
         helpers.setdefault(name, []).append((folder, mode))
+    else:
+        plain_defs.setdefault(path, set()).add(name)  # a same-named local function shadows helpers
 
 
 def helper_table(name, path):
