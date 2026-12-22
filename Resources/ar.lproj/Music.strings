@@ -1,0 +1,15 @@
+"tab.title" = "الموسيقى";
+"empty.title" = "لا شيء قيد التشغيل";
+"unavailable.title" = "تتعذّر قراءة ما يجري تشغيله";
+"unavailable.detail" = "الجزء المسؤول عن قراءته في Notch يتوقف باستمرار.";
+"unavailable.retry" = "إعادة المحاولة";
+"control.play" = "تشغيل";
+"control.pause" = "إيقاف مؤقت";
+"control.previous" = "السابق";
+"control.next" = "التالي";
+"progress.label" = "موضع التشغيل";
+"progress.value" = "%1$@ من %2$@";
+"progress.remaining" = "−%@";
+"card.open" = "يفتح الموسيقى";
+"pill.playing" = "قيد التشغيل";
+"pill.paused" = "متوقف مؤقتًا";
