@@ -194,4 +194,32 @@ struct PresentationMachineTests {
         machine.handle(.deadlineReached, now: at(10))
         #expect(machine.isExpanded)
     }
+
+    /// VoiceOver opens with `clicked` while the pointer is elsewhere, so no exit will come.
+    @Test func openedWithoutThePointerItStaysOpenUntilEscape() {
+        var machine = machine([.clicked])
+        #expect(machine.deadline == nil)
+        machine.handle(.deadlineReached, now: at(60))
+        #expect(machine.isExpanded)
+        machine.handle(.escape, now: at(60))
+        #expect(!machine.isExpanded)
+    }
+
+    @Test func openedWithoutThePointerItClosesAfterThePointerEntersAndLeaves() {
+        var machine = machine([.clicked, .pointerEntered])
+        #expect(machine.deadline == nil)
+        machine.handle(.pointerExited, now: at(5))
+        #expect(machine.deadline == at(5.35))
+        machine.handle(.deadlineReached, now: at(5.35))
+        #expect(!machine.isExpanded)
+    }
+
+    /// Closing such a surface must also say that the pointer is not there, or the next hover
+    /// would be ignored as a repeat of the click's.
+    @Test func hoverOpensAgainAfterEscapingWhatThePointerNeverEntered() {
+        var machine = machine([.clicked, .escape, .pointerExited])
+        #expect(machine.deadline == nil)
+        machine.handle(.pointerEntered, now: at(5))
+        #expect(machine.deadline == at(5.15))
+    }
 }

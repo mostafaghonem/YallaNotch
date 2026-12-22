@@ -10,13 +10,16 @@ final class PanelController {
     var router = PointerRouter()
     private let trackingForwarder = TrackingForwarder()
 
-    init(geometry: NotchGeometry, opensOnHover: Bool, pointerMoved: @escaping () -> Void, showMenu: @escaping (NSEvent, NSView) -> Void) {
+    init(
+        geometry: NotchGeometry, host modules: ModuleHost, opensOnHover: Bool,
+        pointerMoved: @escaping () -> Void, showMenu: @escaping (NSEvent, NSView) -> Void
+    ) {
         self.geometry = geometry
         let layout = SurfaceLayout(geometry: geometry)
         model = SurfaceModel(layout: layout, opensOnHover: opensOnHover)
         panel = NotchPanel(frame: layout.panelFrame)
 
-        let host = SurfaceHostingView(rootView: SurfaceView(model: model))
+        let host = SurfaceHostingView(rootView: SurfaceView(model: model, host: modules))
         // The notch inset must not shift the content, and SwiftUI must not resize the panel.
         host.safeAreaRegions = []
         host.sizingOptions = []

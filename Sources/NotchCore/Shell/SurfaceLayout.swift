@@ -12,6 +12,11 @@ public struct SurfaceLayout: Equatable, Sendable {
         self.geometry = geometry
     }
 
+    /// False when the middle of the closed surface is screen like the rest of it.
+    public var hasHardwareNotch: Bool {
+        geometry.hasHardwareNotch
+    }
+
     public func surfaceSize(for state: SurfaceState) -> CGSize {
         let notch = geometry.notchSize
         return switch state {

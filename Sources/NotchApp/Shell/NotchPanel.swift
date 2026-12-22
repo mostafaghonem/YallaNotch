@@ -34,6 +34,8 @@ final class NotchPanel: NSPanel {
         isReleasedWhenClosed = false
         animationBehavior = .none
         acceptsMouseMovedEvents = true
+        // The app is never active, and its icon-only buttons still have to explain themselves.
+        allowsToolTipsWhenApplicationIsInactive = true
         ignoresMouseEvents = true
     }
 

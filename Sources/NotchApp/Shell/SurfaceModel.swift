@@ -8,12 +8,12 @@ final class SurfaceModel {
     let layout: SurfaceLayout
     private var machine: PresentationMachine
     var alert: NotchAlert?
-    /// Set from outside; later by the modules.
+    /// Set from outside, from the modules' pills.
     var activePill: PillKind?
 
     @ObservationIgnored private let deadline = DeadlineTask()
     /// Called after events are handled. The flag says that they opened the surface.
-    @ObservationIgnored var didHandleEvents: ((SurfaceModel, _ didOpen: Bool) -> Void)?
+    @ObservationIgnored var didHandleEvents: ((SurfaceModel, [PresentationMachine.Event], _ didOpen: Bool) -> Void)?
 
     init(layout: SurfaceLayout, opensOnHover: Bool) {
         self.layout = layout
@@ -44,7 +44,7 @@ final class SurfaceModel {
     func send(_ events: [PresentationMachine.Event]) {
         let wasExpanded = isExpanded
         for event in events { apply(event) }
-        didHandleEvents?(self, !wasExpanded && isExpanded)
+        didHandleEvents?(self, events, !wasExpanded && isExpanded)
     }
 
     /// Like `send`, but without telling the owner.

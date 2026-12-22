@@ -1,0 +1,56 @@
+#if DEBUG
+import NotchCore
+import SwiftUI
+
+/// The real shell, put into one state on a fixed screen.
+enum SnapshotScene {
+    /// Tuesday 22 December 2026, 10:42, in the UTC calendar the renderer sets.
+    static let date = Date(timeIntervalSince1970: 1_797_936_120)
+
+    /// This MacBook's built-in display.
+    static let notched = NotchGeometry(
+        screenFrame: CGRect(x: 0, y: 0, width: 1470, height: 956), safeAreaTop: 32,
+        auxiliaryTopLeft: CGRect(x: 0, y: 924, width: 645.5, height: 32),
+        auxiliaryTopRight: CGRect(x: 824.5, y: 924, width: 645.5, height: 32), menuBarHeight: 32)
+
+    /// An external display without a notch.
+    static let plain = NotchGeometry(
+        screenFrame: CGRect(x: 1470, y: -124, width: 1920, height: 1080), safeAreaTop: 0,
+        auxiliaryTopLeft: nil, auxiliaryTopRight: nil, menuBarHeight: 24)
+
+    /// Fixture text in the language being rendered.
+    static func text(_ english: String, _ arabic: String, _ context: ModuleContext) -> String {
+        context.l10n.layoutDirection == .rightToLeft ? arabic : english
+    }
+
+    /// The open surface on `tab`. The first module should normally be Home.
+    static func expanded(
+        context: ModuleContext, modules: [any NotchModule], tab: ModuleID, geometry: NotchGeometry = notched
+    ) -> AnyView {
+        let (model, host) = surface(context, modules: modules, geometry: geometry)
+        host.select(tab)
+        model.apply(.clicked)
+        let size = model.layout.panelFrame.size
+        return AnyView(SurfaceView(model: model, host: host).frame(width: size.width, height: size.height))
+    }
+
+    /// The closed surface with the pill of `modules`, if any.
+    static func closed(
+        context: ModuleContext, modules: [any NotchModule] = [], alert: NotchAlert? = nil,
+        geometry: NotchGeometry = notched
+    ) -> AnyView {
+        let (model, host) = surface(context, modules: modules, geometry: geometry)
+        model.activePill = host.pill?.kind
+        model.alert = alert
+        return AnyView(SurfaceView(model: model, host: host).frame(width: 520, height: 64))
+    }
+
+    private static func surface(
+        _ context: ModuleContext, modules: [any NotchModule], geometry: NotchGeometry
+    ) -> (SurfaceModel, ModuleHost) {
+        let host = ModuleHost(settings: context.settings, l10n: context.l10n)
+        host.install(modules)
+        return (SurfaceModel(layout: SurfaceLayout(geometry: geometry), opensOnHover: true), host)
+    }
+}
+#endif

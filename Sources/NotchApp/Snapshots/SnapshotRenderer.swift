@@ -1,0 +1,163 @@
+#if DEBUG
+import AppKit
+import NotchCore
+import SwiftUI
+
+/// `--snapshots <dir>`: writes every scene in each theme and language as a PNG, and one contact
+/// sheet per language. The views are hosted in a window that is never shown.
+enum SnapshotRenderer {
+    private static let providers: [any SnapshotProviding.Type] = [
+        ShellSnapshots.self, HomeModule.self, MusicModule.self, TimerModule.self, CalendarModule.self,
+        TrayModule.self, CameraModule.self, BatteryModule.self,
+    ]
+
+    private static let languages: [(code: String, choice: LanguageChoice, region: Locale)] = [
+        ("en", .english, Locale(identifier: "en_US")),
+        ("ar", .arabic, Locale(identifier: "ar_EG")),
+    ]
+
+    private struct Shot {
+        let name: String
+        let theme: ThemeID
+        let image: NSBitmapImageRep
+    }
+
+    /// Returns the process's exit code.
+    static func run(directory: String) -> Int32 {
+        let folder = URL(fileURLWithPath: directory, isDirectory: true)
+        let defaults = BlankDefaults()
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            var count = 0
+            for language in languages {
+                var shots: [Shot] = []
+                for theme in ThemeID.allCases {
+                    let settings = AppSettings(defaults: defaults)
+                    settings.theme = theme
+                    settings.language = language.choice
+                    let context = ModuleContext(
+                        settings: settings, l10n: L10n(settings: settings, baseLocale: language.region),
+                        postAlert: { _ in }, openTab: { _ in }, setPinned: { _ in })
+                    for scene in providers.flatMap({ $0.snapshots(context: context) }) {
+                        guard let image = render(scene.view) else { return 1 }
+                        shots.append(Shot(name: scene.name, theme: theme, image: image))
+                        try write(image, to: folder.appending(path: "\(scene.name)-\(theme.rawValue)-\(language.code).png"))
+                        count += 1
+                    }
+                }
+                guard let sheet = contactSheet(shots) else { return 1 }
+                try write(sheet, to: folder.appending(path: "contact-\(language.code).png"))
+            }
+            print("wrote \(count) snapshots and \(languages.count) contact sheets to \(folder.path)")
+            return 0
+        } catch {
+            print("snapshots failed: \(error)")
+            return 1
+        }
+    }
+
+    private static func render(_ view: AnyView) -> NSBitmapImageRep? {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        let host = NSHostingView(rootView: ZStack(alignment: .top) {
+            Wallpaper()
+            view
+        }
+        .fixedSize()
+        .environment(\.calendar, calendar)
+        .environment(\.timeZone, .gmt)
+        .environment(\.standsInForGlass, true))
+        let size = host.fittingSize
+        let window = NSWindow(
+            contentRect: NSRect(origin: .zero, size: size), styleMask: .borderless,
+            backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = host
+        host.layoutSubtreeIfNeeded()
+        // One turn of the run loop, for what SwiftUI settles after the first layout.
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
+        guard let image = bitmap(size: size, scale: 2) else { return nil }
+        host.cacheDisplay(in: host.bounds, to: image)
+        window.contentView = nil
+        return image
+    }
+
+    private static func bitmap(size: CGSize, scale: CGFloat) -> NSBitmapImageRep? {
+        let image = NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: Int(size.width * scale), pixelsHigh: Int(size.height * scale),
+            bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)
+        image?.size = size
+        return image
+    }
+
+    private static func write(_ image: NSBitmapImageRep, to url: URL) throws {
+        guard let data = image.representation(using: .png, properties: [:]) else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+        try data.write(to: url)
+    }
+
+    /// Scenes down, themes across, at actual size, each with its name.
+    private static func contactSheet(_ shots: [Shot]) -> NSBitmapImageRep? {
+        let columns = ThemeID.allCases.map { theme in shots.filter { $0.theme == theme } }
+        let label: CGFloat = 18
+        let gap: CGFloat = 8
+        let width = columns[0].map(\.image.size.width).max() ?? 0
+        let size = CGSize(
+            width: CGFloat(columns.count) * (width + gap) + gap,
+            height: columns[0].reduce(gap) { $0 + $1.image.size.height + label + gap })
+        guard let sheet = bitmap(size: size, scale: 1), let context = NSGraphicsContext(bitmapImageRep: sheet)
+        else { return nil }
+        NSGraphicsContext.saveGraphicsState()
+        defer { NSGraphicsContext.restoreGraphicsState() }
+        NSGraphicsContext.current = context
+        NSColor.white.setFill()
+        NSRect(origin: .zero, size: size).fill()
+        for (column, shots) in columns.enumerated() {
+            let x = gap + CGFloat(column) * (width + gap)
+            var top = size.height - gap
+            for shot in shots {
+                let name = "\(shot.name) · \(shot.theme.rawValue)"
+                name.draw(at: CGPoint(x: x, y: top - label + 3), withAttributes: [
+                    .font: NSFont.systemFont(ofSize: 12), .foregroundColor: NSColor.black,
+                ])
+                top -= label + shot.image.size.height
+                shot.image.draw(in: NSRect(origin: CGPoint(x: x, y: top), size: shot.image.size))
+                top -= gap
+            }
+        }
+        return sheet
+    }
+}
+
+/// Reads nothing and keeps nothing: snapshots start from the default settings, whatever the
+/// user chose, and leave no preferences behind. `Sendable` is safe, as it has no state.
+private nonisolated final class BlankDefaults: UserDefaults, @unchecked Sendable {
+    override func object(forKey defaultName: String) -> Any? { nil }
+    override func string(forKey defaultName: String) -> String? { nil }
+    override func stringArray(forKey defaultName: String) -> [String]? { nil }
+    override func set(_ value: Any?, forKey defaultName: String) {}
+    override func set(_ value: Bool, forKey defaultName: String) {}
+}
+
+/// Stands in for a desktop, so that black, white and glass all show.
+private struct Wallpaper: View {
+    var body: some View {
+        ZStack {
+            Color(.sRGB, red: 0.36, green: 0.43, blue: 0.52)
+            GeometryReader { area in
+                Circle()
+                    .fill(Color(.sRGB, red: 0.62, green: 0.55, blue: 0.62))
+                    .frame(width: area.size.width * 0.5)
+                    .position(x: area.size.width * 0.18, y: area.size.height * 0.75)
+                Circle()
+                    .fill(Color(.sRGB, red: 0.45, green: 0.62, blue: 0.62))
+                    .frame(width: area.size.width * 0.4)
+                    .position(x: area.size.width * 0.82, y: area.size.height * 0.2)
+            }
+        }
+        .clipped()
+    }
+}
+#endif

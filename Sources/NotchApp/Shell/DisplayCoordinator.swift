@@ -3,11 +3,13 @@ import NotchCore
 import Observation
 
 /// One panel per screen, and what they share: the alert queue, the pill and the mouse tracker.
-final class DisplayCoordinator {
+final class DisplayCoordinator: NSObject {
     private let settings: AppSettings
+    private let host: ModuleHost
     /// In screen order.
     private var controllers: [(display: CGDirectDisplayID, controller: PanelController)] = []
     private var queue = AlertQueue()
+    private var announcer = AlertAnnouncer()
     private let alertDeadline = DeadlineTask()
     private var observers: [Task<Void, Never>] = []
     private lazy var tracker = MouseTracker { [weak self] in
@@ -24,8 +26,10 @@ final class DisplayCoordinator {
         }
     }
 
-    init(settings: AppSettings) {
+    init(settings: AppSettings, host: ModuleHost) {
         self.settings = settings
+        self.host = host
+        super.init()
     }
 
     func start() {
@@ -36,9 +40,15 @@ final class DisplayCoordinator {
         observe(NSWorkspace.shared.notificationCenter, NSWorkspace.activeSpaceDidChangeNotification) { $0.tracker.sync() }
         observe(NSWorkspace.shared.notificationCenter, NSWorkspace.didWakeNotification) { $0.tracker.sync() }
         observeSettings()
+        observePill()
+        host.pinningChanged = { [weak self] isPinned in
+            self?.controllers.forEach { $0.controller.model.send(.setPinned(isPinned)) }
+        }
     }
 
     func stop() {
+        host.pinningChanged = nil
+        host.setSurfaceExpanded(false)
         observers.forEach { $0.cancel() }
         observers = []
         tracker.stop()
@@ -79,6 +89,17 @@ final class DisplayCoordinator {
         })
     }
 
+    private func observePill() {
+        let kinds = Observations { [host] in host.pill?.kind }
+        observers.append(Task { [weak self] in
+            for await kind in kinds {
+                guard let self else { return }
+                // A pill may change without changing its kind, which needs no new hit test.
+                if kind != activePill { activePill = kind }
+            }
+        })
+    }
+
     /// Matches the panels to the screens, keeping those whose screen did not change.
     private func rebuild() {
         var old = Dictionary(uniqueKeysWithValues: controllers.map { ($0.display, $0.controller) })
@@ -114,20 +135,25 @@ final class DisplayCoordinator {
 
     private func makeController(geometry: NotchGeometry) -> PanelController {
         let controller = PanelController(
-            geometry: geometry, opensOnHover: settings.opensOnHover,
+            geometry: geometry, host: host, opensOnHover: settings.opensOnHover,
             pointerMoved: { [weak self] in self?.tracker.sync() },
             showMenu: { [weak self] event, view in self?.showMenu(for: event, in: view) })
         controller.model.activePill = activePill
-        controller.model.didHandleEvents = { [weak self] model, didOpen in
-            self?.surfaceChanged(model, didOpen: didOpen)
+        controller.model.didHandleEvents = { [weak self] model, events, didOpen in
+            self?.surfaceChanged(model, events: events, didOpen: didOpen)
         }
+        if host.isPinned { controller.model.apply(.setPinned(true)) }
         return controller
     }
 
-    private func surfaceChanged(_ model: SurfaceModel, didOpen: Bool) {
+    private func surfaceChanged(_ model: SurfaceModel, events: [PresentationMachine.Event], didOpen: Bool) {
+        // Also when already open on another tab. Ignored until the tray has a tab.
+        if events.contains(.fileDragEntered) { host.select(.tray) }
         if didOpen {
             for entry in controllers where entry.controller.model !== model && entry.controller.model.isExpanded {
                 entry.controller.model.apply(.escape)
+                // The pointer is on the display that opened, or VoiceOver is, so not on this one.
+                entry.controller.model.apply(.pointerExited)
             }
         }
         refresh()
@@ -140,7 +166,9 @@ final class DisplayCoordinator {
 
     /// Brings everything that depends on the states up to date, then hit tests once.
     private func refresh() {
-        queue.setSuspended(controllers.contains { $0.controller.model.isExpanded }, now: Date())
+        let isExpanded = controllers.contains { $0.controller.model.isExpanded }
+        host.setSurfaceExpanded(isExpanded)
+        queue.setSuspended(isExpanded, now: Date())
         for (display, controller) in controllers {
             controller.model.alert = queue.current
             controller.panel.allowsKey = controller.model.isExpanded
@@ -152,19 +180,37 @@ final class DisplayCoordinator {
             }
             #endif
         }
+        // Here, not in a view, so that it is said once however many displays show it.
+        if let text = announcer.announcement(for: queue.current) { announce(text) }
         alertDeadline.schedule(queue.deadline) { [weak self] in
             self?.alertDeadlineReached()
         }
         tracker.sync()
     }
 
+    private func announce(_ text: String) {
+        NSAccessibility.post(
+            element: NSApplication.shared, notification: .announcementRequested,
+            userInfo: [.announcement: text, .priority: NSAccessibilityPriorityLevel.high.rawValue])
+    }
+
     private func showMenu(for event: NSEvent, in view: NSView) {
         let menu = NSMenu()
+        menu.userInterfaceLayoutDirection = host.l10n.layoutDirection == .rightToLeft ? .rightToLeft : .leftToRight
+        let settingsItem = menu.addItem(
+            withTitle: host.l10n("menu.settings", table: "Shell"),
+            action: #selector(openSettings), keyEquivalent: "")
+        settingsItem.target = self
+        menu.addItem(.separator())
         menu.addItem(
-            withTitle: Bundle.main.localizedString(forKey: "menu.quit", value: nil, table: "Shell"),
+            withTitle: host.l10n("menu.quit", table: "Shell"),
             action: #selector(NSApplication.terminate(_:)), keyEquivalent: "")
         // Returns when the menu closes. The monitors hear nothing until then.
         NSMenu.popUpContextMenu(menu, with: event, for: view)
         tracker.sync()
+    }
+
+    @objc private func openSettings() {
+        host.openSettings()
     }
 }

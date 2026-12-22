@@ -1,25 +1,37 @@
 import NotchCore
 import SwiftUI
 
-/// Placeholder content. It fills the panel; the surface hangs from the top centre,
+/// One display's surface. It fills the panel; the surface hangs from the top centre,
 /// exactly on `SurfaceLayout.surfaceFrame(for:)`.
 struct SurfaceView: View {
     let model: SurfaceModel
+    let host: ModuleHost
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let state = model.state
+        // Closed, the surface is part of the camera housing, whatever the theme.
+        let theme = Theme(state == .expanded ? host.settings.theme : .black)
         ZStack(alignment: .top) {
-            surface(state)
+            surface(state, theme: theme)
                 // Under Reduce Motion each state is a new view, so it cross-fades instead of morphing.
                 .id(reduceMotion ? state : .idle)
                 .transition(.opacity)
             if state == .expanded {
-                tabBar.transition(.opacity)
+                tabBar.transition(contentTransition)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .animation(animation(to: state), value: state)
+        .foregroundStyle(theme.textPrimary)
+        .environment(\.theme, theme)
+        .environment(\.colorScheme, theme.colorScheme)
+        .environment(\.locale, host.l10n.locale)
+        .environment(\.layoutDirection, host.l10n.layoutDirection)
+        .accessibilityAction(.escape) {
+            // With no pointer to report that it left, say so, or the next hover is ignored.
+            if model.isExpanded { model.send([.escape, .pointerExited]) }
+        }
     }
 
     private func animation(to state: SurfaceState) -> Animation {
@@ -29,59 +41,132 @@ struct SurfaceView: View {
             : .spring(response: 0.32, dampingFraction: 0.95)
     }
 
-    private func surface(_ state: SurfaceState) -> some View {
+    /// Content arrives once the surface has mostly grown, and leaves before it shrinks.
+    private var contentTransition: AnyTransition {
+        .asymmetric(
+            insertion: .opacity.animation(.easeOut(duration: 0.22).delay(0.12)),
+            removal: .opacity.animation(.easeOut(duration: 0.1)))
+    }
+
+    private func surface(_ state: SurfaceState, theme: Theme) -> some View {
         let size = model.layout.surfaceSize(for: state)
+        let radius = Theme.Metrics.surfaceTopRadius
         let shape = NotchShape(
-            topRadius: state == .expanded ? 14 : 8,
-            bottomRadius: state == .expanded ? 28 : 12)
-        return shape
-            .fill(.black)
-            .overlay { content(state).padding(.horizontal, 20) }
+            topRadius: state == .expanded ? radius.expanded : radius.closed,
+            bottomRadius: state == .expanded ? theme.surfaceRadius : Theme.Metrics.closedBottomRadius)
+        return Color.clear
+            .modifier(SurfaceFill(shape: shape))
+            // Grouped before the clip: without it, a mirrored symbol under the custom shape can lose its tint.
+            .overlay(alignment: .top) { content(state).compositingGroup() }
             .clipShape(shape)
             .frame(width: size.width, height: size.height)
     }
 
-    /// The middle of the closed surface is behind the camera housing, so content stays at the sides.
+    /// Each state is laid out at its final size, so nothing reflows while the surface grows.
     @ViewBuilder
     private func content(_ state: SurfaceState) -> some View {
+        let size = model.layout.surfaceSize(for: state)
+        let notch = model.layout.surfaceSize(for: .idle)
         switch state {
         case .idle:
-            EmptyView()
+            // Draws nothing. It is there for VoiceOver, which needs something to open.
+            Color.clear
+                .frame(width: size.width, height: size.height)
+                .accessibilityElement()
+                .accessibilityLabel(appName)
+                .modifier(OpensSurface(hint: openHint, open: open))
         case .pill:
-            HStack {
-                Image(systemName: "timer")
-                Spacer()
-                Image(systemName: "ellipsis")
+            if let pill = host.pill {
+                PillView(pill: pill, notchWidth: notch.width, size: size)
+                    .accessibilityElement(children: .combine)
+                    .modifier(OpensSurface(hint: openHint, open: open))
+                    .transition(contentTransition)
             }
-            .font(.caption)
-            .foregroundStyle(.white)
-            .accessibilityHidden(true)
         case .alert:
             if let alert = model.alert {
-                HStack {
-                    Label(alert.message, systemImage: alert.symbol)
-                    Spacer()
-                    if let trailing = alert.trailing { Text(trailing) }
-                }
-                .font(.caption)
-                .lineLimit(1)
-                .foregroundStyle(.white)
+                AlertView(
+                    alert: alert, hasHardwareNotch: model.layout.hasHardwareNotch,
+                    notchWidth: notch.width, size: size)
+                    .modifier(OpensSurface(hint: openHint, open: open))
+                    .transition(contentTransition)
             }
         case .expanded:
-            Image(systemName: "rectangle.dashed")
-                .font(.largeTitle)
-                .foregroundStyle(.white)
-                .accessibilityHidden(true)
+            ExpandedView(host: host, notchSize: notch, size: size)
+                .transition(contentTransition)
         }
+    }
+
+    private var appName: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? ""
+    }
+
+    private var openHint: String {
+        host.l10n("surface.open", table: "Shell")
+    }
+
+    private func open() {
+        model.send(.clicked)
     }
 
     /// Drawn so that the tab bar's part of the hit region is never invisible.
     private var tabBar: some View {
         let layout = model.layout
         let frame = layout.tabBarFrame
-        return Capsule()
-            .fill(.black)
+        return TabBar(host: host)
             .frame(width: frame.width, height: frame.height)
+            .modifier(SurfaceFill(shape: Capsule()))
             .padding(.top, layout.surfaceFrame(for: .expanded).maxY - frame.maxY)
     }
 }
+
+/// Makes a closed surface one button to VoiceOver. The mouse is not its business: `HitRegion`
+/// decides what a click does.
+private struct OpensSurface: ViewModifier {
+    let hint: String
+    let open: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .accessibilityAddTraits(.isButton)
+            .accessibilityHint(hint)
+            .accessibilityAction { open() }
+    }
+}
+
+/// The theme's material behind a shape of the surface.
+private struct SurfaceFill<Outline: Shape>: ViewModifier {
+    let shape: Outline
+    @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    #if DEBUG
+    /// Snapshots cannot capture glass: the whole image comes out blank.
+    @Environment(\.standsInForGlass) private var standsInForGlass
+    #endif
+
+    func body(content: Content) -> some View {
+        #if DEBUG
+        if theme.isGlass && standsInForGlass {
+            content.background(theme.surface.opacity(0.75), in: shape)
+        } else {
+            material(content)
+        }
+        #else
+        material(content)
+        #endif
+    }
+
+    @ViewBuilder
+    private func material(_ content: Content) -> some View {
+        if theme.isGlass && !reduceTransparency {
+            content.glassEffect(.regular.tint(theme.surface.opacity(0.6)), in: shape)
+        } else {
+            content.background(theme.surface, in: shape)
+        }
+    }
+}
+
+#if DEBUG
+extension EnvironmentValues {
+    @Entry var standsInForGlass = false
+}
+#endif
