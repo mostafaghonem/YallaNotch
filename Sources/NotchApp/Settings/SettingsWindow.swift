@@ -10,6 +10,8 @@ final class SettingsWindow {
     private let l10n: L10n
     let login: LaunchAtLogin
     let pane = PaneSelection()
+    /// Snapshots, which open no file of the user's, replace this.
+    var canPlay: @Sendable (Data) async -> Bool = PrayerPlayer.canPlay
     private var window: NSWindow?
     #if DEBUG
     /// Set before the window is made, by snapshots only.
@@ -49,7 +51,7 @@ final class SettingsWindow {
             contentRect: NSRect(origin: .zero, size: SettingsView.size),
             styleMask: [.titled, .closable], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
-        let view = SettingsView(settings: settings, l10n: l10n, login: login, pane: pane)
+        let view = SettingsView(settings: settings, l10n: l10n, login: login, pane: pane, canPlay: canPlay)
         #if DEBUG
         window.contentView = NSHostingView(rootView: view.environment(\.forcedAccessibility, accessibility))
         #else
