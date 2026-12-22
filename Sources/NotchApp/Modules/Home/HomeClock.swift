@@ -65,7 +65,9 @@ struct HomeClock: View {
     }
 
     private func shownDate(_ date: Date) -> String {
-        isCompact ? date.formatted(format.weekday(.abbreviated).day().month(.abbreviated)) : fullDate(date)
+        // Arabic has no shorter day name that reads as one: without "ال" it is not the day.
+        isCompact && locale.language.languageCode != .arabic
+            ? date.formatted(format.weekday(.abbreviated).day().month(.abbreviated)) : fullDate(date)
     }
 
     /// The hour and minute, with AM or PM small beside them where the locale has them.
