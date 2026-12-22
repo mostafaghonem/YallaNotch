@@ -18,6 +18,9 @@ final class CameraModule: NotchModule {
     @ObservationIgnored private let store: CameraPickStore
     @ObservationIgnored private let openURL: (URL) -> Void
     @ObservationIgnored private var observers: [Task<Void, Never>] = []
+    @ObservationIgnored private var screenLock: ScreenLockObserver?
+    @ObservationIgnored private var allowPin = AllowPin()
+    @ObservationIgnored private let pinDeadline = DeadlineTask()
 
     init(
         context: ModuleContext, source: (any CameraSource)? = nil, defaults: UserDefaults = .standard,
@@ -45,11 +48,15 @@ final class CameraModule: NotchModule {
         observe(NSWorkspace.screensDidWakeNotification, .displayWoke)
         observe(NSWorkspace.sessionDidResignActiveNotification, .sessionResigned)
         observe(NSWorkspace.sessionDidBecomeActiveNotification, .sessionBecameActive)
+        screenLock = ScreenLockObserver { [weak self] isLocked in
+            self?.send(isLocked ? .screenLocked : .screenUnlocked)
+        }
     }
 
     func stop() {
         observers.forEach { $0.cancel() }
         observers = []
+        screenLock = nil
         tabVisibilityChanged(false)
         source.shutDown()
     }
@@ -60,23 +67,23 @@ final class CameraModule: NotchModule {
             send(.shown(source.permission))
             watchDevices()
         } else {
-            setPinned(false)
+            updatePin { $0.hidden() }
             source.stopWatching()
             send(.hidden)
         }
     }
 
-    /// Asks for access. The surface is held open while the system's dialog is up, which takes the
-    /// pointer away from it.
+    /// Asks for access. `AllowPin` says how long the surface is held open around it.
     func allowAccess() {
         guard !isRequestingAccess else { return }
         isRequestingAccess = true
-        setPinned(true)
+        updatePin { $0.asked() }
         Task {
             await source.requestAccess()
             isRequestingAccess = false
-            setPinned(false)
-            send(.permission(source.permission))
+            let permission = source.permission
+            updatePin { $0.answered(granted: permission == .authorized, now: Date()) }
+            send(.permission(permission))
             watchDevices()
         }
     }
@@ -98,6 +105,16 @@ final class CameraModule: NotchModule {
 
     func preview(cornerRadius: CGFloat) -> AnyView {
         source.makePreview(cornerRadius: cornerRadius)
+    }
+
+    /// Passes the change on to the surface, and keeps the wake-up in step with it.
+    private func updatePin(_ change: (inout AllowPin) -> Void) {
+        change(&allowPin)
+        setPinned(allowPin.isHeld)
+        // Also when nothing changed: a wake-up that came early must be repeated.
+        pinDeadline.schedule(allowPin.deadline) { [weak self] in
+            self?.updatePin { $0.deadlineReached(now: Date()) }
+        }
     }
 
     private func watchDevices() {

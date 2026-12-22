@@ -96,6 +96,7 @@ struct CameraSwitchTests {
         (CameraSwitch.Event.slept, CameraSwitch.Event.woke),
         (.displaySlept, .displayWoke),
         (.sessionResigned, .sessionBecameActive),
+        (.screenLocked, .screenUnlocked),
     ])
     func sleepAndAnotherUserStopAndComingBackResumes(away: CameraSwitch.Event, back: CameraSwitch.Event) {
         var camera = running()
@@ -222,6 +223,7 @@ struct CameraSwitchTests {
         (CameraSwitch.Event.slept, CameraSwitch.Event.woke),
         (.displaySlept, .displayWoke),
         (.sessionResigned, .sessionBecameActive),
+        (.screenLocked, .screenUnlocked),
     ])
     func aTroubleJustBeforeGoingAwayDoesNotOutlastIt(away: CameraSwitch.Event, back: CameraSwitch.Event) {
         var camera = running()

@@ -61,6 +61,7 @@ public struct CameraSwitch: Equatable, Sendable {
         case picked(String)
         case retry
         case slept, woke, displaySlept, displayWoke, sessionResigned, sessionBecameActive
+        case screenLocked, screenUnlocked
         case started(ticket: Int)
         case failed(ticket: Int)
         case interrupted(ticket: Int)
@@ -75,6 +76,7 @@ public struct CameraSwitch: Equatable, Sendable {
     private var isAsleep = false
     private var isDisplayAsleep = false
     private var isSessionAway = false
+    private var isScreenLocked = false
     /// The camera the session was last told to run.
     private var activeID: String?
     private var hasStarted = false
@@ -118,7 +120,7 @@ public struct CameraSwitch: Equatable, Sendable {
         return devices.count > 1 || (!devices.isEmpty && selected == nil)
     }
 
-    private var isAway: Bool { isAsleep || isDisplayAsleep || isSessionAway }
+    private var isAway: Bool { isAsleep || isDisplayAsleep || isSessionAway || isScreenLocked }
 
     public mutating func handle(_ event: Event) -> CameraCommand? {
         switch event {
@@ -160,6 +162,10 @@ public struct CameraSwitch: Equatable, Sendable {
             isSessionAway = true
             forgetSessionTrouble()
         case .sessionBecameActive: isSessionAway = false
+        case .screenLocked:
+            isScreenLocked = true
+            forgetSessionTrouble()
+        case .screenUnlocked: isScreenLocked = false
         case .started(let ticket):
             if ticket == self.ticket, activeID != nil { hasStarted = true }
         case .failed(let ticket):

@@ -222,8 +222,8 @@ private nonisolated final class CaptureWorker: @unchecked Sendable {
                 self?.queue.async { [weak self] in self?.publish() }
             }
         }
-        // Without `NSCameraUseContinuityCameraDeviceType` an iPhone has the built-in camera's device
-        // type, so it is told apart by `isContinuityCamera`, and by its transport where possible.
+        // With `NSCameraUseContinuityCameraDeviceType` in the Info.plist an iPhone has its own device
+        // type. `isContinuityCamera` and the transport are checked as well.
         let own = devices.filter { $0.deviceType == .builtInWideAngleCamera && !$0.isContinuityCamera }
         let wired = own.filter { $0.transportType == Int32(kIOAudioDeviceTransportTypeBuiltIn) }
         let builtIn = Set((wired.isEmpty ? own : wired).map(\.uniqueID))
