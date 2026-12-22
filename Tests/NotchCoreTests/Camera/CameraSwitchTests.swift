@@ -105,6 +105,14 @@ struct CameraSwitchTests {
         #expect(camera.handle(back) == .start(deviceID: "built-in", ticket: 2))
     }
 
+    @Test func aLostUnlockIsMadeGoodWhenTheTabIsNextShown() {
+        var camera = running()
+        #expect(camera.handle(.screenLocked) == .stop)
+        _ = camera.handle(.hidden)
+        #expect(camera.handle(.shown(.authorized)) == nil)
+        #expect(camera.handle(.devices([builtIn])) == .start(deviceID: "built-in", ticket: 2))
+    }
+
     /// A dark wake ends the system's sleep while the displays stay dark.
     @Test func everyReasonToStayOffHasToEnd() {
         var camera = running()

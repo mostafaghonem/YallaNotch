@@ -127,6 +127,9 @@ public struct CameraSwitch: Equatable, Sendable {
         case .shown(let permission):
             isTabVisible = true
             self.permission = permission
+            // Only a click shows this tab, so the screen is unlocked. The unlock notification is
+            // undocumented, and may never have come.
+            isScreenLocked = false
         case .hidden:
             isTabVisible = false
             devices = nil
