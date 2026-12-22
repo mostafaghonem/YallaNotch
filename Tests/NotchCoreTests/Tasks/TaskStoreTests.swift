@@ -124,6 +124,22 @@ struct TaskStoreTests {
         #expect(FileManager.default.fileExists(atPath: file.path, isDirectory: &isDirectory) && isDirectory.boolValue)
     }
 
+    /// An atomic write would replace a file that may not even be read.
+    @Test(.enabled(if: getuid() != 0, "root reads everything"))
+    func doesNotReplaceAFileItHasNoPermissionToRead() throws {
+        try write("the user's tasks")
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: file.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path) }
+        var store = opened()
+        #expect(store.trouble == .unreadable)
+        store.put(a)
+        store.forgetSetAside()
+        #expect(store.trouble == .unreadable)
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
+        #expect(try Data(contentsOf: file) == Data("the user's tasks".utf8))
+        #expect(names() == ["tasks.json"])
+    }
+
     @Test func saysWhenAChangeCouldNotBeSaved() throws {
         // A file where the folder should be.
         try Data().write(to: folder)
