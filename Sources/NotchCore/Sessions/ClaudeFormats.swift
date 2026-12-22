@@ -26,7 +26,7 @@ public enum ClaudeAgents {
         let values = [status, state]
         if values.contains("blocked") || values.contains("waiting") { return .waiting }
         for value in values {
-            if value == "busy" { return .working }
+            if value == "busy" || value == "working" { return .working }
             if value == "idle" { return .idle }
         }
         return nil

@@ -26,7 +26,7 @@ struct ClaudeAgentsTests {
 
     @Test(arguments: [
         ("busy", nil, SessionState.working), ("idle", nil, .idle), ("waiting", nil, .waiting),
-        (nil, "blocked", .waiting), (nil, "idle", .idle), ("busy", "blocked", .waiting),
+        (nil, "blocked", .waiting), (nil, "working", .working), (nil, "idle", .idle), ("busy", "blocked", .waiting),
         ("compacting", nil, nil), (nil, "done", nil), (nil, nil, nil),
     ] as [(String?, String?, SessionState?)])
     func statesAreNeverGuessed(status: String?, state: String?, expected: SessionState?) {
