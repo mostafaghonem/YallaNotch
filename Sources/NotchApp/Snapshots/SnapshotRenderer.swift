@@ -4,7 +4,7 @@ import NotchCore
 import SwiftUI
 
 /// `--snapshots <dir>`: writes every scene in each theme and language as a PNG, and one contact
-/// sheet per language. The views are hosted in a window that is never shown.
+/// sheet per provider and language. The views are hosted in a window that is never shown.
 enum SnapshotRenderer {
     private static let providers: [any SnapshotProviding.Type] = [
         ShellSnapshots.self, HomeModule.self, MusicModule.self, TimerModule.self, CalendarModule.self,
@@ -31,40 +31,53 @@ enum SnapshotRenderer {
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             var count = 0
+            var sheets = 0
             for language in languages {
-                var shots: [Shot] = []
-                for theme in ThemeID.allCases {
-                    let settings = AppSettings(defaults: defaults)
-                    settings.theme = theme
-                    settings.language = language.choice
-                    let context = ModuleContext(
-                        settings: settings, l10n: L10n(settings: settings, baseLocale: language.region),
-                        postAlert: { _ in }, openTab: { _ in }, setPinned: { _ in })
-                    for scene in providers.flatMap({ $0.snapshots(context: context) }) {
-                        let file = folder.appending(path: "\(scene.name)-\(theme.rawValue)-\(language.code).png")
-                        // No run loop drains here: without a pool every window lives until exit.
-                        let size: CGSize? = try autoreleasepool {
-                            guard let image = render(scene.view) else { return nil }
-                            try write(image, to: file)
-                            return image.size
+                // One sheet per provider: a single sheet of everything took hundreds of megabytes.
+                for provider in providers {
+                    var shots: [Shot] = []
+                    for theme in ThemeID.allCases {
+                        let settings = AppSettings(defaults: defaults)
+                        settings.theme = theme
+                        settings.language = language.choice
+                        let context = ModuleContext(
+                            settings: settings, l10n: L10n(settings: settings, baseLocale: language.region),
+                            postAlert: { _ in }, openTab: { _ in }, setPinned: { _ in })
+                        for scene in provider.snapshots(context: context) {
+                            let file = folder.appending(path: "\(scene.name)-\(theme.rawValue)-\(language.code).png")
+                            guard let size = try save(scene.view, to: file) else { return 1 }
+                            shots.append(Shot(name: scene.name, theme: theme, size: size, file: file))
+                            count += 1
                         }
-                        guard let size else { return 1 }
-                        shots.append(Shot(name: scene.name, theme: theme, size: size, file: file))
-                        count += 1
                     }
+                    let name = "contact-\(language.code)-\(provider).png"
+                    guard try writeSheet(shots, to: folder.appending(path: name)) else { return 1 }
+                    sheets += 1
                 }
-                let wroteSheet = try autoreleasepool {
-                    guard let sheet = contactSheet(shots) else { return false }
-                    try write(sheet, to: folder.appending(path: "contact-\(language.code).png"))
-                    return true
-                }
-                guard wroteSheet else { return 1 }
             }
-            print("wrote \(count) snapshots and \(languages.count) contact sheets to \(folder.path)")
+            print("wrote \(count) snapshots and \(sheets) contact sheets to \(folder.path)")
             return 0
         } catch {
             print("snapshots failed: \(error)")
             return 1
+        }
+    }
+
+    /// Renders one view to `file` and returns its size in points, or nil if it could not be drawn.
+    private static func save(_ view: AnyView, to file: URL) throws -> CGSize? {
+        // No run loop drains here: without a pool every window lives until exit.
+        try autoreleasepool {
+            guard let image = render(view) else { return nil }
+            try write(image, to: file)
+            return image.size
+        }
+    }
+
+    private static func writeSheet(_ shots: [Shot], to file: URL) throws -> Bool {
+        try autoreleasepool {
+            guard let sheet = contactSheet(shots) else { return false }
+            try write(sheet, to: file)
+            return true
         }
     }
 
