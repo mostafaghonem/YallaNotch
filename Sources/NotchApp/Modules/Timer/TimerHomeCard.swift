@@ -51,9 +51,12 @@ struct TimerHomeCard: View {
             }
         }
         .buttonStyle(.notch(.card))
-        .accessibilityLabel(isPaused ? "\(module.sessionName), \(module.text("status.paused"))" : module.sessionName)
+        .accessibilityLabel(
+            isPaused
+                ? module.context.l10n.joined([module.sessionName, module.text("status.paused")]) : module.sessionName)
         .accessibilityValue(
-            "\(TimerText.spoken(seconds, locale: locale)), \(module.text("card.remaining", percent))")
+            module.context.l10n.joined(
+                [TimerText.spoken(seconds, locale: locale), module.text("card.remaining", percent)]))
         .accessibilityHint(module.text("card.hint"))
     }
 

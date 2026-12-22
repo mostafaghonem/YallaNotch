@@ -106,7 +106,7 @@ struct PrayerTabView: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(module.name(prayer))
-        .accessibilityValue([module.time(row.moment.date), marker].compactMap(\.self).joined(separator: ", "))
+        .accessibilityValue(module.context.l10n.joined([module.time(row.moment.date), marker].compactMap(\.self)))
     }
 
     private var noTimes: some View {
