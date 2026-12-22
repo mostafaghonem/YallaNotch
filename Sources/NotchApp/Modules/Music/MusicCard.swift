@@ -31,10 +31,13 @@ struct MusicCard: View {
         }
         .buttonStyle(.notch(.card))
         .accessibilityHint(music.l10n("card.open", table: "Music"))
+        // The track is read before the controls that lie over it.
+        .accessibilitySortPriority(1)
         .overlay(alignment: .bottom) {
             MusicControls(music: music)
                 .frame(height: Self.controlsHeight)
                 .padding(.bottom, Theme.Metrics.cardPadding)
         }
+        .accessibilityElement(children: .contain)
     }
 }

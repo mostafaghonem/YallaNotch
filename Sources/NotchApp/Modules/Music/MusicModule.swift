@@ -35,6 +35,8 @@ final class MusicModule: NotchModule {
     @ObservationIgnored private var artworkData: Data?
     /// The track's position when the drag was let go. A newer one replaces the dragged one.
     @ObservationIgnored private var releasedTimestamp: Date?
+    @ObservationIgnored private var isDragging = false
+    @ObservationIgnored private var isDecoding = false
     /// The track changed under the pointer: what is left of that drag must not seek the new one.
     @ObservationIgnored private var isDragStale = false
     @ObservationIgnored private let artworkDeadline = DeadlineTask()
@@ -106,15 +108,23 @@ final class MusicModule: NotchModule {
         guard !isDragStale, let track, track.canSeek else { return }
         scrubDeadline.cancel()
         releasedTimestamp = nil
+        isDragging = true
         scrubPosition = min(max(position, 0), track.duration ?? 0)
         context.setPinned(true)
     }
 
     func endScrub() {
         isDragStale = false
+        guard isDragging, let position = scrubPosition else { return }
+        isDragging = false
         context.setPinned(false)
-        guard let position = scrubPosition else { return }
         hold(position)
+    }
+
+    /// A drag that ended without being let go seeks nowhere. After `endScrub()` it does nothing.
+    func cancelDrag() {
+        isDragStale = false
+        if isDragging { cancelScrub() }
     }
 
     /// For VoiceOver, which steps rather than drags.
@@ -134,6 +144,7 @@ final class MusicModule: NotchModule {
     private func cancelScrub() {
         scrubDeadline.cancel()
         releasedTimestamp = nil
+        isDragging = false
         if scrubPosition != nil { scrubPosition = nil }
         context.setPinned(false)
     }
@@ -171,20 +182,28 @@ final class MusicModule: NotchModule {
     private func refreshArtwork() {
         let now = Date()
         let data = track?.artwork(at: now)
-        let isAwaiting = track?.isAwaitingArtwork(at: now) ?? false
-        if isAwaiting != isAwaitingArtwork { isAwaitingArtwork = isAwaiting }
         let deadline = track?.artworkDeadline.flatMap { $0 > now ? $0 : nil }
         artworkDeadline.schedule(deadline) { [weak self] in self?.refreshArtwork() }
 
-        guard data != artworkData else { return }
-        artworkData = data
-        // Never the last track's picture under this track's name.
-        if artwork != nil { artwork = nil }
-        guard let data else { return }
+        if data != artworkData {
+            artworkData = data
+            // Never the last track's picture under this track's name.
+            if artwork != nil { artwork = nil }
+            isDecoding = data != nil
+            if let data { decode(data) }
+        }
+        // Also while decoding, or the note would flash before every picture.
+        let isAwaiting = isDecoding || (track?.isAwaitingArtwork(at: now) ?? false)
+        if isAwaiting != isAwaitingArtwork { isAwaitingArtwork = isAwaiting }
+    }
+
+    private func decode(_ data: Data) {
         Task { [weak self] in
-            let image = await ArtworkImage.decode(data, maxPixels: MusicArtwork.maxPixels)
+            let image = await ArtworkImage.decode(data, filling: MusicArtwork.pixels)
             guard let self, artworkData == data else { return }
             artwork = image
+            isDecoding = false
+            refreshArtwork()
         }
     }
 

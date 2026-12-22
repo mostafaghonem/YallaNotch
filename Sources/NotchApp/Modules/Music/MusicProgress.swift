@@ -9,16 +9,17 @@ struct MusicProgress: View {
     let duration: TimeInterval
     @Environment(\.locale) private var locale
     @Environment(\.theme) private var theme
+    /// Goes back to false however the drag ends, also when it is cancelled.
+    @GestureState private var isDragging = false
 
     var body: some View {
         Group {
             if let date = music.fixedDate {
                 row(at: date)
-            } else if track.isPlaying {
-                // Ticks only here, so only while this is on screen and the music runs.
-                TimelineView(.periodic(from: track.timestamp, by: 0.5)) { row(at: $0.date) }
             } else {
-                row(at: track.timestamp)
+                // Ticks only here, so only while this is on screen and the music runs. One view
+                // for playing and paused: another would take a drag in progress with it.
+                TimelineView(.animation(minimumInterval: 0.5, paused: !track.isPlaying)) { row(at: $0.date) }
             }
         }
         .environment(\.layoutDirection, .leftToRight)
@@ -34,7 +35,7 @@ struct MusicProgress: View {
             bar(fraction: position / duration)
                 .accessibilityRepresentation {
                     // A real slider to VoiceOver, which the drawn bar is not.
-                    Slider(value: Binding(get: { position }, set: { music.seek(to: $0) }), in: 0...duration, step: 10) {
+                    Slider(value: Binding(get: { position }, set: { music.seek(to: $0) }), in: 0...duration, step: min(10, duration)) {
                         Text(music.l10n("progress.label", table: "Music"))
                     }
                     .accessibilityValue(music.l10n("progress.value", table: "Music", elapsed, total))
@@ -75,9 +76,15 @@ struct MusicProgress: View {
             .frame(maxHeight: .infinity)
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance: 0)
+                .updating($isDragging) { _, isDragging, _ in isDragging = true }
                 .onChanged { music.scrub(to: $0.location.x / width * duration) }
                 .onEnded { _ in music.endScrub() },
                 including: track.canSeek ? .all : .none)
+            .onChange(of: isDragging) { _, isDragging in
+                // A turn later, so that a drag that was let go has seeked first.
+                if !isDragging { Task { music.cancelDrag() } }
+            }
+            .onDisappear { music.cancelDrag() }
         }
         // A target of full height around a thin line.
         .frame(height: 24)

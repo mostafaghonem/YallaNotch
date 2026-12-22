@@ -70,7 +70,7 @@ extension MusicModule: SnapshotProviding {
 
     /// Stands for a cover: a low sun over dark water.
     private static func fixtureArtwork() -> CGImage? {
-        let side = MusicArtwork.maxPixels
+        let side = MusicArtwork.pixels
         guard let context = CGContext(
             data: nil, width: side, height: side, bitsPerComponent: 8, bytesPerRow: 0,
             space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
