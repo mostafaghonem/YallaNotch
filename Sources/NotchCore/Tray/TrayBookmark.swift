@@ -7,6 +7,14 @@ public struct TrayResolution: Equatable, Sendable {
     public let name: String
     public let path: String
     public let isMissing: Bool
+
+    public init(id: UUID, bookmark: Data, name: String, path: String, isMissing: Bool) {
+        self.id = id
+        self.bookmark = bookmark
+        self.name = name
+        self.path = path
+        self.isMissing = isMissing
+    }
 }
 
 /// The app is not sandboxed, so plain bookmarks follow a file that is renamed or moved.

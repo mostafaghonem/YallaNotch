@@ -148,6 +148,18 @@ struct TrayFolderTests {
         #expect(!box.exists(staging))
     }
 
+    @Test func closingStagingNeverRemovesAFile() throws {
+        let box = try TraySandbox()
+        defer { box.remove() }
+        let full = try box.folder.makeStaging()
+        try Data("x".utf8).write(to: full.appending(path: "a"))
+        let empty = try box.folder.makeStaging()
+        box.folder.closeStaging(full)
+        box.folder.closeStaging(empty)
+        #expect(box.exists(full.appending(path: "a")))
+        #expect(!box.exists(empty))
+    }
+
     @Test func discardsOnlyStaging() throws {
         let box = try TraySandbox()
         defer { box.remove() }

@@ -51,6 +51,15 @@ public struct TrayFolder: Equatable, Sendable {
         return nil
     }
 
+    /// Removes a staging folder that its promises left empty. Never removes a file.
+    public func closeStaging(_ staging: URL) {
+        guard !Self.isLink(staging), let path = Self.canonicalPath(staging), let own = ownPath(incoming),
+            Self.parent(path) == own
+        else { return }
+        // Fails while anything is in it.
+        rmdir(path)
+    }
+
     /// Removes a staging folder and whatever a failed or cancelled promise left in it.
     public func discardStaging(_ staging: URL) {
         remove(staging, directlyIn: incoming)
