@@ -1,0 +1,122 @@
+import Foundation
+import Testing
+@testable import NotchCore
+
+struct AlertQueueTests {
+    let start = Date(timeIntervalSinceReferenceDate: 1000)
+
+    private func at(_ seconds: TimeInterval) -> Date { start.addingTimeInterval(seconds) }
+
+    private func alert(_ kind: AlertKind, _ message: String = "", created: TimeInterval = 0) -> NotchAlert {
+        NotchAlert(
+            kind: kind, symbol: "bolt", message: message, trailing: nil,
+            tint: .neutral, createdAt: at(created))
+    }
+
+    private func queue(_ alerts: [NotchAlert]) -> AlertQueue {
+        var queue = AlertQueue()
+        for alert in alerts { queue.enqueue(alert, now: start) }
+        return queue
+    }
+
+    @Test func showsAnAlertForThreeSeconds() {
+        let first = alert(.charging)
+        var queue = queue([first])
+        #expect(queue.current == first)
+        #expect(queue.deadline == at(3))
+        queue.deadlineReached(now: at(2.999))
+        #expect(queue.current == first)
+        #expect(queue.deadline == at(3))
+        queue.deadlineReached(now: at(3))
+        #expect(queue.current == nil)
+        #expect(queue.deadline == nil)
+    }
+
+    @Test func showsAlertsFirstInFirstOut() {
+        var queue = queue([alert(.charging), alert(.lowBattery), alert(.timerFinished)])
+        #expect(queue.current?.kind == .charging)
+        queue.deadlineReached(now: at(3))
+        #expect(queue.current?.kind == .lowBattery)
+        #expect(queue.deadline == at(6))
+        queue.deadlineReached(now: at(6))
+        #expect(queue.current?.kind == .timerFinished)
+    }
+
+    @Test func sameKindAsCurrentReplacesItAndRestartsTheTime() {
+        var queue = queue([alert(.charging, "old")])
+        queue.enqueue(alert(.charging, "new"), now: at(2))
+        #expect(queue.current?.message == "new")
+        #expect(queue.deadline == at(5))
+        queue.deadlineReached(now: at(5))
+        #expect(queue.current == nil)
+    }
+
+    @Test func sameKindWaitingIsReplacedInPlace() {
+        var queue = queue([alert(.charging), alert(.lowBattery, "old"), alert(.timerFinished)])
+        queue.enqueue(alert(.lowBattery, "new"), now: at(1))
+        queue.deadlineReached(now: at(3))
+        #expect(queue.current?.message == "new")
+        queue.deadlineReached(now: at(6))
+        #expect(queue.current?.kind == .timerFinished)
+    }
+
+    @Test func suspendingHidesCurrentAndResumingShowsItFirstForAFreshThreeSeconds() {
+        var queue = queue([alert(.charging), alert(.lowBattery)])
+        queue.setSuspended(true, now: at(1))
+        #expect(queue.current == nil)
+        #expect(queue.deadline == nil)
+        queue.setSuspended(false, now: at(4))
+        #expect(queue.current?.kind == .charging)
+        #expect(queue.deadline == at(7))
+        queue.deadlineReached(now: at(7))
+        #expect(queue.current?.kind == .lowBattery)
+    }
+
+    @Test func nothingShowsWhileSuspended() {
+        var queue = AlertQueue()
+        queue.setSuspended(true, now: start)
+        queue.enqueue(alert(.charging, "old"), now: start)
+        queue.enqueue(alert(.charging, "new"), now: start)
+        queue.deadlineReached(now: at(5))
+        #expect(queue.current == nil)
+        #expect(queue.deadline == nil)
+        queue.setSuspended(false, now: at(5))
+        #expect(queue.current?.message == "new")
+        queue.deadlineReached(now: at(8))
+        #expect(queue.current == nil)
+    }
+
+    @Test func repeatedSuspensionCallsChangeNothing() {
+        var showing = queue([alert(.charging)])
+        showing.setSuspended(false, now: at(1))
+        #expect(showing.deadline == at(3))
+
+        showing.setSuspended(true, now: at(1))
+        let suspended = showing
+        showing.setSuspended(true, now: at(2))
+        #expect(showing == suspended)
+    }
+
+    @Test(arguments: [(TimeInterval(10), true), (10.001, false)])
+    func alertsOlderThanTenSecondsAreDroppedAtTheirTurn(age: TimeInterval, shown: Bool) {
+        var queue = AlertQueue()
+        queue.setSuspended(true, now: start)
+        queue.enqueue(alert(.charging), now: start)
+        queue.setSuspended(false, now: at(age))
+        #expect((queue.current != nil) == shown)
+        #expect((queue.deadline != nil) == shown)
+    }
+
+    @Test func staleAlertsAreSkippedForTheNextFreshOne() {
+        var queue = queue([alert(.charging), alert(.lowBattery), alert(.timerFinished, created: 8)])
+        queue.deadlineReached(now: at(11))
+        #expect(queue.current?.kind == .timerFinished)
+        #expect(queue.deadline == at(14))
+    }
+
+    @Test func deadlineReachedWithoutAnAlertDoesNothing() {
+        var queue = AlertQueue()
+        queue.deadlineReached(now: start)
+        #expect(queue == AlertQueue())
+    }
+}
