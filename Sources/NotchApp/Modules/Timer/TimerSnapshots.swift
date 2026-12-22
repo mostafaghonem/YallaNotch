@@ -95,7 +95,7 @@ extension TimerModule: SnapshotProviding {
 }
 
 /// Reads nothing and keeps nothing. `Sendable` is safe, as it has no state.
-private nonisolated final class ForgetfulDefaults: UserDefaults, @unchecked Sendable {
+nonisolated final class ForgetfulDefaults: UserDefaults, @unchecked Sendable {
     override func data(forKey defaultName: String) -> Data? { nil }
     override func set(_ value: Any?, forKey defaultName: String) {}
 }
