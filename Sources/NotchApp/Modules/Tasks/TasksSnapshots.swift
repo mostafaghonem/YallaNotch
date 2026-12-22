@@ -48,7 +48,7 @@ extension TasksModule: SnapshotProviding {
             module.previewLoad()
             return module
         }
-        /// Saved ten minutes before midnight, so it is tomorrow's.
+        /// Saved ten minutes before midnight with the next quarter hour, so it is tomorrow's.
         func savedForTomorrow() -> TasksModule {
             let night = module([], at: date.addingTimeInterval(13 * 3600 + 8 * 60))
             night.title = say("Water the plants", "سقي النباتات")
@@ -103,6 +103,18 @@ extension TasksModule: SnapshotProviding {
         }
         let soon = task(say("Lunch with Sara", "الغداء مع سارة"), (11, 15), (12, 15))
 
+        let next = [
+            task(say("Morning run", "الجري الصباحي"), (7, 0), (8, 0), day: 23),
+            task(say("Team lunch", "غداء الفريق"), (13, 0), (14, 0), day: 23),
+        ]
+
+        /// The same three groups, scrolled down to where Earlier begins.
+        func lowerGroups() -> TasksModule {
+            let lower = module([gym] + next + old)
+            lower.previewTop = next[1].id
+            return lower
+        }
+
         return [
             ("tasks-empty", tab(module([]))),
             ("tasks-running", tab(module(day))),
@@ -110,6 +122,10 @@ extension TasksModule: SnapshotProviding {
             ("tasks-long-list", tab(module(many))),
             ("tasks-earlier", tab(module([standup, gym] + old))),
             ("tasks-earlier-only", tab(module(old))),
+            ("tasks-tomorrow", tab(module([standup, gym] + next))),
+            ("tasks-tomorrow-only", tab(module(next))),
+            ("tasks-three-groups", tab(module([gym] + next + old))),
+            ("tasks-three-groups-scrolled", tab(lowerGroups())),
             ("tasks-adding", tab(module(day, title: say("Water the plants", "سقي النباتات")))),
             ("tasks-editing", tab(module(day, editing: 1))),
             ("tasks-hover-deleted", tab(module(day, deleted: 2, hovered: 1))),

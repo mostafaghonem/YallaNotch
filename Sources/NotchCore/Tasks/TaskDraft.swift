@@ -4,7 +4,6 @@ import Foundation
 public struct TaskDraft: Equatable, Sendable {
     public static let longestTitle = 200
     private static let quarterHour = 15
-    private static let dayMinutes = 24 * 60
 
     public var title = ""
     public private(set) var from: ClockTime
@@ -16,7 +15,7 @@ public struct TaskDraft: Equatable, Sendable {
 
     /// An hour from the next quarter hour.
     public init(now: Date, calendar: Calendar) {
-        from = Self.nextQuarter(after: now, calendar: calendar).time
+        from = Self.nextQuarter(after: now, calendar: calendar)
         to = from.adding(minutes: 60)
     }
 
@@ -43,22 +42,34 @@ public struct TaskDraft: Equatable, Sendable {
         to = time
     }
 
-    /// The task to save, or nil while there is no title. A new one is for today. A changed one keeps
-    /// its day, unless it is one left from earlier and is given new times, which brings it to today.
-    public func task(now: Date, calendar: Calendar, isEarlier: Bool) -> TaskItem? {
+    /// What saving the row gives.
+    public struct Saving: Equatable, Sendable {
+        public let task: TaskItem
+        /// Its time had passed today, so it was put on tomorrow. The person is told.
+        public let isMovedToTomorrow: Bool
+    }
+
+    /// The task to save, or nil while there is no title. A new one, and one left from earlier that
+    /// is given new times, is for today, or for tomorrow when those times are over today. Any other
+    /// changed task keeps its day.
+    public func saving(now: Date, calendar: Calendar, isEarlier: Bool) -> Saving? {
         guard let title = Self.cleaned(title) else { return nil }
         let today = TaskDay(now, calendar: calendar)
-        guard var task = original else {
-            // Just before midnight a time of the morning means the one to come.
-            let next = Self.nextQuarter(after: now, calendar: calendar)
-            let day = next.day > today && from.hour < 12 ? next.day : today
-            return TaskItem(title: title, day: day, from: from, to: to)
-        }
-        if isEarlier && (from != task.from || to != task.to) { task.day = today }
+        var task = original ?? TaskItem(title: title, day: today, from: from, to: to)
+        let isToBePlaced = original.map { isEarlier && (from != $0.from || to != $0.to) } ?? true
         task.title = title
         task.from = from
         task.to = to
-        return task
+        var isMoved = false
+        if isToBePlaced {
+            task.day = today
+            if let end = task.interval(in: calendar)?.end, end <= now,
+                let next = gregorian(in: calendar).date(byAdding: .day, value: 1, to: now) {
+                task.day = TaskDay(next, calendar: calendar)
+                isMoved = true
+            }
+        }
+        return Saving(task: task, isMovedToTomorrow: isMoved)
     }
 
     /// One line, without space around it, and not endless. Nil when nothing can be seen of it.
@@ -69,15 +80,9 @@ public struct TaskDraft: Equatable, Sendable {
         return trimmed.unicodeScalars.allSatisfy(unseen.contains) ? nil : trimmed
     }
 
-    private static func nextQuarter(after now: Date, calendar: Calendar) -> (day: TaskDay, time: ClockTime) {
+    private static func nextQuarter(after now: Date, calendar: Calendar) -> ClockTime {
         let parts = gregorian(in: calendar).dateComponents([.hour, .minute], from: now)
         let minutes = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
-        let next = (minutes / quarterHour + 1) * quarterHour
-        var day = TaskDay(now, calendar: calendar)
-        if next >= dayMinutes,
-            let tomorrow = gregorian(in: calendar).date(byAdding: .day, value: 1, to: now) {
-            day = TaskDay(tomorrow, calendar: calendar)
-        }
-        return (day, ClockTime.midnight.adding(minutes: next))
+        return ClockTime.midnight.adding(minutes: (minutes / quarterHour + 1) * quarterHour)
     }
 }

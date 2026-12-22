@@ -1,7 +1,7 @@
 import NotchCore
 import SwiftUI
 
-/// The row for writing a task, and under it today's tasks and those left from earlier.
+/// The row for writing a task, and under it today's tasks, tomorrow's and those left from earlier.
 struct TasksTabView: View {
     let module: TasksModule
     @Environment(\.theme) private var theme
@@ -9,6 +9,17 @@ struct TasksTabView: View {
     @Environment(\.layoutDirection) private var layoutDirection
 
     private static let inputHeight: CGFloat = 28
+    /// Three rows fill the list, so that what is cut falls between rows.
+    fileprivate static let rowHeight: CGFloat = 30
+    private static let rowSpacing: CGFloat = 4
+    /// With its spacing as high as a row, so that the list under it still cuts between rows.
+    private static let noticeHeight: CGFloat = 28
+    @State private var more = More()
+
+    private struct More: Equatable {
+        var above = false
+        var below = false
+    }
 
     var body: some View {
         VStack(spacing: 6) {
@@ -16,6 +27,7 @@ struct TasksTabView: View {
                 .frame(height: Self.inputHeight)
             if let notice {
                 noticeLine(notice)
+                    .frame(height: Self.noticeHeight)
             }
             list
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -108,8 +120,9 @@ struct TasksTabView: View {
     @ViewBuilder
     private var list: some View {
         let today = module.today
+        let tomorrow = module.tomorrow
         let earlier = module.earlier
-        if today.isEmpty && earlier.isEmpty {
+        if today.isEmpty && tomorrow.isEmpty && earlier.isEmpty {
             Text(module.text("list.empty"))
                 .font(Theme.Fonts.body)
                 .foregroundStyle(theme.textSecondary)
@@ -117,28 +130,43 @@ struct TasksTabView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             ScrollViewReader { scroll in
-                ScrollView {
-                    VStack(spacing: 2) {
-                        ForEach(today) { task in
-                            TaskRow(module: module, task: task, isEarlier: false)
-                        }
-                        if !earlier.isEmpty {
-                            Text(module.text("list.earlier"))
-                                .font(Theme.Fonts.detailEmphasis)
-                                .foregroundStyle(theme.textSecondary)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.top, today.isEmpty ? 0 : 8)
-                                .accessibilityAddTraits(.isHeader)
-                            ForEach(earlier) { task in
-                                TaskRow(module: module, task: task, isEarlier: true)
+                HStack(spacing: 4) {
+                    ScrollView {
+                        VStack(spacing: Self.rowSpacing) {
+                            ForEach(today) { task in
+                                TaskRow(module: module, task: task, isEarlier: false)
                             }
+                            group("list.tomorrow", tomorrow, isEarlier: false)
+                            group("list.earlier", earlier, isEarlier: true)
                         }
+                        .scrollTargetLayout()
                     }
+                    // Comes to rest on a row, never through the letters of one.
+                    .scrollTargetBehavior(.viewAligned)
+                    .scrollIndicators(.never)
+                    .onScrollGeometryChange(for: More.self) { geometry in
+                        More(
+                            above: geometry.visibleRect.minY > 1,
+                            below: geometry.visibleRect.maxY < geometry.contentSize.height - 1)
+                    } action: { _, new in
+                        more = new
+                    }
+                    VStack {
+                        arrow("chevron.up", isShown: more.above)
+                        Spacer()
+                        arrow("chevron.down", isShown: more.below)
+                    }
+                    .frame(width: 12)
+                    .padding(.vertical, 4)
+                    .accessibilityHidden(true)
                 }
                 // Opens on what is not over yet.
                 .onAppear {
                     let first = today.first { [.now, .upcoming].contains(module.state(of: $0)) }
                     if let first { scroll.scrollTo(first.id, anchor: .top) }
+                    #if DEBUG
+                    if let top = module.previewTop { scroll.scrollTo(top, anchor: .top) }
+                    #endif
                 }
                 .onChange(of: module.lastSaved) { _, saved in
                     if let saved { scroll.scrollTo(saved) }
@@ -147,6 +175,29 @@ struct TasksTabView: View {
                 .accessibilityLabel(module.text("list.label"))
             }
         }
+    }
+
+    /// A header as high as a row, and its tasks. Nothing when there are none.
+    @ViewBuilder
+    private func group(_ key: String, _ tasks: [TaskItem], isEarlier: Bool) -> some View {
+        if !tasks.isEmpty {
+            Text(module.text(key))
+                .font(Theme.Fonts.detailEmphasis)
+                .foregroundStyle(theme.textSecondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(height: Self.rowHeight)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(tasks) { task in
+                TaskRow(module: module, task: task, isEarlier: isEarlier)
+            }
+        }
+    }
+
+    private func arrow(_ symbol: String, isShown: Bool) -> some View {
+        Image(systemName: symbol)
+            .font(Theme.Fonts.detail)
+            .foregroundStyle(theme.textSecondary)
+            .opacity(isShown ? 1 : 0)
     }
 }
 
@@ -158,7 +209,6 @@ private struct TaskRow: View {
     @Environment(\.theme) private var theme
     @Environment(\.locale) private var locale
 
-    private static let height: CGFloat = 26
     private static let button: CGFloat = 24
 
     var body: some View {
@@ -188,10 +238,12 @@ private struct TaskRow: View {
             }
             .foregroundStyle(theme.textSecondary)
             .opacity(isHovered ? 1 : 0)
+            // A row can come to rest under a still pointer, and what cannot be seen takes no click.
+            .allowsHitTesting(isHovered)
             // VoiceOver has both on the title: pressing edits, and there is a delete action.
             .accessibilityHidden(true)
         }
-        .frame(height: Self.height)
+        .frame(height: TasksTabView.rowHeight)
         .background(
             isBeingEdited ? theme.selection : .clear,
             in: RoundedRectangle(cornerRadius: 8, style: .continuous))

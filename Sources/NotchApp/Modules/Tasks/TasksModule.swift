@@ -67,6 +67,8 @@ final class TasksModule: NotchModule {
 
     var today: [TaskItem] { store.plan.today(at: moment, calendar: calendar) }
 
+    var tomorrow: [TaskItem] { store.plan.tomorrow(at: moment, calendar: calendar) }
+
     var earlier: [TaskItem] {
         var plan = store.plan
         for index in plan.items.indices where ticked.contains(plan.items[index].id) {
@@ -258,10 +260,11 @@ final class TasksModule: NotchModule {
         // First, so that what is due is judged by the list as it was.
         refresh()
         let isEarlier = draft.editing.map { id in earlier.contains { $0.id == id } } ?? false
-        guard let task = draft.task(now: moment, calendar: calendar, isEarlier: isEarlier) else { return }
+        guard let saving = draft.saving(now: moment, calendar: calendar, isEarlier: isEarlier) else { return }
+        let task = saving.task
         store.put(task)
         lastSaved = task.id
-        savedForTomorrow = task.day > TaskDay(moment, calendar: calendar)
+        savedForTomorrow = saving.isMovedToTomorrow
         resetDraft()
         schedule(moment)
     }
@@ -323,6 +326,9 @@ final class TasksModule: NotchModule {
     }
 
     #if DEBUG
+    /// The row a snapshot's list is scrolled to.
+    @ObservationIgnored var previewTop: UUID?
+
     /// Reads the file as a launch does, for snapshots of what can go wrong with it.
     func previewLoad() {
         store.load(now: moment, calendar: calendar)

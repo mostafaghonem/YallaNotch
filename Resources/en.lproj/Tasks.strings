@@ -12,6 +12,7 @@
 "action.edit" = "Edit";
 
 "list.label" = "Tasks";
+"list.tomorrow" = "Tomorrow";
 "list.earlier" = "Earlier";
 "list.empty" = "Nothing for today. Write a task above and press Return.";
 "list.times" = "%@ – %@";
@@ -29,4 +30,4 @@
 "notice.setAside" = "The saved tasks were damaged. The old file was kept aside.";
 "notice.unreadable" = "The saved tasks can’t be read. Changes won’t be saved.";
 "notice.notSaved" = "The last change couldn’t be saved.";
-"notice.tomorrow" = "Saved for tomorrow. It will appear after midnight.";
+"notice.tomorrow" = "Saved for tomorrow, as that time has passed today.";
