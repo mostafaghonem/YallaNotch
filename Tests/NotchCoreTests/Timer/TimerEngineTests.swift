@@ -180,6 +180,22 @@ struct TimerEngineTests {
         #expect(engine.session == .shortBreak)
     }
 
+    @Test func theAppIsHeldAwakeFromAppNapOnlyWhileATimerRuns() {
+        var engine = countdown(60)
+        #expect(!engine.holdsOffAppNap)
+        engine.start(now: t0)
+        #expect(engine.holdsOffAppNap)
+        engine.pause(now: t0 + 1)
+        #expect(!engine.holdsOffAppNap)
+        engine.resume(now: t0 + 2)
+        #expect(engine.holdsOffAppNap)
+        engine.reset()
+        #expect(!engine.holdsOffAppNap)
+        engine.start(now: t0)
+        _ = engine.tick(now: t0 + 61)
+        #expect(!engine.holdsOffAppNap)
+    }
+
     @Test func startedAtIsSetWhileATimerIsUnderWay() {
         var engine = countdown(600)
         #expect(engine.startedAt == nil)

@@ -18,6 +18,8 @@ final class TimerModule: NotchModule {
     @ObservationIgnored private let deadline = DeadlineTask()
     @ObservationIgnored private var observers: [Task<Void, Never>] = []
     @ObservationIgnored private var isStarted = false
+    /// Held while a timer runs. One at most.
+    @ObservationIgnored private var activity: (any NSObjectProtocol)?
 
     init(
         context: ModuleContext, defaults: UserDefaults = .standard,
@@ -60,6 +62,7 @@ final class TimerModule: NotchModule {
 
     func stop() {
         isStarted = false
+        holdActivity(false)
         deadline.cancel()
         observers.forEach { $0.cancel() }
         observers = []
@@ -88,11 +91,24 @@ final class TimerModule: NotchModule {
             store.save(next)
         }
         guard isStarted else { return }
+        holdActivity(engine.holdsOffAppNap)
         // Also when nothing changed: a wake-up that came early must be repeated.
         if case .running(let end) = engine.status {
             deadline.schedule(end) { [weak self] in self?.finishIfDue() }
         } else {
             deadline.cancel()
+        }
+    }
+
+    /// Keeps the wake-up on time in an app that is never active. The Mac and its display may
+    /// still sleep when idle.
+    private func holdActivity(_ hold: Bool) {
+        if hold, activity == nil {
+            activity = ProcessInfo.processInfo.beginActivity(
+                options: .userInitiatedAllowingIdleSystemSleep, reason: "A timer is running")
+        } else if !hold, let held = activity {
+            ProcessInfo.processInfo.endActivity(held)
+            activity = nil
         }
     }
 

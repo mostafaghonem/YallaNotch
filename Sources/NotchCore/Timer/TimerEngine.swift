@@ -79,6 +79,11 @@ public struct TimerEngine: Codable, Equatable, Sendable {
         }
     }
 
+    /// A finish is waited for only while running, and App Nap must not delay that wait.
+    public var holdsOffAppNap: Bool {
+        if case .running = status { true } else { false }
+    }
+
     public var completedFocusCount: Int {
         phase == .focus ? focusNumber - 1 : focusNumber
     }
