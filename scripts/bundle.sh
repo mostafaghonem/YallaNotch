@@ -15,6 +15,7 @@ esac
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
+scripts/build-adapter.sh
 swift build -c "$config"
 bin_dir="$(swift build -c "$config" --show-bin-path)"
 
@@ -26,9 +27,10 @@ cp Support/Info.plist "$app/Contents/Info.plist"
 for lproj in Resources/*.lproj; do
     if [[ -d "$lproj" ]]; then cp -R "$lproj" "$app/Contents/Resources/"; fi
 done
-if [[ -d Vendor/built ]]; then
-    cp -R Vendor/built/. "$app/Contents/Resources/"
-fi
+# The now-playing adapter. `cp -R` keeps the framework's symlinks.
+mkdir -p "$app/Contents/Frameworks"
+cp -R Vendor/built/MediaRemoteAdapter.framework "$app/Contents/Frameworks/"
+cp Vendor/built/mediaremote-adapter.pl Vendor/built/LICENSE "$app/Contents/Resources/"
 
 if [[ "${NOTCH_ADHOC:-}" == 1 ]]; then
     echo "notice: NOTCH_ADHOC=1, signing ad hoc"
@@ -43,6 +45,8 @@ else
     fi
 fi
 
+# Inside out: the app's signature covers the framework's.
+codesign --force --timestamp=none --sign "$identity" "$app/Contents/Frameworks/MediaRemoteAdapter.framework"
 codesign --force --timestamp=none --sign "$identity" "$app"
-codesign --verify --strict "$app"
+codesign --verify --deep --strict "$app"
 echo "built $app ($config)"
