@@ -8,16 +8,16 @@ struct CalendarHomeCard: View {
     let event: CalendarEvent
     @Environment(\.theme) private var theme
 
-    /// With the padding, the narrowest a card may be: any wider and Home has no room for it beside
-    /// the music and timer cards. Fixed, so that a long title wraps and asks for no more.
-    private static let width: CGFloat = 96
-
     var body: some View {
-        if module.ticks {
-            TimelineView(.everyMinute) { card(at: $0.date) }
-        } else {
-            card(at: module.now)
+        Group {
+            if module.ticks {
+                TimelineView(.everyMinute) { card(at: $0.date) }
+            } else {
+                card(at: module.now)
+            }
         }
+        // Its title wraps, so beside other cards it needs no more than the least.
+        .shrinksOnHome()
     }
 
     private func card(at now: Date) -> some View {
@@ -39,7 +39,7 @@ struct CalendarHomeCard: View {
                             .lineLimit(2)
                     }
                 }
-                .frame(idealWidth: Self.width, maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
         }
         .buttonStyle(.notch(.card))

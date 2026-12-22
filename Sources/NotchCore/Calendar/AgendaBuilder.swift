@@ -118,13 +118,12 @@ public enum AgendaBuilder {
         return Agenda(days: days, timed: timed, now: now, tomorrow: starts[1])
     }
 
-    /// The first moment of today, of each day shown and of the day after them. Stepped from noon:
-    /// where the clocks jump over midnight, a day that starts at 01:00 must not move the others.
+    /// The first moment of today, of each day shown and of the day after them. Each is the start of
+    /// its own day: where the clocks jump over midnight, that is 01:00 for that day alone.
     private static func dayStarts(now: Date, calendar: Calendar) -> [Date] {
         let today = calendar.startOfDay(for: now)
-        let noon = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: today) ?? today
         return (0...dayCount).map { offset in
-            calendar.startOfDay(for: calendar.date(byAdding: .day, value: offset, to: noon) ?? noon)
+            calendar.startOfDay(for: calendar.date(byAdding: .day, value: offset, to: today) ?? today)
         }
     }
 

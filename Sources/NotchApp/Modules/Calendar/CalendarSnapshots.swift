@@ -2,6 +2,23 @@
 import NotchCore
 import SwiftUI
 
+extension CalendarModule {
+    /// The module on fixed events and a fixed moment, in the UTC calendar the renderer uses. It is
+    /// not started, and nothing in it touches the user's calendars.
+    static func fixture(
+        context: ModuleContext, events: [CalendarEvent], access: CalendarAccess = .granted,
+        now: Date = SnapshotScene.date
+    ) -> CalendarModule {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        let module = CalendarModule(
+            context: context, store: FixtureStore(access: access), clock: { now }, calendar: { calendar },
+            openCalendar: {}, openPrivacySettings: {}, ticks: false)
+        if access == .granted { module.show(events) } else { module.refresh() }
+        return module
+    }
+}
+
 extension CalendarModule: SnapshotProviding {
     static func snapshots(context: ModuleContext) -> [(name: String, view: AnyView)] {
         var calendar = Calendar(identifier: .gregorian)
@@ -49,14 +66,8 @@ extension CalendarModule: SnapshotProviding {
             event(text("مراجعة الميزانية (نهائي)!", "Budget review (final)!"), 14, 15, colour: green),
         ]
 
-        func module(
-            _ events: [CalendarEvent] = [], access: CalendarAccess = .granted, at now: Date = SnapshotScene.date
-        ) -> CalendarModule {
-            let module = CalendarModule(
-                context: context, store: FixtureStore(access: access), clock: { now }, calendar: { calendar },
-                openCalendar: {}, openPrivacySettings: {}, ticks: false)
-            if access == .granted { module.show(events) } else { module.refresh() }
-            return module
+        func module(_ events: [CalendarEvent] = [], access: CalendarAccess = .granted) -> CalendarModule {
+            .fixture(context: context, events: events, access: access)
         }
         func tab(_ module: CalendarModule, selectedDay: Int? = nil) -> AnyView {
             if let selectedDay {
@@ -66,17 +77,10 @@ extension CalendarModule: SnapshotProviding {
             let home = HomeModule(context: context, features: [], fixedDate: SnapshotScene.date)
             return SnapshotScene.expanded(context: context, modules: [home, module], tab: .calendar)
         }
-        func card(_ module: CalendarModule, others: [any NotchModule] = []) -> AnyView {
-            let features = others + [module]
-            let home = HomeModule(context: context, features: features, fixedDate: SnapshotScene.date)
-            return SnapshotScene.expanded(context: context, modules: [home] + features, tab: .home)
+        func card(_ module: CalendarModule) -> AnyView {
+            let home = HomeModule(context: context, features: [module], fixedDate: SnapshotScene.date)
+            return SnapshotScene.expanded(context: context, modules: [home, module], tab: .home)
         }
-        let others: [any NotchModule] = [
-            SampleModule(.music, homeCard: AnyView(SampleMusicCard(
-                title: text("Night Drive", "ليالي القاهرة"), artist: text("Amber Fields", "عمر خيرت")))),
-            SampleModule(.timer, homeCard: AnyView(SampleTimerCard(label: text("Focus", "تركيز"), seconds: 1472))),
-        ]
-
         return [
             ("calendar-ask", tab(module(access: .notAsked))),
             ("calendar-denied", tab(module(access: .denied))),
@@ -88,10 +92,10 @@ extension CalendarModule: SnapshotProviding {
             ("calendar-long-list", tab(module([holiday, trip, standup, review, lunch, late]))),
             ("calendar-spans", tab(module(spans), selectedDay: 1)),
             ("calendar-titles", tab(module(titles))),
-            ("calendar-card-next", card(module([review]), others: others)),
+            ("calendar-card-next", card(module([review]))),
             ("calendar-card-now", card(module([standup, review]))),
-            ("calendar-card-hours", card(module([late]), others: others)),
-            ("calendar-card-long", card(module([long]), others: others)),
+            ("calendar-card-hours", card(module([late]))),
+            ("calendar-card-long", card(module([long]))),
             ("calendar-card-untitled", card(module([event("", 11, 12, colour: black)]))),
         ]
     }
