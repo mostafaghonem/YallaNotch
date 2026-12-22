@@ -189,6 +189,8 @@ public struct TimerEngine: Codable, Equatable, Sendable {
             (1...12).contains(pomodoro.sessionsBeforeLongBreak),
             (1...pomodoro.sessionsBeforeLongBreak).contains(focusNumber), phase != .countdown
         else { return false }
+        // The pill is ordered by when the timer under way was started.
+        guard status == .idle || startedAt != nil else { return false }
         if case .paused(let left) = status { return left > 0 && left <= TimeInterval(length) }
         return true
     }

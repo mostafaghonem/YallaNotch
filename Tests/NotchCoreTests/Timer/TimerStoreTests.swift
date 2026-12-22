@@ -79,6 +79,16 @@ struct TimerStoreTests {
         }
     }
 
+    @Test func aTimerUnderWayWithoutAStartIsNotOne() throws {
+        try withStore { store, defaults in
+            let good = try JSONEncoder().encode(running(600))
+            var object = try #require(try JSONSerialization.jsonObject(with: good) as? [String: Any])
+            object["startedAt"] = nil
+            defaults.set(try JSONSerialization.data(withJSONObject: object), forKey: TimerStore.key)
+            #expect(store.restore(now: t0) == TimerEngine())
+        }
+    }
+
     /// Readable, but not a state the timer can be in.
     @Test(arguments: [
         ("countdownSeconds", "0"), ("countdownSeconds", "-5"), ("countdownSeconds", "999999999"),
