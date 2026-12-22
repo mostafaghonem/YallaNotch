@@ -32,15 +32,13 @@ struct MusicProgress: View {
         return HStack(spacing: 8) {
             label(elapsed, width: total, alignment: .leading)
             bar(fraction: position / duration)
-                .accessibilityElement()
-                .accessibilityLabel(music.l10n("progress.label", table: "Music"))
-                .accessibilityValue(music.l10n("progress.value", table: "Music", elapsed, total))
-                .accessibilityAdjustableAction { direction in
-                    switch direction {
-                    case .increment: music.skip(by: 10)
-                    case .decrement: music.skip(by: -10)
-                    @unknown default: break
+                .accessibilityRepresentation {
+                    // A real slider to VoiceOver, which the drawn bar is not.
+                    Slider(value: Binding(get: { position }, set: { music.seek(to: $0) }), in: 0...duration, step: 10) {
+                        Text(music.l10n("progress.label", table: "Music"))
                     }
+                    .accessibilityValue(music.l10n("progress.value", table: "Music", elapsed, total))
+                    .disabled(!track.canSeek)
                 }
             label(
                 music.l10n("progress.remaining", table: "Music", time(duration.rounded(.down) - position.rounded(.down))),

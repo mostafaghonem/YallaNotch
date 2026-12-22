@@ -112,9 +112,9 @@ final class MusicModule: NotchModule {
     }
 
     /// For VoiceOver, which steps rather than drags.
-    func skip(by seconds: TimeInterval) {
+    func seek(to position: TimeInterval) {
         guard let track, track.canSeek, let duration = track.duration else { return }
-        hold(min(max(position(at: fixedDate ?? Date()) + seconds, 0), duration))
+        hold(min(max(position, 0), duration))
     }
 
     /// Seeks, and shows the new position until the stream reports one of its own, or too late.
@@ -122,7 +122,7 @@ final class MusicModule: NotchModule {
         scrubPosition = position
         releasedTimestamp = track?.timestamp
         client?.seek(to: position)
-        scrubDeadline.schedule(Date() + 1) { [weak self] in self?.cancelScrub() }
+        scrubDeadline.schedule(Date() + 2) { [weak self] in self?.cancelScrub() }
     }
 
     private func cancelScrub() {
