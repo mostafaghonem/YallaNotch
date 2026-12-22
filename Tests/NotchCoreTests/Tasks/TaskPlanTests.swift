@@ -176,9 +176,11 @@ struct TaskPlanTests {
     /// The brief's rule leaves done tasks out of `nextChange`, but a done task from yesterday that is still
     /// running is in `today` until it ends. So the answer changes at 01:00 and `nextChange` does not say so.
     /// Reported in the commit message, not resolved here.
-    @Test func doneOvernightTaskChangesTodayAtItsEndWhichNextChangeLeavesOut() {
+    @Test func aDoneTaskThatRanPastMidnightLeavesTodayAtItsEnd() {
         let plan = TaskPlan(items: [makeTask("doneNight", day: 22, from: (23, 0), to: (1, 0), done: true)])
         #expect(plan.nextChange(after: cairoAt(22, 23, 30), calendar: calendar) == cairoAt(23, 0))
+        #expect(plan.nextChange(after: cairoAt(23, 0, 30), calendar: calendar) == cairoAt(23, 1))
+        expectTaskSteady(plan, from: cairoAt(23, 0, 30), calendar)
         #expect(titles(plan.today(at: cairoAt(23, 0, 59), calendar: calendar)) == ["doneNight"])
         #expect(plan.today(at: cairoAt(23, 1), calendar: calendar).isEmpty)
     }

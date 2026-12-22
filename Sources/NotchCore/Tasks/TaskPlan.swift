@@ -66,14 +66,20 @@ public struct TaskPlan: Equatable, Sendable {
     }
 
     /// The first moment after `moment` at which an answer above can change: a start, an end, an hour before
-    /// a start of an undone task, or midnight. Done tasks do not count, except that the next midnight always does.
+    /// a start of an undone task, or midnight. Of the done ones only the end of a task that ran past
+    /// midnight counts, because it is in today's list until then.
     public func nextChange(after moment: Date, calendar: Calendar) -> Date? {
         var changes: [Date] = []
         if let midnight = gregorian(in: calendar).dateInterval(of: .day, for: moment)?.end {
             changes.append(midnight)
         }
-        for task in placed(calendar) where !task.item.isDone {
+        let today = TaskDay(moment, calendar: calendar)
+        for task in placed(calendar) {
             guard let interval = task.interval else { continue }
+            if task.item.isDone {
+                if task.item.day < today { changes.append(interval.end) }
+                continue
+            }
             changes += [interval.start, interval.end, interval.start.addingTimeInterval(-60 * 60)]
         }
         return changes.filter { $0 > moment }.min()
