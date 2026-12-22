@@ -20,6 +20,13 @@ public final class AppSettings {
         static let disabledPills = "settings.disabledPills"
         static let disabledAlerts = "settings.disabledAlerts"
         static let hiddenTabs = "settings.hiddenTabs"
+        static let prayerCity = "settings.prayer.city"
+        static let prayerMethod = "settings.prayer.method"
+        static let asrRule = "settings.prayer.asr"
+        static let prayerPill = "settings.prayer.pill"
+        static let prayerSound = "settings.prayer.sound"
+        static let prayerSoundFile = "settings.prayer.soundFile"
+        static let prayerSoundName = "settings.prayer.soundName"
     }
 
     @ObservationIgnored private let defaults: UserDefaults
@@ -55,6 +62,36 @@ public final class AppSettings {
         }
     }
 
+    public var prayerCity: PrayerCity {
+        didSet { defaults.set(prayerCity.id, forKey: Key.prayerCity) }
+    }
+    public var prayerMethod: PrayerMethod {
+        didSet { defaults.set(prayerMethod.rawValue, forKey: Key.prayerMethod) }
+    }
+    public var asrRule: AsrRule {
+        didSet { defaults.set(asrRule.rawValue, forKey: Key.asrRule) }
+    }
+    public var prayerPill: PrayerPillSetting {
+        didSet { defaults.set(prayerPill.rawValue, forKey: Key.prayerPill) }
+    }
+    public var prayerSound: PrayerSound {
+        didSet {
+            var bookmark: Data?
+            var name: String?
+            let choice: String
+            switch prayerSound {
+            case .standard: choice = "default"
+            case .silent: choice = "none"
+            case .file(let data, let fileName):
+                (choice, bookmark, name) = ("file", data, fileName)
+            }
+            defaults.set(choice, forKey: Key.prayerSound)
+            // Setting nil removes what was there.
+            defaults.set(bookmark, forKey: Key.prayerSoundFile)
+            defaults.set(name, forKey: Key.prayerSoundName)
+        }
+    }
+
     public init(defaults: UserDefaults) {
         self.defaults = defaults
         theme = defaults.string(forKey: Key.theme).flatMap(ThemeID.init) ?? .black
@@ -66,6 +103,24 @@ public final class AppSettings {
         disabledAlerts = Set((defaults.stringArray(forKey: Key.disabledAlerts) ?? []).compactMap(AlertKind.init))
         hiddenTabs = Set((defaults.stringArray(forKey: Key.hiddenTabs) ?? []).compactMap(ModuleID.init))
             .subtracting([.home])
+        prayerCity = defaults.string(forKey: Key.prayerCity).flatMap(PrayerCity.city(id:)) ?? .cairo
+        prayerMethod = defaults.string(forKey: Key.prayerMethod).flatMap(PrayerMethod.init) ?? .egyptian
+        asrRule = defaults.string(forKey: Key.asrRule).flatMap(AsrRule.init) ?? .standard
+        prayerPill = defaults.string(forKey: Key.prayerPill).flatMap(PrayerPillSetting.init) ?? .last30
+        // Read as objects: `data(forKey:)` would pass by a stand-in store that overrides only this.
+        switch defaults.string(forKey: Key.prayerSound) {
+        case "none":
+            prayerSound = .silent
+        case "file":
+            if let data = defaults.object(forKey: Key.prayerSoundFile) as? Data {
+                let name = defaults.string(forKey: Key.prayerSoundName) ?? ""
+                prayerSound = .file(bookmark: data, name: name)
+            } else {
+                prayerSound = .standard
+            }
+        default:
+            prayerSound = .standard
+        }
     }
 }
 
