@@ -29,6 +29,13 @@ public struct TaskPlan: Equatable, Sendable {
         return ordered(found).map(\.item)
     }
 
+    /// Every task, done or not, of a day after today. All later days, so that a change of zone or
+    /// clock hides nothing.
+    public func tomorrow(at moment: Date, calendar: Calendar) -> [TaskItem] {
+        let today = TaskDay(moment, calendar: calendar)
+        return ordered(placed(calendar).filter { $0.item.day > today }).map(\.item)
+    }
+
     /// Undone tasks of an earlier day that are not running now. Newest day first, then by start.
     public func earlier(at moment: Date, calendar: Calendar) -> [TaskItem] {
         let today = TaskDay(moment, calendar: calendar)

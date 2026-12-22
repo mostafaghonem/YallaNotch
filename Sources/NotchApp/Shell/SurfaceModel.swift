@@ -24,6 +24,8 @@ final class SurfaceModel {
     @ObservationIgnored var alertClicked: ((NotchAlert) -> Bool)?
     /// Takes an alert that was dealt with off the screen.
     @ObservationIgnored var dismissAlert: ((NotchAlert.ID) -> Void)?
+    /// Ends what is being typed, as the first Escape does. False when nothing was.
+    @ObservationIgnored var cancelEditing: (() -> Bool)?
 
     init(layout: SurfaceLayout, opensOnHover: Bool) {
         self.layout = layout
@@ -74,6 +76,7 @@ final class SurfaceModel {
         didHandleEvents = nil
         alertClicked = nil
         dismissAlert = nil
+        cancelEditing = nil
         deadline.cancel()
     }
 

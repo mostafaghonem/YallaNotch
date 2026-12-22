@@ -179,7 +179,7 @@ private struct OwnDirection: ViewModifier {
     func body(content: Content) -> some View {
         content
             .truncationMode(.tail)
-            .environment(\.layoutDirection, TextDirection.isRightToLeft(text) ? .rightToLeft : .leftToRight)
+            .environment(\.layoutDirection, TextDirection.of(text) == .rightToLeft ? .rightToLeft : .leftToRight)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

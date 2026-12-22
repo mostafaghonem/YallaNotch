@@ -6,9 +6,14 @@ enum MainMenu {
     static func make(l10n: L10n) -> NSMenu {
         let menu = NSMenu()
         add(to: menu, l10n: l10n, "menu.file", [("menu.close", #selector(NSWindow.performClose(_:)), "w")])
-        // For the text that can be selected in About.
+        // For the fields of the panel, and the text that can be selected in About.
         add(to: menu, l10n: l10n, "menu.edit", [
+            // The responder chain answers these two; AppKit declares no method to name them by.
+            ("menu.undo", Selector(("undo:")), "z"),
+            ("menu.redo", Selector(("redo:")), "Z"),
+            ("menu.cut", #selector(NSText.cut(_:)), "x"),
             ("menu.copy", #selector(NSText.copy(_:)), "c"),
+            ("menu.paste", #selector(NSText.paste(_:)), "v"),
             ("menu.selectAll", #selector(NSText.selectAll(_:)), "a"),
         ])
         return menu
