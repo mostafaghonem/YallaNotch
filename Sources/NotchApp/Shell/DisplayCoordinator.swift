@@ -9,6 +9,7 @@ final class DisplayCoordinator: NSObject {
     /// In screen order.
     private var controllers: [(display: CGDirectDisplayID, controller: PanelController)] = []
     private var queue = AlertQueue()
+    private var announcer = AlertAnnouncer()
     private let alertDeadline = DeadlineTask()
     private var observers: [Task<Void, Never>] = []
     private lazy var tracker = MouseTracker { [weak self] in
@@ -151,6 +152,8 @@ final class DisplayCoordinator: NSObject {
         if didOpen {
             for entry in controllers where entry.controller.model !== model && entry.controller.model.isExpanded {
                 entry.controller.model.apply(.escape)
+                // The pointer is on the display that opened, or VoiceOver is, so not on this one.
+                entry.controller.model.apply(.pointerExited)
             }
         }
         refresh()
@@ -177,10 +180,18 @@ final class DisplayCoordinator: NSObject {
             }
             #endif
         }
+        // Here, not in a view, so that it is said once however many displays show it.
+        if let text = announcer.announcement(for: queue.current) { announce(text) }
         alertDeadline.schedule(queue.deadline) { [weak self] in
             self?.alertDeadlineReached()
         }
         tracker.sync()
+    }
+
+    private func announce(_ text: String) {
+        NSAccessibility.post(
+            element: NSApplication.shared, notification: .announcementRequested,
+            userInfo: [.announcement: text, .priority: NSAccessibilityPriorityLevel.high.rawValue])
     }
 
     private func showMenu(for event: NSEvent, in view: NSView) {

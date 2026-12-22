@@ -28,6 +28,10 @@ struct SurfaceView: View {
         .environment(\.colorScheme, theme.colorScheme)
         .environment(\.locale, host.l10n.locale)
         .environment(\.layoutDirection, host.l10n.layoutDirection)
+        .accessibilityAction(.escape) {
+            // With no pointer to report that it left, say so, or the next hover is ignored.
+            if model.isExpanded { model.send([.escape, .pointerExited]) }
+        }
     }
 
     private func animation(to state: SurfaceState) -> Animation {
@@ -65,21 +69,43 @@ struct SurfaceView: View {
         let notch = model.layout.surfaceSize(for: .idle)
         switch state {
         case .idle:
-            EmptyView()
+            // Draws nothing. It is there for VoiceOver, which needs something to open.
+            Color.clear
+                .frame(width: size.width, height: size.height)
+                .accessibilityElement()
+                .accessibilityLabel(appName)
+                .modifier(OpensSurface(hint: openHint, open: open))
         case .pill:
             if let pill = host.pill {
                 PillView(pill: pill, notchWidth: notch.width, size: size)
+                    .accessibilityElement(children: .combine)
+                    .modifier(OpensSurface(hint: openHint, open: open))
                     .transition(contentTransition)
             }
         case .alert:
             if let alert = model.alert {
-                AlertView(alert: alert, notchWidth: notch.width, size: size)
+                AlertView(
+                    alert: alert, hasHardwareNotch: model.layout.hasHardwareNotch,
+                    notchWidth: notch.width, size: size)
+                    .modifier(OpensSurface(hint: openHint, open: open))
                     .transition(contentTransition)
             }
         case .expanded:
             ExpandedView(host: host, notchSize: notch, size: size)
                 .transition(contentTransition)
         }
+    }
+
+    private var appName: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? ""
+    }
+
+    private var openHint: String {
+        host.l10n("surface.open", table: "Shell")
+    }
+
+    private func open() {
+        model.send(.clicked)
     }
 
     /// Drawn so that the tab bar's part of the hit region is never invisible.
@@ -90,6 +116,20 @@ struct SurfaceView: View {
             .frame(width: frame.width, height: frame.height)
             .modifier(SurfaceFill(shape: Capsule()))
             .padding(.top, layout.surfaceFrame(for: .expanded).maxY - frame.maxY)
+    }
+}
+
+/// Makes a closed surface one button to VoiceOver. The mouse is not its business: `HitRegion`
+/// decides what a click does.
+private struct OpensSurface: ViewModifier {
+    let hint: String
+    let open: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .accessibilityAddTraits(.isButton)
+            .accessibilityHint(hint)
+            .accessibilityAction { open() }
     }
 }
 
