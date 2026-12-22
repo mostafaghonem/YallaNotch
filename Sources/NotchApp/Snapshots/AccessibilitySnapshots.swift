@@ -1,0 +1,25 @@
+#if DEBUG
+import NotchCore
+import SwiftUI
+
+/// Scenes with cards, tabs and a closed state, once more with Increase Contrast on, and in glass
+/// with Reduce Transparency.
+enum AccessibilitySnapshots: SnapshotProviding {
+    static func snapshots(context: ModuleContext) -> [(name: String, view: AnyView)] {
+        let scenes = (HomeModule.snapshots(context: context) + TimerModule.snapshots(context: context))
+            .filter { shown.contains($0.name) }
+        func forced(_ prefix: String, _ accessibility: ForcedAccessibility) -> [(name: String, view: AnyView)] {
+            scenes.map {
+                ("\(prefix)-\($0.name)", AnyView($0.view.environment(\.forcedAccessibility, accessibility)))
+            }
+        }
+        var all = forced("contrast", ForcedAccessibility(increasedContrast: true))
+        if context.settings.theme == .glass {
+            all += forced("reduced", ForcedAccessibility(reducedTransparency: true))
+        }
+        return all
+    }
+
+    private static let shown: Set<String> = ["home-real", "home-real-long", "timer-running", "pomodoro-focus", "timer-pill"]
+}
+#endif

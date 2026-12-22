@@ -94,3 +94,40 @@ struct AppSettingsTests {
         #expect(LanguageChoice.allCases == [.system, .english, .arabic])
     }
 }
+
+@MainActor
+struct ActivitySwitchTests {
+    private func settings() throws -> (AppSettings, () -> Void) {
+        let suite = FileManager.default.temporaryDirectory
+            .appendingPathComponent("notch-tests-\(UUID().uuidString)").path
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        return (AppSettings(defaults: defaults), {
+            defaults.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(atPath: suite + ".plist")
+        })
+    }
+
+    @Test(arguments: PillKind.allCases)
+    func eachPillSwitchesOnItsOwn(kind: PillKind) throws {
+        let (settings, clean) = try settings()
+        defer { clean() }
+        #expect(settings.isOn(kind))
+        settings.set(kind, on: false)
+        #expect(settings.disabledPills == [kind])
+        #expect(!settings.isOn(kind))
+        settings.set(kind, on: true)
+        #expect(settings.disabledPills == [])
+    }
+
+    @Test(arguments: AlertKind.allCases)
+    func eachAlertSwitchesOnItsOwn(kind: AlertKind) throws {
+        let (settings, clean) = try settings()
+        defer { clean() }
+        #expect(settings.isOn(kind))
+        settings.set(kind, on: false)
+        #expect(settings.disabledAlerts == [kind])
+        #expect(!settings.isOn(kind))
+        settings.set(kind, on: true)
+        #expect(settings.disabledAlerts == [])
+    }
+}

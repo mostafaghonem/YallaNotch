@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds, assembles and signs build/Notch.app.
 # Usage: scripts/bundle.sh [debug|release]
-# NOTCH_ADHOC=1 signs ad hoc and leaves the keychain alone.
+# NOTCH_ADHOC=1 signs ad hoc, leaves the keychain alone and appends .dev to the bundle identifier.
 set -euo pipefail
 
 config="${1:-debug}"
@@ -30,10 +30,15 @@ done
 # The now-playing adapter. `cp -R` keeps the framework's symlinks.
 mkdir -p "$app/Contents/Frameworks"
 cp -R Vendor/built/MediaRemoteAdapter.framework "$app/Contents/Frameworks/"
-cp Vendor/built/mediaremote-adapter.pl Vendor/built/LICENSE "$app/Contents/Resources/"
+cp Vendor/built/mediaremote-adapter.pl "$app/Contents/Resources/"
+cp Vendor/built/LICENSE "$app/Contents/Resources/mediaremote-adapter-LICENSE.txt"
 
 if [[ "${NOTCH_ADHOC:-}" == 1 ]]; then
     echo "notice: NOTCH_ADHOC=1, signing ad hoc"
+    # Its own identifier, or the app's single-instance guard takes it and an installed copy for one.
+    plist="$app/Contents/Info.plist"
+    identifier="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")"
+    /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $identifier.dev" "$plist"
     identity="-"
 else
     # Only the certificate hash is kept: the identity's name contains a person's name.
