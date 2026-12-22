@@ -36,15 +36,11 @@ struct Design {
     var lightCentre: CGFloat
 }
 
-/// Small sizes are drawn again, not scaled down: the shape is larger, the light much larger,
-/// the shoulders are gone and the edges fall on whole pixels.
+/// Small sizes are drawn again, not scaled down: the shape is larger, the light much larger and
+/// the edges of the black shape fall on whole pixels. At 32 pixels the shoulders are left out.
 func design(pixels: Int) -> Design {
     let unit = 1024 / CGFloat(pixels)
     switch pixels {
-    case 16:
-        return Design(
-            width: 8 * unit, bottom: 10 * unit, corner: 3 * unit, shoulder: 0, light: 4 * unit,
-            lightCentre: 6 * unit)
     case 32:
         return Design(
             width: 18 * unit, bottom: 18 * unit, corner: 5 * unit, shoulder: 0, light: 6 * unit,
@@ -121,8 +117,12 @@ let iconset = FileManager.default.temporaryDirectory.appending(path: "notch-\(UU
 try FileManager.default.createDirectory(at: iconset, withIntermediateDirectories: true)
 defer { try? FileManager.default.removeItem(at: iconset) }
 
+// No 1x image for 16 and 32 points. `iconutil` stores those two in an older form (`ic04`, `ic05`),
+// and macOS 27 draws that form on a grey plate of its own. Without them it shrinks a larger image.
 for points in [16, 32, 128, 256, 512] {
-    try draw(pixels: points).write(to: iconset.appending(path: "icon_\(points)x\(points).png"))
+    if points > 32 {
+        try draw(pixels: points).write(to: iconset.appending(path: "icon_\(points)x\(points).png"))
+    }
     try draw(pixels: points * 2).write(to: iconset.appending(path: "icon_\(points)x\(points)@2x.png"))
 }
 

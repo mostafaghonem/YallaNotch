@@ -39,13 +39,16 @@ scripts/install.sh
 It builds the app and puts it in Applications. If Notch is running, it asks it to quit first.
 It replaces only Notch, and keeps your old version until the new one has been checked.
 
+Then **open Notch from your Applications folder**. It has no icon in the Dock: rest the pointer on
+the notch.
+
 **The keychain question.** While signing, macOS may ask for your login keychain password: the
 `codesign` tool is asking to use your own "Apple Development" signing key. With that signature
 macOS knows that the next version is the same app and keeps the permissions you gave it. If you
 say no, nothing is installed. If you have no such key, the app is signed without one, and macOS
 may ask for the permissions again after each update.
 
-To update, get the new source and run `scripts/install.sh` again.
+To update, get the new source, run `scripts/install.sh` again, and open Notch again.
 
 ### Another Mac
 
@@ -81,12 +84,8 @@ from the tray inside the app deletes that copy too.
 
 1. In Notch's Settings, under General, switch **Open Notch at login** off.
 2. Right-click the notch and choose **Quit Notch**.
-3. Make macOS forget the permissions (do this while the app is still installed):
-
-   ```sh
-   tccutil reset All com.mostafaghonem.notch
-   ```
-
+3. In System Settings, under **Privacy & Security**, switch Notch off under **Calendars** and
+   **Camera**, and under **Paste from Other Apps** if it is listed there.
 4. Move **Notch** from Applications to the Trash.
 5. Delete the preferences:
 
