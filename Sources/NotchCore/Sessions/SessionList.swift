@@ -29,13 +29,18 @@ public enum SessionList {
     }
 
     /// The rows after a refresh. While they are held, under the pointer, none moves or leaves:
-    /// each shows what is new, an ended one is marked, and new ones go to the end.
-    public static func merge(shown: [SessionRow], fresh: [AgentSession], isHeld: Bool) -> [SessionRow] {
+    /// each shows what is new, an ended one is marked, and new ones go to the end. A row of a tool
+    /// that could not be read is not known to have ended: it only loses its state and line.
+    public static func merge(
+        shown: [SessionRow], fresh: [AgentSession], isHeld: Bool, unreadable: [AgentTool] = []
+    ) -> [SessionRow] {
         let ordered = sorted(fresh)
         guard isHeld else { return ordered.map { SessionRow(session: $0) } }
         let byID = Dictionary(uniqueKeysWithValues: ordered.map { ($0.id, $0) })
         let kept = shown.map { row in
-            byID[row.id].map { SessionRow(session: $0) } ?? SessionRow(session: row.session, isGone: true)
+            if let session = byID[row.id] { return SessionRow(session: session) }
+            guard unreadable.contains(row.session.tool) else { return SessionRow(session: row.session, isGone: true) }
+            return SessionRow(session: row.session.withoutState)
         }
         let known = Set(shown.map(\.id))
         return kept + ordered.filter { !known.contains($0.id) }.map { SessionRow(session: $0) }

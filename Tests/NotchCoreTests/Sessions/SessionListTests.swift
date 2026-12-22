@@ -53,6 +53,19 @@ struct SessionListTests {
         #expect(released.allSatisfy { !$0.isGone })
     }
 
+    /// A tool that cannot be read says nothing about its sessions, so none of them has "ended".
+    @Test func heldRowsOfAnUnreadableToolKeepTheirPlaceWithoutAState() {
+        let shown = SessionList.merge(shown: [], fresh: [session("a", .working, 2), session("b", .idle, 1)], isHeld: false)
+        let next = SessionList.merge(shown: shown, fresh: [], isHeld: true, unreadable: [.claude])
+        #expect(ids(next) == ["a", "b"])
+        #expect(next.map(\.isGone) == [false, false])
+        #expect(next.map(\.session.state) == [nil, nil])
+        #expect(next.map(\.session.step) == [nil, nil])
+        // Another tool's failure says nothing about these.
+        let other = SessionList.merge(shown: shown, fresh: [], isHeld: true, unreadable: [.codex])
+        #expect(other.map(\.isGone) == [true, true])
+    }
+
     @Test func aRowThatComesBackIsLiveAgain() {
         var rows = SessionList.merge(shown: [], fresh: [session("a", .idle, 1)], isHeld: false)
         rows = SessionList.merge(shown: rows, fresh: [], isHeld: true)

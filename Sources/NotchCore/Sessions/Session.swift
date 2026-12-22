@@ -44,6 +44,12 @@ public struct AgentSession: Equatable, Sendable, Identifiable {
         self.changedAt = changedAt
         self.pid = pid
     }
+
+    /// The same session when nothing is known of what it does.
+    var withoutState: AgentSession {
+        AgentSession(
+            id: id, tool: tool, title: title, folder: folder, state: nil, step: nil, changedAt: changedAt, pid: pid)
+    }
 }
 
 /// What one refresh found.

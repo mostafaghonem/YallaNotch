@@ -112,7 +112,8 @@ private struct SessionRowView: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
                     .font(Theme.Fonts.emphasis)
-                    .foregroundStyle(session.title == nil ? theme.textSecondary : theme.textPrimary)
+                    // An ended row is quieter and says so; fading it would cost its contrast.
+                    .foregroundStyle(session.title == nil || row.isGone ? theme.textSecondary : theme.textPrimary)
                     .modifier(OwnDirection(text: title))
                 if let step {
                     Text(step)
@@ -139,7 +140,6 @@ private struct SessionRowView: View {
         .padding(.horizontal, 10)
         .frame(height: Self.height)
         .background(theme.card, in: RoundedRectangle(cornerRadius: theme.cardRadius, style: .continuous))
-        .opacity(row.isGone ? 0.45 : 1)
 
         let spoken = [state, step, tool, session.folder].compactMap(\.self)
             .formatted(.list(type: .and, width: .narrow).locale(module.context.l10n.locale))

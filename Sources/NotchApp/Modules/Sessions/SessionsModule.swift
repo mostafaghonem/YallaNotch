@@ -22,7 +22,7 @@ final class SessionsModule: NotchModule {
     @ObservationIgnored private let makeReader: () -> any SessionReader
     @ObservationIgnored private let appURL: (AgentSession) -> URL?
     @ObservationIgnored private let open: (URL) -> Void
-    @ObservationIgnored private var latest: [AgentSession] = []
+    @ObservationIgnored private var latest = SessionScan(sessions: [], unreadable: [])
     /// The pointer is over the list, so its rows stay where they are.
     @ObservationIgnored private var isHeld = false
     @ObservationIgnored private var isVisible = false
@@ -59,20 +59,22 @@ final class SessionsModule: NotchModule {
     func hold(_ held: Bool) {
         guard held != isHeld else { return }
         isHeld = held
-        if !held { rows = SessionList.merge(shown: rows, fresh: latest, isHeld: false) }
+        if !held, isLoaded { show(latest) }
     }
 
     /// Takes these sessions as what is running. The reader's answers arrive here, and fixtures.
     func show(_ scan: SessionScan) {
-        latest = scan.sessions
-        let merged = SessionList.merge(shown: rows, fresh: latest, isHeld: isHeld)
+        latest = scan
+        let merged = SessionList.merge(
+            shown: rows, fresh: scan.sessions, isHeld: isHeld, unreadable: scan.unreadable)
         let found = Dictionary(
             merged.filter { !$0.isGone }.compactMap { row in appURL(row.session).map { (row.id, $0) } },
             uniquingKeysWith: { first, _ in first })
         // Only what changed is set, so that an unchanged answer redraws nothing.
         if rows != merged { rows = merged }
         if apps != found { apps = found }
-        if unreadable != scan.unreadable { unreadable = scan.unreadable }
+        // The notice sits above the rows, so it waits too: it would push them from under the pointer.
+        if !isHeld || rows.isEmpty, unreadable != scan.unreadable { unreadable = scan.unreadable }
         if !isLoaded { isLoaded = true }
     }
 
@@ -102,7 +104,7 @@ final class SessionsModule: NotchModule {
         reading?.cancel()
         isLoaded = false
         isHeld = false
-        latest = []
+        latest = SessionScan(sessions: [], unreadable: [])
         rows = []
         unreadable = []
         apps = [:]

@@ -34,6 +34,15 @@ extension SessionsModule: SnapshotProviding {
             return SnapshotScene.expanded(context: context, modules: [home, module], tab: .sessions)
         }
 
+        /// The second of two ends while the pointer holds the rows.
+        func ended(_ sessions: [AgentSession]) -> AnyView {
+            let module = SessionsModule.fixture(context: context, scan: SessionScan(sessions: sessions, unreadable: []))
+            module.hold(true)
+            module.show(SessionScan(sessions: Array(sessions.prefix(1)), unreadable: []))
+            let home = HomeModule(context: context, features: [], fixedDate: SnapshotScene.date)
+            return SnapshotScene.expanded(context: context, modules: [home, module], tab: .sessions)
+        }
+
         let planner = session(
             1, text("Plan the spring planting", "خطّة الزراعة الربيعية"), .working,
             .described(text("Count the seedlings in each bed", "عدّ الشتلات في كل حوض")))
@@ -75,6 +84,7 @@ extension SessionsModule: SnapshotProviding {
             ("sessions-eight", tab(eight)),
             ("sessions-long", tab([long, longEnglish])),
             ("sessions-mixed", tab(mixed)),
+            ("sessions-ended", ended([planner, recipes])),
             ("sessions-untitled", tab(untitled)),
             ("sessions-unreadable", tab([], unreadable: [.claude])),
             ("sessions-unreadable-one", tab([recipes], unreadable: [.claude])),
