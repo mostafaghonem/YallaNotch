@@ -18,6 +18,7 @@ public struct PresentationMachine: Equatable, Sendable {
     }
 
     private var isPointerInside = false
+    private var isFileDragInside = false
     private var isPinned = false
 
     public init(opensOnHover: Bool = true) {
@@ -36,6 +37,8 @@ public struct PresentationMachine: Equatable, Sendable {
             }
         case .pointerExited:
             isPointerInside = false
+            // A drop may send no `fileDragExited`.
+            isFileDragInside = false
             if isExpanded {
                 scheduleClose(now: now)
             } else {
@@ -46,8 +49,10 @@ public struct PresentationMachine: Equatable, Sendable {
             isPointerInside = true
             open()
         case .fileDragEntered:
+            isFileDragInside = true
             open()
         case .fileDragExited:
+            isFileDragInside = false
             // A drop leaves the pointer inside, and must not close the surface.
             if isExpanded && !isPointerInside { scheduleClose(now: now) }
         case .escape:
@@ -59,7 +64,7 @@ public struct PresentationMachine: Equatable, Sendable {
             guard isExpanded else { return }
             if pinned {
                 deadline = nil
-            } else if !isPointerInside {
+            } else if !isPointerInside && !isFileDragInside {
                 scheduleClose(now: now)
             }
         case .deadlineReached:

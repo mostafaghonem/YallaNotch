@@ -151,6 +151,18 @@ struct PresentationMachineTests {
         #expect(machine.deadline == nil)
     }
 
+    @Test func unpinningDuringAFileDragStaysOpen() {
+        var machine = machine([.fileDragEntered, .setPinned(true), .setPinned(false)])
+        #expect(machine.deadline == nil)
+        machine.handle(.pointerExited, now: start)
+        #expect(machine.deadline == at(0.35))
+    }
+
+    @Test func unpinningAfterAFileDragLeftStartsTheClose() {
+        let machine = machine([.fileDragEntered, .setPinned(true), .fileDragExited, .setPinned(false)])
+        #expect(machine.deadline == at(0.35))
+    }
+
     @Test func redundantUnpinDoesNotRestartTheClose() {
         var machine = machine([.clicked, .pointerExited])
         machine.handle(.setPinned(false), now: at(0.2))
