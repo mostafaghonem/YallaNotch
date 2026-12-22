@@ -8,7 +8,6 @@ struct TimerHomeCard: View {
     @Environment(\.theme) private var theme
     @Environment(\.locale) private var locale
 
-    private static let controlSize: CGFloat = 28
     private static let width: CGFloat = 126
 
     var body: some View {
@@ -46,7 +45,7 @@ struct TimerHomeCard: View {
                     bar(share: share, isPaused: isPaused)
                     Spacer(minLength: 0)
                     // Room for the buttons drawn over the card.
-                    Color.clear.frame(height: Self.controlSize)
+                    Color.clear.frame(height: Theme.Metrics.cardControlHeight)
                 }
                 .frame(minWidth: Self.width, maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
@@ -73,14 +72,19 @@ struct TimerHomeCard: View {
             .accessibilityHidden(true)
     }
 
+    /// No accent here: on Home it marks only what is running, which is the bar above.
     private var controls: some View {
         let main = module.mainAction
+        let size = Theme.Metrics.cardControlHeight
         return HStack(spacing: 6) {
+            IconButton(symbol: main.symbol, label: main.title, size: size, action: main.run)
+                .imageScale(.large)
             IconButton(
-                symbol: main.symbol, label: main.title, kind: .prominent, size: Self.controlSize, action: main.run)
-            IconButton(
-                symbol: "arrow.counterclockwise", label: module.text("action.reset"), kind: .selected,
-                size: Self.controlSize, action: module.reset)
+                symbol: "arrow.counterclockwise", label: module.text("action.reset"), size: size,
+                action: module.reset)
+                .foregroundStyle(theme.textSecondary)
         }
+        // The symbol, not its wider target, lines up with the text above.
+        .padding(.leading, -8)
     }
 }
