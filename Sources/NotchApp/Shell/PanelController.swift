@@ -32,6 +32,12 @@ final class PanelController {
             rect: .zero, options: [.mouseMoved, .mouseEnteredAndExited, .activeAlways, .inVisibleRect],
             owner: trackingForwarder))
         panel.contentView = host
+        panel.keyboardChanged = { [weak model] in model?.apply($0) }
+        model.cancelEditing = { [weak panel] in
+            guard let panel, panel.isEditing else { return false }
+            panel.cancelEditing()
+            return true
+        }
         panel.setFrame(layout.panelFrame, display: true)
         panel.orderFrontRegardless()
     }
@@ -49,6 +55,8 @@ final class PanelController {
     }
 
     func close() {
+        panel.releaseKeyboard()
+        panel.keyboardChanged = nil
         model.invalidate()
         trackingForwarder.pointerMoved = nil
         panel.ignoresMouseEvents = true
