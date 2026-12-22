@@ -1,2 +1,5 @@
 "menu.quit" = "Quit Notch";
+"menu.settings" = "Settings…";
+"header.settings" = "Settings";
+"tabs.label" = "Sections";
 "demo.alert" = "Charging";
