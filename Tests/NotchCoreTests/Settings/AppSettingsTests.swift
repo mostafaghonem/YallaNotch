@@ -1,0 +1,96 @@
+import Foundation
+import Testing
+@testable import NotchCore
+
+@MainActor
+struct AppSettingsTests {
+    /// Runs `body` with empty defaults stored in a temporary file, never in the user's preferences.
+    private func withDefaults(_ body: (UserDefaults) throws -> Void) throws {
+        let suite = FileManager.default.temporaryDirectory
+            .appendingPathComponent("notch-tests-\(UUID().uuidString)").path
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer {
+            defaults.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(atPath: suite + ".plist")
+        }
+        try body(defaults)
+    }
+
+    private let keys = [
+        "settings.theme", "settings.language", "settings.opensOnHover",
+        "settings.showsOnAllDisplays", "settings.disabledPills", "settings.disabledAlerts",
+    ]
+
+    private func expectDefaultValues(_ settings: AppSettings) {
+        #expect(settings.theme == .black)
+        #expect(settings.language == .system)
+        #expect(settings.opensOnHover)
+        #expect(settings.showsOnAllDisplays)
+        #expect(settings.disabledPills == [])
+        #expect(settings.disabledAlerts == [])
+    }
+
+    @Test func emptyStoreGivesDefaultsAndWritesNothing() throws {
+        try withDefaults { defaults in
+            expectDefaultValues(AppSettings(defaults: defaults))
+            for key in keys { #expect(defaults.object(forKey: key) == nil) }
+        }
+    }
+
+    @Test func everyPropertyPersistsUnderItsKey() throws {
+        try withDefaults { defaults in
+            let settings = AppSettings(defaults: defaults)
+            settings.theme = .glass
+            settings.language = .arabic
+            settings.opensOnHover = false
+            settings.showsOnAllDisplays = false
+            settings.disabledPills = [.music]
+            settings.disabledAlerts = [.lowBattery, .charging]
+
+            #expect(defaults.string(forKey: "settings.theme") == "glass")
+            #expect(defaults.string(forKey: "settings.language") == "arabic")
+            #expect(defaults.object(forKey: "settings.opensOnHover") as? Bool == false)
+            #expect(defaults.object(forKey: "settings.showsOnAllDisplays") as? Bool == false)
+            #expect(defaults.stringArray(forKey: "settings.disabledPills") == ["music"])
+            #expect(defaults.stringArray(forKey: "settings.disabledAlerts") == ["charging", "lowBattery"])
+
+            let reloaded = AppSettings(defaults: defaults)
+            #expect(reloaded.theme == .glass)
+            #expect(reloaded.language == .arabic)
+            #expect(!reloaded.opensOnHover)
+            #expect(!reloaded.showsOnAllDisplays)
+            #expect(reloaded.disabledPills == [.music])
+            #expect(reloaded.disabledAlerts == [.lowBattery, .charging])
+        }
+    }
+
+    @Test func unknownValuesFallBackToDefaults() throws {
+        try withDefaults { defaults in
+            defaults.set("purple", forKey: "settings.theme")
+            defaults.set("french", forKey: "settings.language")
+            defaults.set(["weather"], forKey: "settings.disabledPills")
+            defaults.set(["rain"], forKey: "settings.disabledAlerts")
+            expectDefaultValues(AppSettings(defaults: defaults))
+        }
+    }
+
+    @Test func corruptValuesFallBackToDefaults() throws {
+        try withDefaults { defaults in
+            for key in keys { defaults.set(Data([0xFF]), forKey: key) }
+            expectDefaultValues(AppSettings(defaults: defaults))
+        }
+    }
+
+    @Test func unknownSetMembersAreIgnoredAndKnownOnesKept() throws {
+        try withDefaults { defaults in
+            defaults.set(["weather", "timer"], forKey: "settings.disabledPills")
+            #expect(AppSettings(defaults: defaults).disabledPills == [.timer])
+        }
+    }
+
+    @Test func choicesAreInTheirDeclaredOrder() {
+        #expect(ModuleID.allCases == [.home, .music, .timer, .calendar, .tray, .camera, .battery])
+        #expect(ThemeID.allCases == [.black, .white, .glass])
+        #expect(LanguageChoice.allCases == [.system, .english, .arabic])
+    }
+}
