@@ -267,6 +267,13 @@ struct PrayerCountdownTests {
         #expect(countdown(61).length == 61)
     }
 
+    @Test func fromTenHoursTheClosedNotchHasRoomForHoursOnly() {
+        #expect(countdown(10 * 3600 + 51 * 60).wholeHoursForPill == 11)
+        #expect(countdown(10 * 3600).wholeHoursForPill == 10)
+        #expect(countdown(10 * 3600 - 60).wholeHoursForPill == nil)
+        #expect(countdown(59).wholeHoursForPill == nil)
+    }
+
     @Test func stopsAtThePrayer() {
         #expect(PrayerCountdown.nextChange(after: target, until: target) == nil)
     }

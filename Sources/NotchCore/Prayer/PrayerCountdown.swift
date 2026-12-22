@@ -25,6 +25,13 @@ public enum PrayerCountdown: Equatable, Sendable {
         }
     }
 
+    /// From ten hours, `h:mm` and its unit are wider than a wing of the closed notch, so the hours
+    /// alone are shown, rounded up. Nil below that.
+    public var wholeHoursForPill: Int? {
+        guard case .hours(let hours, let minutes) = self, hours >= 10 else { return nil }
+        return minutes == 0 ? hours : hours + 1
+    }
+
     public static func secondsLeft(until target: Date, from now: Date) -> Int {
         // A thousandth off, or a moment meant to be a whole second rounds up past it.
         max(0, Int((target.timeIntervalSince(now) - 0.001).rounded(.up)))
