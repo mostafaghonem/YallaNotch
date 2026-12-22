@@ -141,7 +141,8 @@ struct PrayerCalculatorTests {
             #expect(rises(moments), "\(city.id) \(month)/\(day) times do not rise")
             if let dhuhr = prayer(.dhuhr, in: moments) {
                 let minute = minutes(dhuhr.date, in: city)
-                #expect((675...855).contains(minute), "\(city.id) \(month)/\(day) Dhuhr at \(minute) minutes")
+                // Madrid is far west in its zone: its summer noon is at 14:18.
+                #expect((675...870).contains(minute), "\(city.id) \(month)/\(day) Dhuhr at \(minute) minutes")
             }
             guard let next = calculator.next(after: noon), let latest = calculator.latest(at: noon) else {
                 Issue.record("\(city.id) \(month)/\(day) has no next or latest prayer at noon")
