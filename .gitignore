@@ -1,0 +1,9 @@
+.build/
+build/
+.worktrees/
+.superpowers/
+.DS_Store
+*.xcuserstate
+xcuserdata/
+DerivedData/
+.swiftpm/
