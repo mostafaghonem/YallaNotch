@@ -87,10 +87,12 @@ public final class LinkCleanup {
         guard count != lastCount else { return }
         lastCount = count
         refreshAccess()
-        let glance = clipboard.glance()
-        guard watch?.shouldLook(at: glance) == true else { return }
         isLooking = true
         defer { isLooking = false }
+        let run = run
+        let glance = await clipboard.glance()
+        // A look from before a stop must not tell the new watch anything.
+        guard run == self.run, watch?.shouldLook(at: glance) == true else { return }
         await clean(clipboard, count: glance.changeCount, run: run)
     }
 

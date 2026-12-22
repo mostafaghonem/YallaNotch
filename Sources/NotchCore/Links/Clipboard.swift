@@ -26,8 +26,9 @@ public struct ClipboardItem: Equatable, Sendable {
 public protocol Clipboard: AnyObject {
     /// Goes up with every change. Reading it reads no contents.
     func changeCount() -> Int
-    /// How many items, and the types of the first. No contents.
-    func glance() -> LinkWatch.Glance
+    /// How many items, and the types of the first. No contents. `async` too, as macOS does not say
+    /// whether listing the items can make it ask.
+    func glance() async -> LinkWatch.Glance
     /// The user has told macOS to refuse this app.
     func isAccessDenied() -> Bool
     /// macOS's own answer, which reads nothing.

@@ -12,13 +12,7 @@ public final class SystemClipboard: Clipboard {
 
     public func changeCount() -> Int { pasteboard.changeCount }
 
-    public func glance() -> LinkWatch.Glance {
-        let pasteboard = pasteboard
-        let items = pasteboard.pasteboardItems ?? []
-        return LinkWatch.Glance(
-            changeCount: pasteboard.changeCount, itemCount: items.count,
-            types: items.first?.types.map(\.rawValue) ?? [])
-    }
+    public func glance() async -> LinkWatch.Glance { await Self.glance(name) }
 
     public func isAccessDenied() -> Bool { pasteboard.accessBehavior == .alwaysDeny }
 
@@ -55,6 +49,17 @@ public final class SystemClipboard: Clipboard {
     }
 
     // Off the main thread: macOS may hold a read until the user has answered its question.
+
+    @concurrent
+    private nonisolated static func glance(_ name: NSPasteboard.Name) async -> LinkWatch.Glance {
+        let pasteboard = NSPasteboard(name: name)
+        // Before the items: a copy made in between then fails the later count checks, instead of
+        // pairing the new count with the old item's harmless types.
+        let count = pasteboard.changeCount
+        let items = pasteboard.pasteboardItems ?? []
+        return LinkWatch.Glance(
+            changeCount: count, itemCount: items.count, types: items.first?.types.map(\.rawValue) ?? [])
+    }
 
     @concurrent
     private nonisolated static func detectWebLink(_ name: NSPasteboard.Name) async -> Bool {

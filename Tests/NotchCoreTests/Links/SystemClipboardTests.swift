@@ -36,7 +36,7 @@ struct SystemClipboardTests {
     @Test func glanceGivesCountItemsAndTypes() async throws {
         try await withPasteboard { pasteboard, clipboard in
             copyRich(tracked, to: pasteboard)
-            let glance = clipboard.glance()
+            let glance = await clipboard.glance()
             #expect(glance.changeCount == pasteboard.changeCount)
             #expect(clipboard.changeCount() == pasteboard.changeCount)
             #expect(glance.itemCount == 1)

@@ -35,9 +35,11 @@ private final class FakeClipboard: Clipboard {
         return count
     }
 
-    func glance() -> LinkWatch.Glance {
+    func glance() async -> LinkWatch.Glance {
+        // As the real one: the count first.
+        let seen = count
         note("glance")
-        return .init(changeCount: count, itemCount: 1, types: item.entries.map(\.type))
+        return .init(changeCount: seen, itemCount: 1, types: item.entries.map(\.type))
     }
 
     func isAccessDenied() -> Bool {
@@ -198,7 +200,7 @@ struct LinkCleanupTests {
         #expect(rig.alerts == [])
     }
 
-    @Test(arguments: ["detect", "text", "original"])
+    @Test(arguments: ["glance", "detect", "text", "original"])
     func aCopyMadeMeanwhileIsNeverOverwritten(step: String) async {
         let rig = Rig()
         rig.cleanup.setOn(true)
@@ -209,7 +211,7 @@ struct LinkCleanupTests {
         #expect(!rig.clipboard.asked.contains("write"))
     }
 
-    @Test(arguments: ["detect", "text", "original"])
+    @Test(arguments: ["glance", "detect", "text", "original"])
     func switchingOffMeanwhileStopsTheLook(step: String) async {
         let rig = Rig()
         rig.cleanup.setOn(true)
@@ -218,6 +220,20 @@ struct LinkCleanupTests {
         await rig.cleanup.look()
         #expect(!rig.clipboard.asked.contains("write"))
         #expect(rig.alerts == [])
+    }
+
+    /// The new watch leaves what was there when it was turned on alone.
+    @Test func switchingOffAndOnDuringALookGivesItUp() async {
+        let rig = Rig()
+        rig.cleanup.setOn(true)
+        rig.clipboard.copy(tracked)
+        rig.clipboard.during["glance"] = {
+            rig.cleanup.setOn(false)
+            rig.cleanup.setOn(true)
+        }
+        await rig.cleanup.look()
+        #expect(!rig.clipboard.asked.contains("detect"))
+        #expect(rig.clipboard.text == tracked)
     }
 
     @Test func aFailedWritePutsTheOriginalBack() async {
