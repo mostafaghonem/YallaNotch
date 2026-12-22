@@ -25,7 +25,7 @@ struct AboutPane: View {
                 let title = l10n("about.licence", table: "Settings", licence.library)
                 Section {
                     LicenceText(text: licence.text, label: title)
-                        .frame(height: 150)
+                        .frame(height: 120)
                 } header: {
                     Text(title)
                 }

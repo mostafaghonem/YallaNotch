@@ -53,6 +53,7 @@ enum SettingsSnapshots {
             $0.hiddenTabs = [.camera, .sessions]
         },
         Scene(name: "about", pane: .about),
+        Scene(name: "about-end", pane: .about, scroll: 1),
     ]
 
     static func window(_ scene: Scene, appearance: Appearance, language: LanguageChoice, region: Locale) -> NSWindow {

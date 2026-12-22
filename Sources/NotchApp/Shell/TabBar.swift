@@ -50,7 +50,7 @@ struct TabBar: View {
                 .padding(.horizontal, 4)
                 .frame(minWidth: 15, minHeight: 15)
                 .background(theme.accent, in: Capsule())
-                .offset(x: 14, y: -4)
+                .offset(x: 13, y: -3)
         }
     }
 
