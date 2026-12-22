@@ -2,6 +2,8 @@
 # Builds, assembles and signs build/Notch.app.
 # Usage: scripts/bundle.sh [debug|release]
 # NOTCH_ADHOC=1 signs ad hoc, leaves the keychain alone and appends .dev to the bundle identifier.
+# NOTCH_APP=<path ending in .app> assembles there instead of build/Notch.app.
+# Exits with 3 when the signing fails.
 set -euo pipefail
 
 config="${1:-debug}"
@@ -19,11 +21,16 @@ scripts/build-adapter.sh
 swift build -c "$config"
 bin_dir="$(swift build -c "$config" --show-bin-path)"
 
-app="build/Notch.app"
+app="${NOTCH_APP:-build/Notch.app}"
+if [[ "$app" != *.app ]]; then
+    echo "error: NOTCH_APP must end in .app" >&2
+    exit 2
+fi
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$bin_dir/Notch" "$app/Contents/MacOS/Notch"
 cp Support/Info.plist "$app/Contents/Info.plist"
+cp Support/AppIcon.icns "$app/Contents/Resources/"
 for lproj in Resources/*.lproj; do
     if [[ -d "$lproj" ]]; then cp -R "$lproj" "$app/Contents/Resources/"; fi
 done
@@ -52,8 +59,18 @@ else
     fi
 fi
 
+sign() {
+    codesign --force --timestamp=none --sign "$identity" "$@" || {
+        echo "error: signing failed, or access to the signing key was refused." >&2
+        exit 3
+    }
+}
+
 # Inside out: the app's signature covers the framework's.
-codesign --force --timestamp=none --sign "$identity" "$app/Contents/Frameworks/MediaRemoteAdapter.framework"
-codesign --force --timestamp=none --sign "$identity" "$app"
+sign "$app/Contents/Frameworks/MediaRemoteAdapter.framework"
+# The hardened runtime keeps other code out of a process that may read the calendar and use the
+# camera, and it then needs the two entitlements. The framework is loaded by /usr/bin/perl, not by
+# the app, so the app's library validation does not apply to it.
+sign --options runtime --entitlements Support/Notch.entitlements "$app"
 codesign --verify --deep --strict "$app"
 echo "built $app ($config)"
