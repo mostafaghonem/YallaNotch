@@ -15,6 +15,7 @@ struct GeneralPane: View {
                         Text(text("language.\(choice.rawValue)")).tag(choice)
                     }
                 }
+                .accessibilityLabel(text("language"))
             }
             Section {
                 Toggle(text("login"), isOn: Binding(get: { login.isOn }, set: { login.setOn($0) }))
