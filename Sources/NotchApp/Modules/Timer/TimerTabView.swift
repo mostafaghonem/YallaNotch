@@ -20,6 +20,7 @@ struct TimerTabView: View {
     private var engine: TimerEngine { module.engine }
     private var isIdle: Bool { engine.status == .idle }
     private var isCountdown: Bool { engine.session == .countdown }
+    private var canSetDuration: Bool { isCountdown && isIdle }
 
     var body: some View {
         VStack(spacing: 8) {
@@ -33,7 +34,7 @@ struct TimerTabView: View {
             row(height: Self.rowHeight) {
                 session
             } middle: {
-                if isCountdown && isIdle { presets } else { status }
+                if canSetDuration { presets } else { status }
             } trailing: {
                 lesserActions
             }
@@ -48,11 +49,20 @@ struct TimerTabView: View {
         @ViewBuilder trailing: () -> some View
     ) -> some View {
         HStack(spacing: 0) {
-            leading().frame(width: Self.sideWidth, alignment: .leading)
+            side(.leading, leading)
             middle().frame(maxWidth: .infinity)
-            trailing().frame(width: Self.sideWidth, alignment: .trailing)
+            side(.trailing, trailing)
         }
         .frame(height: height)
+    }
+
+    /// Holds its width when it has nothing to show, so that the middle stays in the middle.
+    private func side(_ alignment: Alignment, @ViewBuilder _ content: () -> some View) -> some View {
+        ZStack(alignment: alignment) {
+            Color.clear
+            content()
+        }
+        .frame(width: Self.sideWidth)
     }
 
     // MARK: Mode
@@ -115,25 +125,28 @@ struct TimerTabView: View {
             .accessibilityLabel(module.text(isIdle ? "time.duration" : "time.remaining"))
             .accessibilityValue(TimerText.spoken(seconds, locale: locale))
             .accessibilityAddTraits(.updatesFrequently)
-            .modifier(Adjustable(isOn: isCountdown && isIdle, step: step))
+            .modifier(Adjustable(isOn: canSetDuration, step: step))
     }
 
     /// Hidden, not removed, when the duration cannot be changed, so that the time never moves.
     private func stepper(symbol: String, key: String, by minutes: Int) -> some View {
-        let isShown = isCountdown && isIdle
+        let isShown = canSetDuration
         let range = TimerEngine.countdownMinutes
         let next = engine.countdownSeconds / 60 + minutes
         return IconButton(symbol: symbol, label: module.text(key), kind: .selected, size: 28) {
             step(minutes)
         }
         .buttonRepeatBehavior(.enabled)
-        .disabled(!range.contains(next))
+        // Disabled too, or the keyboard could still press a button that cannot be seen.
+        .disabled(!isShown || !range.contains(next))
         .opacity(isShown ? 1 : 0)
         .allowsHitTesting(isShown)
         .accessibilityHidden(!isShown)
     }
 
     private func step(_ minutes: Int) {
+        // Choosing a duration chooses the countdown, so never from Pomodoro.
+        guard canSetDuration else { return }
         module.perform { engine, _ in engine.setCountdown(minutes: engine.countdownSeconds / 60 + minutes) }
     }
 
@@ -268,8 +281,6 @@ struct TimerTabView: View {
                 ) {
                     module.perform { engine, _ in engine.skip() }
                 }
-                // "Next" points the way the language reads.
-                .flipsForRightToLeftLayoutDirection(true)
             }
         }
     }
