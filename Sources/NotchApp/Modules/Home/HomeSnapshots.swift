@@ -8,10 +8,8 @@ extension HomeModule: SnapshotProviding {
             SnapshotScene.text(english, arabic, context)
         }
         let date = SnapshotScene.date
-        func tab(_ id: ModuleID, _ symbol: String, card: AnyView? = nil, badge: Int? = nil) -> SampleModule {
-            SampleModule(
-                id, tab: ModuleTab(symbol: symbol, titleKey: "tab.title", table: "Home"), badge: badge,
-                homeCard: card)
+        func tab(_ id: ModuleID, _ symbol: String, badge: Int? = nil) -> SampleModule {
+            SampleModule(id, tab: ModuleTab(symbol: symbol, titleKey: "tab.title", table: "Home"), badge: badge)
         }
 
         /// The real modules on fixed data. None is started, and the timer keeps nothing.
@@ -55,26 +53,35 @@ extension HomeModule: SnapshotProviding {
             wait(60)
             module.perform { $0.pause(now: $1) }
         }
-        let event = AnyView(SampleEventCard(
-            title: text("Design review", "مراجعة التصميم"),
-            time: text("11:00 – 11:30", "١١:٠٠ – ١١:٣٠"),
-            countdown: text("in 18 min", "بعد ١٨ دقيقة")))
-        let longEvent = AnyView(SampleEventCard(
-            title: text("Quarterly planning with the whole team", "التخطيط الفصلي مع الفريق بأكمله"),
-            time: text("12:00 – 13:30", "١٢:٠٠ – ١٣:٣٠"), countdown: text("in 1 hr", "بعد ساعة")))
+        /// The real calendar module, with one event that starts `minutes` after `now`.
+        func calendar(_ title: String?, in minutes: Double = 18, now: Date = date) -> CalendarModule {
+            let start = now.addingTimeInterval(minutes * 60)
+            let events = title.map {
+                [CalendarEvent(
+                    id: $0, title: $0, start: start, end: start.addingTimeInterval(1800), isAllDay: false,
+                    isDeclined: false, colour: CalendarColour(red: 0.65, green: 0.45, blue: 0.9))]
+            }
+            return .fixture(context: context, events: events ?? [], now: now)
+        }
+        let review = text("Design review", "مراجعة التصميم")
+        let planning = text("Quarterly planning with the whole team", "التخطيط الفصلي مع الفريق بأكمله")
+        /// Wednesday 23 September 2026, among the widest dates there are.
+        let wide = date.addingTimeInterval(-90 * 86400)
 
-        func home(_ features: [any NotchModule], geometry: NotchGeometry = SnapshotScene.notched) -> AnyView {
-            let home = HomeModule(context: context, features: features, fixedDate: date)
+        func home(
+            _ features: [any NotchModule], geometry: NotchGeometry = SnapshotScene.notched, on day: Date = date
+        ) -> AnyView {
+            let home = HomeModule(context: context, features: features, fixedDate: day)
             return SnapshotScene.expanded(
                 context: context, modules: [home] + features, tab: .home, geometry: geometry)
         }
-        /// All six tabs. Calendar, tray and camera are samples until they exist.
+        /// All six tabs. Tray and camera are samples until they exist.
         func features(
-            _ music: MusicModule, _ timer: TimerModule, event: AnyView? = nil, percent: Int = 82
+            _ music: MusicModule, _ timer: TimerModule, _ event: CalendarModule? = nil, percent: Int = 82
         ) -> [any NotchModule] {
             [
-                music, timer, tab(.calendar, "calendar", card: event), tab(.tray, "tray", badge: 3),
-                tab(.camera, "web.camera"), battery(percent),
+                music, timer, event ?? calendar(nil), tab(.tray, "tray", badge: 3), tab(.camera, "web.camera"),
+                battery(percent),
             ]
         }
 
@@ -83,8 +90,12 @@ extension HomeModule: SnapshotProviding {
             ("home-1-card", home(features(night, timer()))),
             ("home-real", home(features(night, countdown))),
             ("home-real-long", home(features(long, longBreak, percent: 20))),
-            ("home-3-cards", home(features(night, countdown, event: event))),
-            ("home-too-wide", home(features(long, longBreak, event: longEvent))),
+            ("home-3-cards", home(features(night, countdown, calendar(review)))),
+            ("home-3-cards-long", home(features(long, longBreak, calendar(planning)))),
+            ("home-3-cards-wide-date", home(features(long, countdown, calendar(planning, now: wide)), on: wide)),
+            ("home-3-cards-widest", home(features(long, longBreak, calendar(review, in: 678, now: wide)), on: wide)),
+            ("home-event-only", home(features(music(nil), timer(), calendar(planning)))),
+            ("home-2-cards-event", home(features(night, timer(), calendar(planning)))),
             ("home-no-notch", home(features(night, countdown), geometry: SnapshotScene.plain)),
             ("home-shipping", home([])),
         ]

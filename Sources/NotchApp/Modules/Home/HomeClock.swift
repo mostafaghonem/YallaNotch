@@ -4,6 +4,8 @@ import SwiftUI
 struct HomeClock: View {
     let fixedDate: Date?
     let isAlone: Bool
+    /// The date in short, for a row with no room to spare.
+    var isCompact = false
     @Environment(\.theme) private var theme
     @Environment(\.locale) private var locale
     @Environment(\.calendar) private var calendar
@@ -16,9 +18,11 @@ struct HomeClock: View {
                 Text(time(of: date))
                     .font(isAlone ? Theme.Fonts.clockAlone : Theme.Fonts.clock)
                     .foregroundStyle(theme.textPrimary)
-                Text(date.formatted(format.weekday(.wide).day().month(.wide)))
+                Text(shownDate(date))
                     .font(isAlone ? Theme.Fonts.title : Theme.Fonts.emphasis)
                     .foregroundStyle(theme.textSecondary)
+                    // In full, however it is shown.
+                    .accessibilityLabel(fullDate(date))
             }
             .lineLimit(1)
             .fixedSize()
@@ -28,6 +32,14 @@ struct HomeClock: View {
 
     private var format: Date.FormatStyle {
         Date.FormatStyle(locale: locale, calendar: calendar, timeZone: timeZone)
+    }
+
+    private func fullDate(_ date: Date) -> String {
+        date.formatted(format.weekday(.wide).day().month(.wide))
+    }
+
+    private func shownDate(_ date: Date) -> String {
+        isCompact ? date.formatted(format.weekday(.abbreviated).day().month(.abbreviated)) : fullDate(date)
     }
 
     /// The hour and minute, with AM or PM small beside them where the locale has them.
