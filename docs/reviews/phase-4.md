@@ -4,14 +4,14 @@ In progress. Judged from source and generated snapshots, in English and Arabic. 
 
 ## Audits
 
-| Dimension | Settings and themes | Shared groundwork | Prayer | AI sessions | Tasks |
-|---|---|---|---|---|---|
-| Accessibility | 4 | 4 | 4 | 4 | 4 |
-| Performance | 4 | 4 | 4 | 3 | 4 |
-| Appearance and theming | 4 | 4 | 4 | 4 | 4 |
-| Platform conformance | 3 | 3 | 3 | 4 | 3 |
-| Adaptivity | 3 | 3 | 3 | 3 | 3 |
-| **Total** | **18/20** | **18/20** | **18/20** | **18/20** | **18/20** |
+| Dimension | Settings and themes | Shared groundwork | Prayer | AI sessions | Tasks | AirDrop and links |
+|---|---|---|---|---|---|---|
+| Accessibility | 4 | 4 | 4 | 4 | 4 | 4 |
+| Performance | 4 | 4 | 4 | 3 | 4 | 4 |
+| Appearance and theming | 4 | 4 | 4 | 4 | 4 | 4 |
+| Platform conformance | 3 | 3 | 3 | 4 | 3 | 3 |
+| Adaptivity | 3 | 3 | 3 | 3 | 3 | 3 |
+| **Total** | **18/20** | **18/20** | **18/20** | **18/20** | **18/20** | **18/20** |
 
 Pass mark: 16 and no open P0 or P1.
 
@@ -25,6 +25,8 @@ Pass mark: 16 and no open P0 or P1.
 | P2 | An older `claude` was asked first and cost about twice the CPU | Fixed in Task 16: the newest installed one is asked |
 | P2 | A task for tomorrow morning, written in the evening, was saved for today and over at once | Fixed in Task 14: it goes to tomorrow, says so, and shows in a "Tomorrow" group |
 | P2 | The Arabic hint called Return "زر الرجوع", which reads as a Back button | Fixed in Task 14 |
+| P2 | A link cleaned while the notch was busy gave no way to undo it | Fixed in Task 17: "Restore Original Link" in the right-click menu for a minute |
+| P3 | "Undo" in the link alert does not look like an action | Polish |
 | P3 | A task ticked while another tab is open can still be announced | Polish |
 | P3 | Asking `claude` every 2 s costs some CPU | Accepted: only while the AI sessions tab is open |
 | P3 | With three cards the short Arabic date says "ثلاثاء", not "الثلاثاء" | Task 11 |
@@ -43,6 +45,8 @@ Closed from phase 3: Increase Contrast, the glass tint, and the memory use of th
 - AI sessions: the `claude` command runs in a sandbox that refuses writes to disk and the network. Asked on this Mac, it listed the sessions and left no process behind. Twelve faults planted in the rules: eleven caught, the twelfth has a test now.
 - Tasks: 800 simulated runs with random edits, sleeps and clock changes, 1,421 announcements, none wrong, late, repeated or missed. Twelve faults planted in the rules: eleven caught, the twelfth (an unreadable file would be overwritten) has a test now.
 - The link cleaner was tried on 48 links outside its own tests.
+- Cleaned links: with the switch off, the clipboard is never opened. Tests use a private pasteboard only. Twelve faults planted in the rules: ten caught, the other two have tests now.
+- AirDrop: only "sent" is announced. "Received" needs a real transfer to find out whether it can be noticed.
 
 ## Live checks for the owner
 
@@ -53,3 +57,5 @@ Closed from phase 3: Increase Contrast, the glass tint, and the memory use of th
 - Prayer: the times against your own mosque, the sound, "Stop Sound" in the menu, and one prayer after the Mac slept through it.
 - AI sessions: rows that change while you watch, and a click that brings the right app forward.
 - Tasks: typing in the panel, in English and Arabic, and with Command-V. This has never been tried on a real screen.
+- AirDrop: send a file from the tray and see the alert.
+- Cleaned links: switch it on, copy a link with `utm_` in it, answer macOS's question, and undo once from the alert and once from the menu.
