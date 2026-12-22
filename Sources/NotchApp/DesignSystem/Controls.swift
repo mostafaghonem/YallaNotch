@@ -39,6 +39,11 @@ private struct NotchButtonBody: View {
             cornerRadius: kind == .card ? theme.cardRadius : .infinity, style: .continuous)
         label
             .background(fill, in: shape)
+            .overlay {
+                if kind == .selected, let ring = theme.selectionStroke {
+                    shape.strokeBorder(ring, lineWidth: 1.5).allowsHitTesting(false)
+                }
+            }
             .overlay(shape.fill(theme.textPrimary.opacity(feedback)).allowsHitTesting(false))
             // The system focus ring follows this shape.
             .contentShape([.interaction, .focusEffect], shape)
@@ -62,7 +67,7 @@ private struct NotchButtonBody: View {
     private var fill: Color {
         switch kind {
         case .plain, .card: .clear
-        case .selected: theme.card
+        case .selected: theme.selection
         case .prominent: theme.accent
         }
     }

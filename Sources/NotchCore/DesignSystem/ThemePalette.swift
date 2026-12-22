@@ -12,6 +12,19 @@ public struct ThemeColor: Equatable, Sendable {
         blue = Double(hex & 0xFF) / 255
     }
 
+    private init(red: Double, green: Double, blue: Double) {
+        self.red = red
+        self.green = green
+        self.blue = blue
+    }
+
+    /// This colour laid at `opacity` over `backdrop`, blended channel by channel in sRGB.
+    public func over(_ backdrop: ThemeColor, opacity: Double) -> ThemeColor {
+        func blend(_ top: Double, _ bottom: Double) -> Double { bottom + (top - bottom) * opacity }
+        return ThemeColor(
+            red: blend(red, backdrop.red), green: blend(green, backdrop.green), blue: blend(blue, backdrop.blue))
+    }
+
     public func contrast(with other: ThemeColor) -> Double {
         let lighter = max(luminance, other.luminance)
         let darker = min(luminance, other.luminance)
@@ -33,35 +46,58 @@ public struct ThemePalette: Equatable, Sendable {
     public let surface: ThemeColor
     public let card: ThemeColor
     public let cardStroke: ThemeColor
+    /// The fill of the chosen one of a set, such as the selected tab.
+    public let selection: ThemeColor
+    /// A ring around it. Only Increase Contrast has one.
+    public let selectionStroke: ThemeColor?
     public let textPrimary: ThemeColor
     public let textSecondary: ThemeColor
     public let accent: ThemeColor
     public let positive: ThemeColor
     public let warning: ThemeColor
     public let critical: ThemeColor
+    /// How much of `surface` lies over the material. Below 1 only for glass.
+    public let surfaceOpacity: Double
+    /// On glass a darker fill cannot be told from the material, so a card and a selection are
+    /// washes of `textPrimary` at these strengths.
+    public let cardWash: Double
+    public let selectionWash: Double
 
-    public init(_ theme: ThemeID) {
+    public init(_ theme: ThemeID, increasedContrast: Bool = false) {
+        let stronger = increasedContrast
         switch theme {
         case .black, .glass:
+            let glass = theme == .glass
             surface = ThemeColor(0x000000)
             card = ThemeColor(0x1C1C1E)
-            cardStroke = ThemeColor(0x2C2C2F)
-            textPrimary = ThemeColor(0xF5F5F7)
-            textSecondary = ThemeColor(0xA1A1A8)
-            accent = ThemeColor(0xFFB35C)
-            positive = ThemeColor(0x32D74B)
-            warning = ThemeColor(0xFFD60A)
-            critical = ThemeColor(0xFF6961)
+            cardStroke = ThemeColor(stronger ? 0x8E8E93 : 0x2C2C2F)
+            selection = ThemeColor(stronger ? 0x3A3A3C : 0x1C1C1E)
+            selectionStroke = stronger ? ThemeColor(0xF5F5F7) : nil
+            textPrimary = ThemeColor(stronger ? 0xFFFFFF : 0xF5F5F7)
+            // What shows through glass lightens it, so its quieter colours start brighter.
+            textSecondary = ThemeColor(glass ? (stronger ? 0xEBEBF0 : 0xCDCDD2) : (stronger ? 0xD1D1D6 : 0xA1A1A8))
+            accent = ThemeColor(stronger ? 0xFFC27A : 0xFFB35C)
+            positive = ThemeColor(stronger ? 0x4CE263 : 0x32D74B)
+            warning = ThemeColor(stronger ? 0xFFE04D : 0xFFD60A)
+            critical = ThemeColor(glass ? (stronger ? 0xFFB3AE : 0xFF9F99) : (stronger ? 0xFF8A84 : 0xFF6961))
+            surfaceOpacity = glass ? (stronger ? 0.9 : 0.8) : 1
+            cardWash = glass ? 0.08 : 0
+            selectionWash = glass ? (stronger ? 0.16 : 0.08) : 0
         case .white:
             surface = ThemeColor(0xFFFFFF)
             card = ThemeColor(0xF2F2F4)
-            cardStroke = ThemeColor(0xE4E4E8)
-            textPrimary = ThemeColor(0x1D1D1F)
-            textSecondary = ThemeColor(0x5C5C63)
-            accent = ThemeColor(0xA8500A)
-            positive = ThemeColor(0x1B7331)
-            warning = ThemeColor(0x855600)
-            critical = ThemeColor(0xC4261D)
+            cardStroke = ThemeColor(stronger ? 0x6E6E73 : 0xE4E4E8)
+            selection = ThemeColor(stronger ? 0xE4E4E8 : 0xF2F2F4)
+            selectionStroke = stronger ? ThemeColor(0x1D1D1F) : nil
+            textPrimary = ThemeColor(stronger ? 0x000000 : 0x1D1D1F)
+            textSecondary = ThemeColor(stronger ? 0x3A3A3F : 0x5C5C63)
+            accent = ThemeColor(stronger ? 0x843E07 : 0xA8500A)
+            positive = ThemeColor(stronger ? 0x125220 : 0x1B7331)
+            warning = ThemeColor(stronger ? 0x614000 : 0x855600)
+            critical = ThemeColor(stronger ? 0x9B1A13 : 0xC4261D)
+            surfaceOpacity = 1
+            cardWash = 0
+            selectionWash = 0
         }
     }
 }

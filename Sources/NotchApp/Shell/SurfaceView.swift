@@ -7,11 +7,17 @@ struct SurfaceView: View {
     let model: SurfaceModel
     let host: ModuleHost
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
+    #if DEBUG
+    /// The two settings above cannot be written, so snapshots ask for them here.
+    @Environment(\.forcedAccessibility) private var forced
+    #endif
 
     var body: some View {
         let state = model.state
         // Closed, the surface is part of the camera housing, whatever the theme.
-        let theme = Theme(state == .expanded ? host.settings.theme : .black)
+        let theme = self.theme(state == .expanded ? host.settings.theme : .black)
         ZStack(alignment: .top) {
             surface(state, theme: theme)
                 // Under Reduce Motion each state is a new view, so it cross-fades instead of morphing.
@@ -32,6 +38,16 @@ struct SurfaceView: View {
             // With no pointer to report that it left, say so, or the next hover is ignored.
             if model.isExpanded { model.send([.escape, .pointerExited]) }
         }
+    }
+
+    private func theme(_ id: ThemeID) -> Theme {
+        var increased = contrast == .increased
+        var reduced = reduceTransparency
+        #if DEBUG
+        increased = increased || forced.increasedContrast
+        reduced = reduced || forced.reducedTransparency
+        #endif
+        return Theme(id, increasedContrast: increased, reduceTransparency: reduced)
     }
 
     private func animation(to state: SurfaceState) -> Animation {
@@ -137,7 +153,6 @@ private struct OpensSurface: ViewModifier {
 private struct SurfaceFill<Outline: Shape>: ViewModifier {
     let shape: Outline
     @Environment(\.theme) private var theme
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     #if DEBUG
     /// Snapshots cannot capture glass: the whole image comes out blank.
     @Environment(\.standsInForGlass) private var standsInForGlass
@@ -146,7 +161,7 @@ private struct SurfaceFill<Outline: Shape>: ViewModifier {
     func body(content: Content) -> some View {
         #if DEBUG
         if theme.isGlass && standsInForGlass {
-            content.background(theme.surface.opacity(0.75), in: shape)
+            tinted(content)
         } else {
             material(content)
         }
@@ -155,18 +170,31 @@ private struct SurfaceFill<Outline: Shape>: ViewModifier {
         #endif
     }
 
+    /// The tint is a layer of our own, not the material's `tint`, so its strength is known and
+    /// the contrast tests can count on it.
+    private func tinted(_ content: Content) -> some View {
+        content.background(theme.surface.opacity(theme.surfaceOpacity), in: shape)
+    }
+
     @ViewBuilder
     private func material(_ content: Content) -> some View {
-        if theme.isGlass && !reduceTransparency {
-            content.glassEffect(.regular.tint(theme.surface.opacity(0.6)), in: shape)
+        if theme.isGlass {
+            tinted(content).glassEffect(.regular, in: shape)
         } else {
-            content.background(theme.surface, in: shape)
+            tinted(content)
         }
     }
 }
 
 #if DEBUG
+/// Accessibility settings that snapshots switch on by hand.
+struct ForcedAccessibility {
+    var increasedContrast = false
+    var reducedTransparency = false
+}
+
 extension EnvironmentValues {
     @Entry var standsInForGlass = false
+    @Entry var forcedAccessibility = ForcedAccessibility()
 }
 #endif

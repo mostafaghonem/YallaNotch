@@ -16,23 +16,79 @@ struct ThemePaletteTests {
         #expect(abs(ThemeColor(0x777777).contrast(with: ThemeColor(0xFFFFFF)) - 4.48) < 0.01)
     }
 
-    @Test(arguments: ThemeID.allCases)
-    func textReadsOnSurfaceAndCard(theme: ThemeID) {
-        let palette = ThemePalette(theme)
-        for background in [palette.surface, palette.card] {
-            #expect(palette.textPrimary.contrast(with: background) >= 4.5)
-            #expect(palette.textSecondary.contrast(with: background) >= 4.5)
+    /// Everything text is drawn on. For glass the backdrop is unknown, so both extremes are tried:
+    /// a white and a black one behind the tint, blended in sRGB as the compositor does. The
+    /// material's own blur and highlights are not part of this model.
+    private func backgrounds(_ palette: ThemePalette, selection: Bool = true) -> [ThemeColor] {
+        guard palette.surfaceOpacity < 1 else {
+            return [palette.surface, palette.card] + (selection ? [palette.selection] : [])
+        }
+        return [ThemeColor(0x000000), ThemeColor(0xFFFFFF)].flatMap { backdrop in
+            let surface = palette.surface.over(backdrop, opacity: palette.surfaceOpacity)
+            let card = palette.textPrimary.over(surface, opacity: palette.cardWash)
+            let chosen = palette.textPrimary.over(surface, opacity: palette.selectionWash)
+            return [surface, card] + (selection ? [chosen] : [])
         }
     }
 
-    /// Accent and state colours label and fill things that have to be told apart.
-    @Test(arguments: ThemeID.allCases)
-    func meaningfulColoursReadOnSurfaceAndCard(theme: ThemeID) {
-        let palette = ThemePalette(theme)
-        for background in [palette.surface, palette.card] {
-            for colour in [palette.accent, palette.positive, palette.warning, palette.critical] {
+    @Test(arguments: ThemeID.allCases, [false, true])
+    func textReadsOnEveryBackground(theme: ThemeID, increased: Bool) {
+        let palette = ThemePalette(theme, increasedContrast: increased)
+        for background in backgrounds(palette) {
+            for colour in [
+                palette.textPrimary, palette.textSecondary, palette.accent,
+                palette.positive, palette.warning, palette.critical,
+            ] {
                 #expect(colour.contrast(with: background) >= 4.5)
             }
+        }
+    }
+
+    @Test func blendingRunsFromTheBackdropToTheColour() {
+        let white = ThemeColor(0xFFFFFF)
+        let black = ThemeColor(0x000000)
+        #expect(black.over(white, opacity: 0) == white)
+        #expect(black.over(white, opacity: 1) == black)
+        #expect(abs(black.over(white, opacity: 0.8).red - 0.2) < 0.0001)
+    }
+
+    @Test(arguments: ThemeID.allCases)
+    func onlyGlassLetsAnythingThrough(theme: ThemeID) {
+        for increased in [false, true] {
+            let palette = ThemePalette(theme, increasedContrast: increased)
+            #expect((palette.surfaceOpacity < 1) == (theme == .glass))
+        }
+    }
+
+    @Test(arguments: ThemeID.allCases)
+    func increasedContrastMakesSecondaryTextClearlyStronger(theme: ThemeID) {
+        let normal = ThemePalette(theme)
+        let increased = ThemePalette(theme, increasedContrast: true)
+        // Secondary text is on the surface and on cards, not on a selection.
+        for (before, after) in zip(backgrounds(normal, selection: false), backgrounds(increased, selection: false)) {
+            #expect(increased.textSecondary.contrast(with: after) >= 1.25 * normal.textSecondary.contrast(with: before))
+        }
+    }
+
+    @Test(arguments: ThemeID.allCases)
+    func increasedContrastDrawsCardEdgesAndRingsTheSelection(theme: ThemeID) throws {
+        let palette = ThemePalette(theme, increasedContrast: true)
+        let ring = try #require(palette.selectionStroke)
+        for background in backgrounds(palette) {
+            #expect(palette.cardStroke.contrast(with: background) >= 3)
+            #expect(ring.contrast(with: background) >= 3)
+        }
+        #expect(ThemePalette(theme).selectionStroke == nil)
+    }
+
+    @Test(arguments: ThemeID.allCases)
+    func increasedContrastNeverWeakensAColour(theme: ThemeID) {
+        let normal = ThemePalette(theme)
+        let increased = ThemePalette(theme, increasedContrast: true)
+        let surface = normal.surface
+        #expect(increased.surface == surface)
+        for colour in [\ThemePalette.textPrimary, \.textSecondary, \.accent, \.positive, \.warning, \.critical] {
+            #expect(increased[keyPath: colour].contrast(with: surface) >= normal[keyPath: colour].contrast(with: surface))
         }
     }
 
