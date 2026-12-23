@@ -107,6 +107,8 @@ nonisolated struct Theme: Sendable {
         static let clockPeriod = Font.title3.weight(.semibold)
         /// The one large figure of a card or tab, such as time left.
         static let number = Font.system(size: 30, weight: .medium).monospacedDigit()
+        /// The same figure where it has one digit more than there is room for.
+        static let numberNarrow = Font.title.weight(.medium).monospacedDigit()
         static let title = Font.title3.weight(.semibold)
         static let emphasis = Font.body.weight(.semibold)
         static let body = Font.body

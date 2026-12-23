@@ -291,6 +291,11 @@ struct PrayerCountdownTests {
     @Test func stopsAtThePrayer() {
         #expect(PrayerCountdown.nextChange(after: target, until: target) == nil)
     }
+
+    @Test(arguments: [(3600.0, false), (601, false), (600.5, false), (600, true), (581, true), (1, true), (0, true)])
+    func lastTenMinutesAreNear(left: TimeInterval, isNear: Bool) {
+        #expect(countdown(left).isNear == isNear)
+    }
 }
 
 struct PrayerChoicesTests {
