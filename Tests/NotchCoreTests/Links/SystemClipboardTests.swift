@@ -119,10 +119,10 @@ struct SystemClipboardTests {
     @Test func cleansAndRestoresOnARealPasteboard() async throws {
         try await withPasteboard { pasteboard, clipboard in
             var alerts: [UUID] = []
-            let cleanup = LinkCleanup(
+            let cleanup = ClipboardWatcher(
                 open: { clipboard }, now: { Date(timeIntervalSinceReferenceDate: 0) }, every: { _ in {} },
                 cleaned: { alerts.append($0) }, refused: { _ in })
-            cleanup.setOn(true)
+            cleanup.setCleansLinks(true)
             copyRich(tracked, to: pasteboard)
             let before = contents(pasteboard)
             await cleanup.look()

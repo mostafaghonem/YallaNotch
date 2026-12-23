@@ -54,6 +54,17 @@ public struct ClipboardHistory: Equatable, Sendable {
         return true
     }
 
+    /// Brings back what "Clear" removed, each by its date. What was copied since stays, the same
+    /// content is not brought back twice, and the limits drop the oldest first.
+    public mutating func restore(_ removed: [ClipboardEntry]) {
+        for entry in removed where !entries.contains(where: { $0.id == entry.id || $0.sameContent(as: entry) }) {
+            place(entry)
+        }
+        while exceedsLimits, !otherItems.isEmpty {
+            otherItems.removeLast()
+        }
+    }
+
     public mutating func remove(_ id: ClipboardEntry.ID) {
         pinnedItems.removeAll { $0.id == id }
         otherItems.removeAll { $0.id == id }

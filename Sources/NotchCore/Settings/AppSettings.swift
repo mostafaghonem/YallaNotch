@@ -21,6 +21,7 @@ public final class AppSettings {
         static let disabledAlerts = "settings.disabledAlerts"
         static let hiddenTabs = "settings.hiddenTabs"
         static let linkCleaned = "settings.linkCleaned"
+        static let keepsClipboard = "settings.keepsClipboard"
         static let prayerCity = "settings.prayer.city"
         static let prayerMethod = "settings.prayer.method"
         static let asrRule = "settings.prayer.asr"
@@ -61,8 +62,12 @@ public final class AppSettings {
     private var cleansLinks: Bool {
         didSet { defaults.set(cleansLinks, forKey: Key.linkCleaned) }
     }
-    /// macOS refuses the app the clipboard. Said by the running link cleaner for the settings
-    /// window, and not stored.
+    /// The clipboard history is on. The history itself is never stored.
+    public var keepsClipboard: Bool {
+        didSet { defaults.set(keepsClipboard, forKey: Key.keepsClipboard) }
+    }
+    /// macOS refuses the app the clipboard. Said by the running watcher for the settings window
+    /// and the clipboard tab, and not stored.
     public var clipboardAccessRefused = false
 
     /// Never Home.
@@ -118,6 +123,7 @@ public final class AppSettings {
         storedDisabledAlerts = Set((defaults.stringArray(forKey: Key.disabledAlerts) ?? []).compactMap(AlertKind.init))
             .subtracting([.linkCleaned])
         cleansLinks = defaults.object(forKey: Key.linkCleaned) as? Bool ?? false
+        keepsClipboard = defaults.object(forKey: Key.keepsClipboard) as? Bool ?? false
         hiddenTabs = Set((defaults.stringArray(forKey: Key.hiddenTabs) ?? []).compactMap(ModuleID.init))
             .subtracting([.home])
         prayerCity = defaults.string(forKey: Key.prayerCity).flatMap(PrayerCity.city(id:)) ?? .cairo

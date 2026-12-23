@@ -18,9 +18,12 @@ public struct ClipboardItem: Equatable, Sendable {
     public init(entries: [Entry]) {
         self.entries = entries
     }
+
+    /// Bytes of everything in it.
+    var size: Int { entries.reduce(0) { $0 + $1.data.count } }
 }
 
-/// What link cleaning asks of a clipboard. The reads that macOS may stop to ask the user about are
+/// What the watcher asks of a clipboard. The reads that macOS may stop to ask the user about are
 /// `async`, so that the app does not freeze while it waits for the answer.
 @MainActor
 public protocol Clipboard: AnyObject {

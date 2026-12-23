@@ -18,7 +18,7 @@ public struct ClipboardEntry: Identifiable, Equatable, Sendable {
 
     /// Nil when there is nothing to show: no text and no picture, or text with nothing to see in it.
     public init?(id: UUID = UUID(), content: ClipboardItem, copiedAt: Date) {
-        let text = Self.decodedText(in: content)
+        let text = Self.text(in: content)
         let preview = text.map(Self.preview(of:))
         if let text, let preview, !preview.isEmpty {
             kind = Self.isLink(text) ? .link : .text
@@ -33,14 +33,14 @@ public struct ClipboardEntry: Identifiable, Equatable, Sendable {
         self.content = content
         self.copiedAt = copiedAt
         isPinned = false
-        size = content.entries.reduce(0) { $0 + $1.data.count }
+        size = content.size
     }
 
     /// The picture types the history takes. Shared with `CopyFilter`.
     static let pictureTypes: Set<String> = ["public.png", "public.tiff", "public.jpeg", "public.heic"]
 
     /// The whole text, not the preview, which is cut.
-    var fullText: String? { Self.decodedText(in: content) }
+    var fullText: String? { Self.text(in: content) }
 
     /// Two copies are the same when they have the same kind and text, or for pictures the same bytes
     /// of the same types. The preview is compared first, so that large texts are rarely decoded.
@@ -58,7 +58,7 @@ public struct ClipboardEntry: Identifiable, Equatable, Sendable {
     }
 
     /// The first type that decodes wins. Data that does not decode falls through to the next type.
-    private static func decodedText(in item: ClipboardItem) -> String? {
+    static func text(in item: ClipboardItem) -> String? {
         for type in ["public.utf8-plain-text", "NSStringPboardType", "public.utf16-plain-text", "public.url"] {
             guard let data = item.entries.first(where: { $0.type == type })?.data else { continue }
             if let text = decode(data, type: type) { return text }
