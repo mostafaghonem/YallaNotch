@@ -16,8 +16,11 @@ final class SurfaceModel {
     }
     /// Set from outside, from the modules' pills.
     var activePill: PillKind?
+    /// Whose name shows under the tab bar.
+    private(set) var tabLabel = TabLabelTimer()
 
     @ObservationIgnored private let deadline = DeadlineTask()
+    @ObservationIgnored private let labelDeadline = DeadlineTask()
     /// Called after events are handled. The flag says that they opened the surface.
     @ObservationIgnored var didHandleEvents: ((SurfaceModel, [PresentationMachine.Event], _ didOpen: Bool) -> Void)?
     /// A click on the closed surface while an alert shows. True means it was dealt with.
@@ -70,6 +73,28 @@ final class SurfaceModel {
         machine.handle(event, now: Date())
         // Always, even if the deadline did not move: an early wake-up does nothing and must be repeated.
         scheduleDeadline()
+        // The bar goes with the surface, and no exit is heard from a tab that has gone.
+        if !isExpanded && tabLabel != TabLabelTimer() {
+            tabLabel = TabLabelTimer()
+            labelDeadline.cancel()
+        }
+    }
+
+    func hoverTab(_ tab: ModuleID, _ isOver: Bool) {
+        updateTabLabel { $0.hover(tab, isOver: isOver, now: Date()) }
+    }
+
+    func focusTab(_ tab: ModuleID?) {
+        updateTabLabel { $0.focus(tab, now: Date()) }
+    }
+
+    private func updateTabLabel(_ change: (inout TabLabelTimer) -> Void) {
+        var next = tabLabel
+        change(&next)
+        if next != tabLabel { tabLabel = next }
+        labelDeadline.schedule(next.deadline) { [weak self] in
+            self?.updateTabLabel { $0.deadlineReached(now: Date()) }
+        }
     }
 
     func invalidate() {
@@ -78,6 +103,7 @@ final class SurfaceModel {
         dismissAlert = nil
         cancelEditing = nil
         deadline.cancel()
+        labelDeadline.cancel()
     }
 
     private func updateHover() {

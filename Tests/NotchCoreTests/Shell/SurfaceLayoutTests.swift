@@ -41,6 +41,38 @@ struct SurfaceLayoutTests {
         #expect(layout.hitRegion(for: .expanded, tabs: 2).contains(CGPoint(x: 735, y: 740)))
     }
 
+    @Test func tabsShareTheBarAndMirrorInArabic() {
+        let bar = layout.tabBarFrame(tabs: 2)
+        #expect(layout.tabFrame(0, of: 2, isRightToLeft: false).minX == bar.minX + 5)
+        #expect(layout.tabFrame(1, of: 2, isRightToLeft: false).maxX == bar.maxX - 5)
+        #expect(layout.tabFrame(0, of: 2, isRightToLeft: true).maxX == bar.maxX - 5)
+        let last = layout.tabFrame(8, of: 9, isRightToLeft: false)
+        #expect(abs(last.maxX - (layout.tabBarFrame(tabs: 9).maxX - 5)) < 0.001)
+    }
+
+    @Test(arguments: [0, 4, 8], [false, true])
+    func aTabsNameIsCentredUnderItInsideTheWindowAndOutOfTheHitRegion(index: Int, isRightToLeft: Bool) {
+        for layout in [layout, SurfaceLayout(geometry: plainGeometry(externalFrame))] {
+            let label = layout.tabLabelFrame(
+                size: CGSize(width: 150, height: 22), index: index, of: 9, isRightToLeft: isRightToLeft)
+            #expect(label.midX == layout.tabFrame(index, of: 9, isRightToLeft: isRightToLeft).midX)
+            #expect(layout.panelFrame.contains(label))
+            // Touching would count: the edges of a hit region are inclusive.
+            for rect in layout.hitRegion(for: .expanded, tabs: 9).rects {
+                #expect(label.maxY < rect.minY || !rect.intersects(label))
+            }
+            #expect(label.maxY < layout.tabBarFrame(tabs: 9).minY - 10)
+        }
+    }
+
+    @Test func aWideNameIsKeptInsideTheWindow() {
+        let tiny = SurfaceLayout(geometry: plainGeometry(CGRect(x: 0, y: 0, width: 150, height: 400)))
+        let label = tiny.tabLabelFrame(
+            size: CGSize(width: 200, height: 22), index: 0, of: 9, isRightToLeft: false)
+        #expect(label.minX >= tiny.panelFrame.minX)
+        #expect(label.maxX <= tiny.panelFrame.maxX)
+    }
+
     @Test func panelFrameIs760WideAnd90TallerThanExpanded() {
         #expect(layout.panelFrame == CGRect(x: 355, y: 678, width: 760, height: 278))
     }

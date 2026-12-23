@@ -25,11 +25,13 @@ enum SnapshotScene {
 
     /// The open surface on `tab`. The first module should normally be Home.
     static func expanded(
-        context: ModuleContext, modules: [any NotchModule], tab: ModuleID, geometry: NotchGeometry = notched
+        context: ModuleContext, modules: [any NotchModule], tab: ModuleID, geometry: NotchGeometry = notched,
+        labelled: ModuleID? = nil
     ) -> AnyView {
         let (model, host) = surface(context, modules: modules, geometry: geometry)
         host.select(tab)
         model.apply(.clicked)
+        if let labelled { model.focusTab(labelled) }
         let size = model.layout.panelFrame.size
         return AnyView(SurfaceView(model: model, host: host).frame(width: size.width, height: size.height))
     }

@@ -101,7 +101,7 @@ struct IconButton: View {
 
 /// SwiftUI's `onHover` is not promised in a window that is not key, so this asks AppKit for
 /// `activeAlways`.
-private struct HoverTracker: NSViewRepresentable {
+struct HoverTracker: NSViewRepresentable {
     @Binding var isHovered: Bool
 
     func makeNSView(context: Context) -> TrackingView {
