@@ -37,6 +37,8 @@ final class SurfaceModel {
     @ObservationIgnored var didHandleEvents: ((SurfaceModel, [PresentationMachine.Event], _ didOpen: Bool) -> Void)?
     /// A click on the closed surface while an alert shows. True means it was dealt with.
     @ObservationIgnored var alertClicked: ((NotchAlert) -> Bool)?
+    /// Selects the tab an alert names, on a click in the open surface.
+    @ObservationIgnored var selectAlertTab: ((ModuleID) -> Void)?
     /// Takes an alert that was dealt with off the screen.
     @ObservationIgnored var dismissAlert: ((NotchAlert.ID) -> Void)?
     /// Ends what is being typed, as the first Escape does. False when nothing was.
@@ -90,6 +92,18 @@ final class SurfaceModel {
         if let dealtWith { dismissAlert?(dealtWith) }
     }
 
+    /// A click on the alert that stands in the open surface. Not through `send`: a click event does
+    /// nothing to an open surface, and the way a closed one deals with an alert would shut it.
+    func clickOpenAlert() {
+        guard isExpanded, let alert, alert.takesClickInOpenPanel else { return }
+        switch OpenAlertClick(alert, moduleDealtWithIt: alertClicked?(alert) == true) {
+        case .dealtWith: break
+        case .selectTab(let tab): selectAlertTab?(tab)
+        case .ignored: return
+        }
+        dismissAlert?(alert.id)
+    }
+
     /// Like `send`, but without telling the owner.
     func apply(_ event: PresentationMachine.Event) {
         machine.handle(event, now: Date())
@@ -122,6 +136,7 @@ final class SurfaceModel {
     func invalidate() {
         didHandleEvents = nil
         alertClicked = nil
+        selectAlertTab = nil
         dismissAlert = nil
         cancelEditing = nil
         deadline.cancel()

@@ -176,6 +176,7 @@ final class DisplayCoordinator: NSObject {
             showMenu: { [weak self] event, view in self?.showMenu(for: event, in: view) })
         controller.model.activePill = activePill
         controller.model.alertClicked = { [weak host] in host?.alertClicked($0) ?? false }
+        controller.model.selectAlertTab = { [weak host] in host?.selectForAlert($0) }
         controller.model.dismissAlert = { [weak self] in self?.dismiss($0) }
         controller.model.didHandleEvents = { [weak self] model, events, didOpen in
             self?.surfaceChanged(model, events: events, didOpen: didOpen)

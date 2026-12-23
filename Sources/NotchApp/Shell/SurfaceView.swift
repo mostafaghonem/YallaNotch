@@ -31,6 +31,7 @@ struct SurfaceView: View {
                 tabBar.transition(contentTransition)
                 tabLabel.transition(.opacity)
             }
+            alertStrip(state)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .animation(animation(to: state), value: look)
@@ -104,20 +105,60 @@ struct SurfaceView: View {
                     .transition(contentTransition)
             }
         case .alert:
-            if let alert = model.alert {
-                AlertView(
-                    alert: alert, hasHardwareNotch: model.layout.hasHardwareNotch,
-                    notchWidth: notch.width, size: size, fitsOneLine: model.alertFitsOneLine)
-                    // A press on an alert that takes clicks does that instead of opening.
-                    .modifier(OpensSurface(hint: alert.handlesClick ? "" : openHint, open: open))
-                    // Another alert fades in; a change of the same one is made in place.
-                    .id(alert.id)
-                    .transition(contentTransition)
-            }
+            // `alertStrip` draws it.
+            EmptyView()
         case .expanded:
-            ExpandedView(host: host, notchSize: notch, size: size)
+            ExpandedView(host: host, model: model, notchSize: notch, size: size)
                 .transition(contentTransition)
         }
+    }
+
+    /// The alert, closed or in the open panel's top row. It lies over the surface rather than in
+    /// it, so that it stays where it is while the panel opens or closes under it, and fades without
+    /// moving anything.
+    private func alertStrip(_ state: SurfaceState) -> some View {
+        let shown = state == .alert || state == .expanded ? model.alert : nil
+        return ZStack(alignment: .top) {
+            if let alert = shown {
+                strip(alert, isOpen: state == .expanded)
+                    // Another alert fades in; a change of the same one is made in place, but for a
+                    // change of width under Reduce Motion, which cross-fades.
+                    .id(StripLook(alert: alert.id, wing: reduceMotion ? model.alertWing : nil))
+                    .transition(contentTransition)
+            }
+        }
+        // `look` does not change while the panel is open.
+        .animation(.easeOut(duration: 0.2), value: shown?.id)
+    }
+
+    private func strip(_ alert: NotchAlert, isOpen: Bool) -> some View {
+        let size = model.surfaceSize(for: .alert)
+        let takesClick = isOpen && alert.takesClickInOpenPanel
+        // Closed, a press on an alert that takes clicks does that instead of opening.
+        let hint = isOpen || alert.handlesClick ? "" : openHint
+        return AlertView(
+            alert: alert, hasHardwareNotch: model.layout.hasHardwareNotch,
+            notchWidth: model.layout.surfaceSize(for: .idle).width, size: size,
+            fitsOneLine: model.alertFitsOneLine)
+            // Grouped before the clip: without it, a mirrored symbol under the custom shape can lose its tint.
+            .compositingGroup()
+            .clipShape(NotchShape(
+                topRadius: Theme.Metrics.surfaceTopRadius.closed, bottomRadius: Theme.Metrics.closedBottomRadius))
+            .modifier(AlertActs(
+                isButton: !isOpen || takesClick, hint: hint,
+                action: isOpen ? model.clickOpenAlert : open))
+            // Closed, the mouse is `HitRegion`'s business. A button never takes the keyboard.
+            .overlay {
+                if takesClick {
+                    Button(action: model.clickOpenAlert) {
+                        Color.clear.frame(width: size.width, height: size.height)
+                    }
+                    .buttonStyle(.notch)
+                    .focusable(false)
+                    // VoiceOver presses the alert itself.
+                    .accessibilityHidden(true)
+                }
+            }
     }
 
     private var appName: String {
@@ -180,6 +221,12 @@ private struct Look: Hashable {
     let wing: CGFloat?
 }
 
+/// What makes the alert strip a new view, to cross-fade.
+private struct StripLook: Hashable {
+    let alert: NotchAlert.ID
+    let wing: CGFloat?
+}
+
 /// Puts the one view where `SurfaceLayout.tabLabelFrame` says, in a view that fills the panel.
 private struct TabLabelPosition: Layout {
     let layout: SurfaceLayout
@@ -213,6 +260,22 @@ private struct OpensSurface: ViewModifier {
             .accessibilityAddTraits(.isButton)
             .accessibilityHint(hint)
             .accessibilityAction { open() }
+    }
+}
+
+/// What an alert is to VoiceOver: a button only when there is something to do with it. One view
+/// either way, so that the panel opening does not make it anew.
+private struct AlertActs: ViewModifier {
+    let isButton: Bool
+    let hint: String
+    let action: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .accessibilityAddTraits(isButton ? .isButton : [])
+            .accessibilityHint(hint)
+            .accessibilityAction { action() }
+            .accessibilityRespondsToUserInteraction(isButton)
     }
 }
 
