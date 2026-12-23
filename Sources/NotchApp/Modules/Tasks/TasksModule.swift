@@ -230,11 +230,11 @@ final class TasksModule: NotchModule {
     /// An alert can wait behind the open panel, or for another one, and its task can change while it
     /// waits. Taken back whenever it no longer tells the truth. Called from refresh and after each change.
     private func retractStale() {
-        posted.removeAll { entry in
-            guard !store.plan.stillAnnounces(entry.task, at: moment, calendar: calendar) else { return false }
-            context.retractAlert(entry.alert)
-            return true
-        }
+        let stale = posted.filter { !store.plan.stillAnnounces($0.task, at: moment, calendar: calendar) }
+        guard !stale.isEmpty else { return }
+        // Off the list first: taking an alert back can lead here again, by way of the tab on screen.
+        posted.removeAll { entry in stale.contains { $0.alert == entry.alert } }
+        stale.forEach { context.retractAlert($0.alert) }
     }
 
     func alert(for task: TaskItem, date: Date) -> NotchAlert {
