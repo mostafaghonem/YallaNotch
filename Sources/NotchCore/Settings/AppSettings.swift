@@ -28,6 +28,7 @@ public final class AppSettings {
         static let prayerSound = "settings.prayer.sound"
         static let prayerSoundFile = "settings.prayer.soundFile"
         static let prayerSoundName = "settings.prayer.soundName"
+        static let radioVolume = "settings.radio.volume"
     }
 
     @ObservationIgnored private let defaults: UserDefaults
@@ -107,6 +108,20 @@ public final class AppSettings {
         }
     }
 
+    /// Of the Quran radio alone, from 0 to 1.
+    public var radioVolume: Double {
+        didSet {
+            // Sets itself once more, within bounds, and saves then.
+            let bounded = min(max(radioVolume, 0), 1)
+            guard bounded == radioVolume else {
+                radioVolume = bounded
+                return
+            }
+            // As an object, so that a stand-in store which keeps nothing need override only that.
+            defaults.set(NSNumber(value: radioVolume), forKey: Key.radioVolume)
+        }
+    }
+
     public init(defaults: UserDefaults) {
         self.defaults = defaults
         theme = defaults.string(forKey: Key.theme).flatMap(ThemeID.init) ?? .black
@@ -124,6 +139,7 @@ public final class AppSettings {
         prayerMethod = defaults.string(forKey: Key.prayerMethod).flatMap(PrayerMethod.init) ?? .egyptian
         asrRule = defaults.string(forKey: Key.asrRule).flatMap(AsrRule.init) ?? .standard
         prayerPill = defaults.string(forKey: Key.prayerPill).flatMap(PrayerPillSetting.init) ?? .last30
+        radioVolume = min(max(defaults.object(forKey: Key.radioVolume) as? Double ?? 0.7, 0), 1)
         // Read as objects: `data(forKey:)` would pass by a stand-in store that overrides only this.
         switch defaults.string(forKey: Key.prayerSound) {
         case "none":
