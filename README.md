@@ -81,7 +81,8 @@ and choose Open Anyway in System Settings, Privacy & Security.
 ### Another Mac
 
 The app is not notarized by Apple (that needs a paid developer account). Apple's own check
-rejects the app, so expect another Mac to block a copy of it. Build it on that Mac instead.
+rejects the app, so another Mac blocks a copy of it the first time. Choose Open Anyway as above, or
+build it on that Mac instead.
 
 ## Privacy
 
@@ -177,7 +178,7 @@ scripts/dmg.sh
 ```
 
 It builds the app and writes `YallaNotch-<version>.dmg` to `build/`, replacing an earlier one. With
-`--app <path to YallaNotch.app>` it copies an app you have already built instead. The .dmg runs only
+`--app <path to YallaNotch.app>` it copies an app you have already built instead. The app runs only
 on Macs with Apple silicon and macOS 26 or later.
 
 The app is not notarized by Apple, so on another Mac macOS refuses to open it the first time. The
