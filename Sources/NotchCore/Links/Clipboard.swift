@@ -23,6 +23,18 @@ public struct ClipboardItem: Equatable, Sendable {
     var size: Int { entries.reduce(0) { $0 + $1.data.count } }
 }
 
+/// The only item on the clipboard, as far as it could be read.
+public struct ClipboardReading: Equatable, Sendable {
+    public let item: ClipboardItem
+    /// Every type it has is in `item`, so that putting it back loses nothing.
+    public let isWhole: Bool
+
+    public init(item: ClipboardItem, isWhole: Bool) {
+        self.item = item
+        self.isWhole = isWhole
+    }
+}
+
 /// What the watcher asks of a clipboard. The reads that macOS may stop to ask the user about are
 /// `async`, so that the app does not freeze while it waits for the answer.
 @MainActor
@@ -40,6 +52,9 @@ public protocol Clipboard: AnyObject {
     /// The only item with all its types. Nil when it is larger than `limit` bytes, or cannot be
     /// read and written back whole.
     func original(limit: Int) async -> ClipboardItem?
+    /// The only item with every type that can be read and written back. Nil when none can, or
+    /// they are larger than `limit` bytes.
+    func reading(limit: Int) async -> ClipboardReading?
     /// Replaces the contents with the link, as plain text and as URL. The new count, or nil when
     /// it could not be written.
     func write(link: String) -> Int?

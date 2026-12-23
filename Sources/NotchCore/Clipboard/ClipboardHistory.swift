@@ -132,7 +132,8 @@ public struct ClipboardHistory: Equatable, Sendable {
 
     /// Whether `other` is the cleaned form of `entry`, or `entry` the cleaned form of `other`.
     private func isCleanedSibling(_ other: ClipboardEntry, of entry: ClipboardEntry) -> Bool {
-        guard let text = entry.fullText, let otherText = other.fullText else { return false }
+        // Only links, so that large texts are not decoded and walked through for nothing.
+        guard entry.kind == .link, other.kind == .link, let text = entry.fullText, let otherText = other.fullText else { return false }
         return LinkCleaner.clean(otherText) == text || LinkCleaner.clean(text) == otherText
     }
 

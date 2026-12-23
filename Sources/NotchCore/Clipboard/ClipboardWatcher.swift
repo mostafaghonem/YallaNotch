@@ -23,6 +23,8 @@ public final class ClipboardWatcher {
         let id: UUID
         let item: ClipboardItem
         let since: Date
+        /// The history took the cleaned link, so undoing gives it the original.
+        var isInHistory = false
     }
 
     /// One of the two that the watcher serves.
@@ -89,6 +91,7 @@ public final class ClipboardWatcher {
         guard on != keeping.isOn else { return }
         set(&keeping, on: on)
         if !on {
+            kept?.isInHistory = false
             history = ClipboardHistory()
             cleared = []
         }
@@ -164,17 +167,21 @@ public final class ClipboardWatcher {
         var isLink = false
         if mayClean {
             isLink = await clipboard.looksLikeWebLink()
-            guard run == self.run, clipboard.changeCount() == count else { return }
         }
-        let item = await clipboard.original(limit: CopyFilter.longestEntry)
+        // Read only what is still the copy that was filtered, and only while someone wants it.
+        guard run == self.run, clipboard.changeCount() == count,
+            keepingRun == keeping.run || (isLink && cleaningRun == cleaning.run)
+        else { return }
+        let reading = await clipboard.reading(limit: CopyFilter.longestEntry)
         // Changed in between: nothing is taken from a mixture.
         guard run == self.run, clipboard.changeCount() == count else { return }
-        guard let item else {
+        guard let reading else {
             refreshAccess()
             return
         }
+        let item = reading.item
         var written: ClipboardItem?
-        if isLink, cleaningRun == cleaning.run, item.size <= Self.largestOriginal,
+        if isLink, cleaningRun == cleaning.run, reading.isWhole, item.size <= Self.largestOriginal,
             let text = ClipboardEntry.text(in: item),
             let link = watch?.replacement(for: text, readAt: count, now: clipboard.changeCount())
         {
@@ -188,7 +195,9 @@ public final class ClipboardWatcher {
             entry = await Self.entry(item, at: now())
         }
         guard run == self.run, keepingRun == keeping.run, let entry else { return }
-        history.add(entry)
+        if history.add(entry), written != nil {
+            kept?.isInHistory = true
+        }
     }
 
     @concurrent
@@ -240,12 +249,12 @@ public final class ClipboardWatcher {
     public func restore(_ id: UUID) {
         guard let clipboard, kept?.id == id else { return }
         forgetIfOver(count: clipboard.changeCount())
-        guard let original = kept?.item else { return }
+        guard let original = kept?.item, let isInHistory = kept?.isInHistory else { return }
         kept = nil
         guard let written = clipboard.write(original) else { return }
         wrote(written)
         // It takes the place of the cleaned one, as the newest.
-        if keeping.isOn, let entry = ClipboardEntry(content: original, copiedAt: now()) {
+        if isInHistory, let entry = ClipboardEntry(content: original, copiedAt: now()) {
             history.add(entry)
         }
     }

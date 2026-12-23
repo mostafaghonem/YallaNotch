@@ -90,7 +90,7 @@ struct ClipboardWatcherTests {
     @Test func aCopyIsReadOnceAndKept() async {
         let rig = rig()
         await rig.copy("shopping list")
-        #expect(rig.steps == ["glance", "original"])
+        #expect(rig.steps == ["glance", "reading"])
         #expect(rig.texts == ["shopping list"])
         await rig.watcher.look()
         #expect(rig.texts.count == 1)
@@ -106,14 +106,14 @@ struct ClipboardWatcherTests {
     @Test func aPictureWithTextIsKeptAndNeverCleaned() async {
         let rig = rig(cleans: true)
         await rig.copy(tracked, also: [picture])
-        #expect(rig.steps == ["glance", "original"])
+        #expect(rig.steps == ["glance", "reading"])
         #expect(rig.texts == [tracked])
     }
 
     @Test func aCleanedLinkAppearsOnce() async {
         let rig = rig(cleans: true)
         await rig.copy(tracked)
-        #expect(rig.steps == ["glance", "detect", "original", "write"])
+        #expect(rig.steps == ["glance", "detect", "reading", "write"])
         #expect(rig.texts == [cleaned])
         #expect(rig.watcher.history.entries.first?.content.entries.map(\.type)
             == ["public.utf8-plain-text", "public.url"])
@@ -194,7 +194,7 @@ struct ClipboardWatcherTests {
         #expect(rig.texts == [cleaned, "first"])
     }
 
-    @Test(arguments: ["glance", "original"])
+    @Test(arguments: ["glance", "reading"])
     func aCopyMadeMeanwhileIsTakenOnItsOwnTurn(step: String) async {
         let rig = rig()
         rig.clipboard.during[step] = { rig.clipboard.copy("second") }
@@ -204,7 +204,7 @@ struct ClipboardWatcherTests {
         #expect(rig.texts == ["second"])
     }
 
-    @Test(arguments: ["glance", "detect", "original"])
+    @Test(arguments: ["glance", "detect", "reading"])
     func switchingTheHistoryOffMeanwhileKeepsNothingAndStillCleans(step: String) async {
         let rig = rig(cleans: true)
         rig.clipboard.during[step] = { rig.watcher.setKeepsHistory(false) }
@@ -213,7 +213,7 @@ struct ClipboardWatcherTests {
         #expect(rig.clipboard.text == cleaned)
     }
 
-    @Test(arguments: ["glance", "detect", "original"])
+    @Test(arguments: ["glance", "detect", "reading"])
     func offAndOnAgainMeanwhileKeepsNothing(step: String) async {
         let rig = rig(cleans: true)
         rig.clipboard.during[step] = {
@@ -224,13 +224,60 @@ struct ClipboardWatcherTests {
         #expect(rig.watcher.history.entries.isEmpty)
     }
 
-    @Test(arguments: ["glance", "detect", "original"])
+    @Test(arguments: ["glance", "detect", "reading"])
     func switchingCleaningOffMeanwhileStillKeepsTheCopy(step: String) async {
         let rig = rig(cleans: true)
         rig.clipboard.during[step] = { rig.watcher.setCleansLinks(false) }
         await rig.copy(tracked)
         #expect(rig.clipboard.text == tracked)
         #expect(rig.texts == [tracked])
+    }
+
+    @Test func aConcealedCopyMadeMeanwhileIsNeverRead() async {
+        let rig = rig()
+        rig.clipboard.during["glance"] = {
+            rig.clipboard.copy("secret", also: [.init(type: "org.nspasteboard.ConcealedType", data: Data())])
+        }
+        await rig.copy("first")
+        #expect(rig.steps == ["glance"])
+        await rig.watcher.look()
+        #expect(!rig.clipboard.asked.contains("reading"))
+        #expect(rig.watcher.history.entries.isEmpty)
+    }
+
+    @Test func whatIsNoLinkIsNotReadOnceTheHistoryIsOff() async {
+        let rig = rig(cleans: true)
+        rig.clipboard.isLink = false
+        rig.clipboard.during["detect"] = { rig.watcher.setKeepsHistory(false) }
+        await rig.copy("a note")
+        #expect(rig.steps == ["glance", "detect"])
+    }
+
+    @Test func aPictureIsReadOnceAndNeverAskedAbout() async {
+        let rig = rig(cleans: true)
+        rig.clipboard.put([picture])
+        await rig.watcher.look()
+        #expect(rig.steps == ["glance", "reading"])
+        #expect(rig.watcher.history.entries.map(\.kind) == [.image])
+    }
+
+    @Test func aLinkReadOnlyInPartIsKeptAndNotCleaned() async {
+        let rig = rig(cleans: true)
+        rig.clipboard.readingIsWhole = false
+        await rig.copy(tracked)
+        #expect(!rig.clipboard.asked.contains("write"))
+        #expect(rig.texts == [tracked])
+    }
+
+    @Test(arguments: [false, true])
+    func undoAddsNothingTheHistoryNeverHeld(offAndOnAgain: Bool) async throws {
+        let rig = rig(cleans: true, keeps: offAndOnAgain)
+        await rig.copy(tracked)
+        rig.watcher.setKeepsHistory(false)
+        rig.watcher.setKeepsHistory(true)
+        rig.watcher.restore(try #require(rig.alerts.first))
+        #expect(rig.clipboard.text == tracked)
+        #expect(rig.watcher.history.entries.isEmpty)
     }
 
     @Test func goingAwayStopsButKeepsTheHistory() async {

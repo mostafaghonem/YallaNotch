@@ -115,6 +115,18 @@ struct SystemClipboardTests {
         }
     }
 
+    /// Some apps declare a type and never give it. The history takes the rest.
+    @Test func aTypeNeverGivenIsSkippedByTheHistoryAlone() async throws {
+        try await withPasteboard { pasteboard, clipboard in
+            pasteboard.declareTypes([.string, custom], owner: nil)
+            pasteboard.setString(tracked, forType: .string)
+            #expect(await clipboard.original(limit: .max) == nil)
+            let reading = try #require(await clipboard.reading(limit: .max))
+            #expect(!reading.isWhole)
+            #expect(reading.item.entries.map(\.type) == ["public.utf8-plain-text"])
+        }
+    }
+
     /// The whole feature on a real pasteboard: copy, clean, undo.
     @Test func cleansAndRestoresOnARealPasteboard() async throws {
         try await withPasteboard { pasteboard, clipboard in

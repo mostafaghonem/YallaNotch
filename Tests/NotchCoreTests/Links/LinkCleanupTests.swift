@@ -70,6 +70,14 @@ final class FakeClipboard: Clipboard {
         return !originalRefused && item.entries.reduce(0) { $0 + $1.data.count } <= limit ? item : nil
     }
 
+    var readingIsWhole = true
+
+    func reading(limit: Int) async -> ClipboardReading? {
+        note("reading")
+        guard !originalRefused, item.entries.reduce(0, { $0 + $1.data.count }) <= limit else { return nil }
+        return .init(item: item, isWhole: readingIsWhole)
+    }
+
     func write(link: String) -> Int? {
         note("write")
         count += 1

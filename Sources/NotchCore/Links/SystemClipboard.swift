@@ -20,7 +20,13 @@ public final class SystemClipboard: Clipboard {
 
     public func readText() async -> String? { await Self.text(name) }
 
-    public func original(limit: Int) async -> ClipboardItem? { await Self.item(name, limit: limit) }
+    public func original(limit: Int) async -> ClipboardItem? {
+        await Self.read(name, limit: limit, skipsUnreadable: false)?.item
+    }
+
+    public func reading(limit: Int) async -> ClipboardReading? {
+        await Self.read(name, limit: limit, skipsUnreadable: true)
+    }
 
     public func write(link: String) -> Int? {
         let item = NSPasteboardItem()
@@ -73,20 +79,30 @@ public final class SystemClipboard: Clipboard {
         return pasteboard.string(forType: .string) ?? pasteboard.string(forType: .URL)
     }
 
+    /// A type can be declared and never given. Without `skipsUnreadable`, one such type gives nil.
     @concurrent
-    private nonisolated static func item(_ name: NSPasteboard.Name, limit: Int) async -> ClipboardItem? {
+    private nonisolated static func read(
+        _ name: NSPasteboard.Name, limit: Int, skipsUnreadable: Bool
+    ) async -> ClipboardReading? {
         guard let items = NSPasteboard(name: name).pasteboardItems, items.count == 1, let item = items.first
         else { return nil }
         var entries: [ClipboardItem.Entry] = []
         var size = 0
+        var isWhole = true
         for type in item.types {
-            guard let data = item.data(forType: type) else { return nil }
+            guard let data = item.data(forType: type),
+                NSPasteboardItem().setData(data, forType: type)
+            else {
+                // What could not be put back is not taken away.
+                guard skipsUnreadable else { return nil }
+                isWhole = false
+                continue
+            }
             size += data.count
             guard size <= limit else { return nil }
             entries.append(.init(type: type.rawValue, data: data))
         }
-        let result = ClipboardItem(entries: entries)
-        // What could not be put back is not taken away.
-        return pasteboardItem(result) == nil ? nil : result
+        guard !entries.isEmpty || !skipsUnreadable else { return nil }
+        return ClipboardReading(item: ClipboardItem(entries: entries), isWhole: isWhole)
     }
 }
