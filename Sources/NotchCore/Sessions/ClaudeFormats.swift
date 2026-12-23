@@ -47,8 +47,10 @@ public enum ClaudeAgents {
             guard let array = (try? JSONSerialization.jsonObject(with: Data(bytes[start...end]))) as? [Any] else {
                 continue
             }
-            let agents = array.compactMap(agent)
-            return agents.isEmpty && !array.isEmpty ? nil : agents
+            // A stopped one can still be listed for a moment, and is no running session.
+            let running = array.filter { ($0 as? [String: Any])?["state"] as? String != "stopped" }
+            let agents = running.compactMap(agent)
+            return agents.isEmpty && !running.isEmpty ? nil : agents
         }
         return nil
     }

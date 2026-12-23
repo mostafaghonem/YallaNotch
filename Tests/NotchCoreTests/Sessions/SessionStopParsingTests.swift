@@ -43,6 +43,20 @@ struct SessionStopParsingTests {
         for entry in entries { #expect(try stop(entry) == nil, "\(entry)") }
     }
 
+    @Test func aStoppedEntryIsNoRunningSession() throws {
+        let output = Data("""
+            [{"sessionId":"a","state":"stopped","kind":"background","id":"a1"},
+             {"sessionId":"b","state":"done"},{"sessionId":"c","state":"failed"}]
+            """.utf8)
+        #expect(ClaudeAgents.parse(output)?.map(\.id) == ["b", "c"])
+    }
+
+    /// The last session was stopped: the list was read, and it is empty.
+    @Test func onlyStoppedEntriesAreAnEmptyList() {
+        #expect(ClaudeAgents.parse(Data(#"[{"sessionId":"a","state":"stopped"},{"state":"stopped"}]"#.utf8)) == [])
+        #expect(ClaudeAgents.parse(Data(#"[{"state":"stopped"},{"other":1}]"#.utf8)) == nil)
+    }
+
     @Test func theRowCarriesItAlsoWhenNothingElseIsKnown() async throws {
         let box = try SessionSandbox()
         defer { box.remove() }
