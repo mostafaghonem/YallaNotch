@@ -485,4 +485,27 @@ struct TaskHomeListTests {
         #expect(home.hidden == 1)
         expectTaskSteady(plan, from: moment, calendar)
     }
+
+    /// A task ticked on Home keeps its place, although the window would now start further on.
+    @Test func keptTasksStayInTheirPlacesAfterATick() {
+        let plan = day(done: 2)
+        let moment = cairoAt(22, 10, 30)
+        #expect(titles(plan.homeList(at: moment, calendar: calendar, limit: 2).tasks) == ["d", "e"])
+        let kept = [plan.items[2].id, plan.items[3].id]
+        let home = plan.homeList(at: moment, calendar: calendar, limit: 2, keeping: kept)
+        #expect(titles(home.tasks) == ["c", "d"])
+        #expect(home.hidden == 3)
+        #expect(home.done == 1)
+        #expect(home.total == 5)
+    }
+
+    @Test func keptTasksThatAreGoneAreNotShownAndNoneLeftMeansAFreshWindow() {
+        let plan = day()
+        let moment = cairoAt(22, 10, 30)
+        let some = plan.homeList(at: moment, calendar: calendar, limit: 2, keeping: [plan.items[0].id, UUID()])
+        #expect(titles(some.tasks) == ["a"])
+        #expect(some.hidden == 4)
+        let none = plan.homeList(at: moment, calendar: calendar, limit: 2, keeping: [UUID()])
+        #expect(titles(none.tasks) == ["c", "d"])
+    }
 }

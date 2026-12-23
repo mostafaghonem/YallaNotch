@@ -60,12 +60,19 @@ public struct TaskPlan: Equatable, Sendable {
 
     /// When all fit, all are shown. Otherwise the window starts at the running task, else the next one,
     /// else it is the last ones, and it is always full, so a window at the end moves back.
-    public func homeList(at moment: Date, calendar: Calendar, limit: Int) -> HomeList {
+    ///
+    /// `keeping` names the tasks that were shown before one of them was ticked: they stay, so that the
+    /// tick can be taken back. When none of them is left in today's list, the window is chosen afresh.
+    public func homeList(at moment: Date, calendar: Calendar, limit: Int, keeping: [UUID] = []) -> HomeList {
         let all = today(at: moment, calendar: calendar)
         let total = all.count
         let done = all.filter(\.isDone).count
         guard limit >= 1 else {
             return HomeList(tasks: [], hidden: total, done: done, total: total)
+        }
+        let kept = Array(all.filter { keeping.contains($0.id) }.prefix(limit))
+        if !kept.isEmpty {
+            return HomeList(tasks: kept, hidden: total - kept.count, done: done, total: total)
         }
         guard total > limit else {
             return HomeList(tasks: all, hidden: 0, done: done, total: total)
