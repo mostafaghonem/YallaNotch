@@ -11,38 +11,32 @@ public struct TaskStore: Sendable {
         case notSaved
     }
 
-    private struct Saved: Codable {
+    private struct Saved: Codable, Sendable {
         var items: [TaskItem]
     }
 
     public private(set) var plan = TaskPlan(items: [])
-    public private(set) var trouble: Trouble?
     /// Deleted, and where each was, while that can still be undone. Latest last.
     private var removed: [(item: TaskItem, index: Int)] = []
-    private let file: URL?
-    private var canSave = true
+    private var storage: SavedFile<Saved>
 
     public init(file: URL?) {
-        self.file = file
+        storage = SavedFile(url: file)
+    }
+
+    public var trouble: Trouble? {
+        switch storage.trouble {
+        case .setAside?: .setAside
+        case .unreadable?: .unreadable
+        case .notSaved?: .notSaved
+        case nil: nil
+        }
     }
 
     public var canUndo: Bool { !removed.isEmpty }
 
     public mutating func load(now: Date, calendar: Calendar) {
-        guard let file else { return }
-        let data: Data
-        do {
-            data = try Data(contentsOf: file)
-        } catch CocoaError.fileReadNoSuchFile {
-            return
-        } catch {
-            giveUp()
-            return
-        }
-        guard let saved = try? JSONDecoder().decode(Saved.self, from: data) else {
-            if setAside(file) { trouble = .setAside } else { giveUp() }
-            return
-        }
+        guard let saved = storage.load() else { return }
         plan = TaskPlan(items: saved.items)
         dropOldDone(now: now, calendar: calendar)
     }
@@ -87,7 +81,7 @@ public struct TaskStore: Sendable {
 
     /// A damaged file set aside is news once; what stops saving stays said.
     public mutating func forgetSetAside() {
-        if trouble == .setAside { trouble = nil }
+        storage.forgetSetAside()
     }
 
     public mutating func dropOldDone(now: Date, calendar: Calendar) {
@@ -97,33 +91,7 @@ public struct TaskStore: Sendable {
         save()
     }
 
-    private mutating func giveUp() {
-        canSave = false
-        trouble = .unreadable
-    }
-
-    /// Moves a damaged file to a name that is free, so that none set aside before is lost.
-    private func setAside(_ file: URL) -> Bool {
-        let folder = file.deletingLastPathComponent()
-        let name = file.deletingPathExtension().lastPathComponent
-        for number in 1...100 {
-            let suffix = number == 1 ? "" : "-\(number)"
-            let target = folder.appending(path: "\(name).damaged\(suffix).\(file.pathExtension)")
-            // Fails when the target is taken.
-            if (try? FileManager.default.moveItem(at: file, to: target)) != nil { return true }
-        }
-        return false
-    }
-
     private mutating func save() {
-        guard canSave, let file else { return }
-        do {
-            try FileManager.default.createDirectory(
-                at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try JSONEncoder().encode(Saved(items: plan.items)).write(to: file, options: .atomic)
-            if trouble == .notSaved { trouble = nil }
-        } catch {
-            trouble = .notSaved
-        }
+        storage.save(Saved(items: plan.items))
     }
 }
