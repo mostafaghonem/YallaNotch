@@ -75,10 +75,14 @@ may ask for the permissions again after each update.
 
 To update, get the new source, run `scripts/install.sh` again, and open YallaNotch again.
 
+If someone gave you a `.dmg` file, open it, drag YallaNotch to Applications, then open it from there
+and choose Open Anyway in System Settings, Privacy & Security.
+
 ### Another Mac
 
 The app is not notarized by Apple (that needs a paid developer account). Apple's own check
-rejects the app, so expect another Mac to block a copy of it. Build it on that Mac instead.
+rejects the app, so another Mac blocks a copy of it the first time. Choose Open Anyway as above, or
+build it on that Mac instead.
 
 ## Privacy
 
@@ -166,3 +170,16 @@ swift scripts/make-icon.swift              # redraws Support/AppIcon.icns
   [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter) (BSD 3-Clause), which runs
   in `/usr/bin/perl`. Prayer times come from [Adhan](https://github.com/batoulapps/adhan-swift)
   (MIT). Both licences ship in the app and show under Settings, About.
+
+### Make a .dmg
+
+```sh
+scripts/dmg.sh
+```
+
+It builds the app and writes `YallaNotch-<version>.dmg` to `build/`, replacing an earlier one. With
+`--app <path to YallaNotch.app>` it copies an app you have already built instead. The app runs only
+on Macs with Apple silicon and macOS 26 or later.
+
+The app is not notarized by Apple, so on another Mac macOS refuses to open it the first time. The
+person then has to choose Open Anyway in System Settings, Privacy & Security.

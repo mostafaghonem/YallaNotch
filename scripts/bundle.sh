@@ -29,6 +29,15 @@ fi
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$bin_dir/YallaNotch" "$app/Contents/MacOS/YallaNotch"
+if [[ "$config" == release ]]; then
+    # The paths of the Mac it was built on do not belong in an app that is passed on.
+    strip_log="$(strip -S "$app/Contents/MacOS/YallaNotch" 2>&1)" || {
+        echo "$strip_log" >&2
+        exit 1
+    }
+    # strip always warns that the linker's ad-hoc signature is gone; the app is signed again below.
+    if [[ -n "$strip_log" ]]; then grep -v 'code signature' <<<"$strip_log" >&2 || true; fi
+fi
 cp Support/Info.plist "$app/Contents/Info.plist"
 cp Support/AppIcon.icns "$app/Contents/Resources/"
 for lproj in Resources/*.lproj; do
