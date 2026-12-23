@@ -54,6 +54,8 @@ Cognitive load is low to moderate: two of eight checks fail (nine tabs, and more
 | P3 | Two Settings texts had Arabic digits typed in, wrong for the Emirates; the path arrows pointed backwards | Fixed in Task 11 |
 | P3 | "Claude Code could not be read" does not say what to do | Fixed in Task 18 |
 | P1 | Taking a file off the tray deleted the tray's own copy for good, which can be the only one, and "Clear tray" said that files stay where they are | Fixed in Task 18: copies go to the Trash, and the text says so |
+| P2 | Going quickly from the tray to Tasks could end the typing there | Fixed in the final review |
+| P3 | A waiting task alert kept an old title or end time | Fixed in the final review: it is taken back |
 | P2 | A plain Delete could take a file off the tray by accident | Fixed before it was merged: Command-Delete, as in the Finder |
 | P3 | If the Trash refuses a copy, it stays in the tray's folder and nothing lists it | Accepted: rare, and the file is not lost |
 | P3 | The tray's Undo, Clear and AirDrop buttons, and the tabs, may not be reachable by keyboard | Accepted for now: to be tried on a real screen |
@@ -75,7 +77,8 @@ Closed from phase 3: Increase Contrast, the glass tint, and the memory use of th
 - The link cleaner was tried on 48 links outside its own tests.
 - Cleaned links: with the switch off, the clipboard is never opened. Tests use a private pasteboard only. Twelve faults planted in the rules: ten caught, the other two have tests now.
 - AirDrop: only "sent" is announced. "Received" needs a real transfer to find out whether it can be noticed.
-- Polish: 709 tests; eight faults planted in the new rules were all caught.
+- Final review: a fresh clone builds by the README's steps. A test copy ran for a minute at 16 MB with no measurable processor time while idle, and quit with no helper left behind. The saved tray format is unchanged since the owner's open copy.
+- Polish: 710 tests; eight faults planted in the new rules were all caught.
 
 ## Live checks for the owner
 
