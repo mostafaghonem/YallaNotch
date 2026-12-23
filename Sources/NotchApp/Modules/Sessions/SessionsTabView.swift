@@ -41,17 +41,26 @@ struct SessionsTabView: View {
         }
     }
 
+    /// The rows are of fixed heights, so how tall the list is follows from their number.
+    private var scrolls: Bool {
+        let notes = module.unreadable.count
+        let rows = module.rows.count
+        let height = CGFloat(notes) * Row.noteHeight + CGFloat(rows) * Row.height
+            + CGFloat(max(0, notes + rows - 1)) * Row.spacing
+        return height > Theme.Metrics.contentSize.height
+    }
+
     private var list: some View {
         HStack(spacing: 4) {
             ScrollView {
-                LazyVStack(spacing: 4) {
+                LazyVStack(spacing: Row.spacing) {
                     ForEach(module.unreadable, id: \.self) { tool in
                         Text(module.unreadableText(tool))
                             .font(Theme.Fonts.detail)
                             .foregroundStyle(theme.textSecondary)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.horizontal, 10)
-                            .frame(height: 22)
+                            .frame(height: Row.noteHeight)
                     }
                     ForEach(module.rows) { row in
                         ZStack {
@@ -76,14 +85,17 @@ struct SessionsTabView: View {
             } action: { _, new in
                 more = new
             }
-            VStack {
-                arrow("chevron.up", isShown: more.above)
-                Spacer()
-                arrow("chevron.down", isShown: more.below)
+            // Only for a list that scrolls, so that the rows otherwise reach the inset.
+            if scrolls {
+                VStack {
+                    arrow("chevron.up", isShown: more.above)
+                    Spacer()
+                    arrow("chevron.down", isShown: more.below)
+                }
+                .frame(width: 12)
+                .padding(.vertical, 4)
+                .accessibilityHidden(true)
             }
-            .frame(width: 12)
-            .padding(.vertical, 4)
-            .accessibilityHidden(true)
         }
     }
 
@@ -98,6 +110,9 @@ struct SessionsTabView: View {
 private enum Row {
     /// Four rows fill the height, and the question takes the place of one without moving the rest.
     static let height: CGFloat = 37
+    static let spacing: CGFloat = 4
+    /// What says that a tool's sessions could not be read.
+    static let noteHeight: CGFloat = 22
     static let textHeight: CGFloat = 31
     static let sideWidth: CGFloat = 220
     static let buttonSize: CGFloat = 24
