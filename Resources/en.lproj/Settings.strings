@@ -26,7 +26,7 @@
 "activities.pills" = "Beside the closed notch";
 "activities.alerts" = "Alerts";
 "activities.tabs" = "Tabs";
-"activities.tabs.detail" = "Hiding a tab also removes what it adds to Home. Its pill and alerts have their own switches.";
+"activities.tabs.detail" = "Hiding a tab also removes what it adds to Home. Its pill and alerts have their own switches. Hiding Clipboard also stops it and forgets every copy.";
 "pill.timer" = "Timer and Pomodoro";
 "pill.timer.detail" = "The time left, while a timer is on.";
 "pill.prayer" = "Prayer";
