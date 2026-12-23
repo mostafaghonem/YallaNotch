@@ -1,0 +1,33 @@
+"tab.title" = "Quick settings";
+
+"tile.keepAwake" = "Don't Sleep";
+"tile.darkMode" = "Dark mode";
+"tile.muteSound" = "Mute sound";
+"tile.muteMicrophone" = "Mute microphone";
+"tile.hideDock" = "Hide the Dock";
+"tile.screenshot" = "Screenshot";
+"tile.displayOff" = "Turn off display";
+"tile.screenSaver" = "Screen saver";
+
+"state.on" = "On";
+"state.off" = "Off";
+"state.unknown" = "Not known";
+"state.working" = "Changing…";
+"state.onUntil" = "Until %@";
+"state.onUntilOff" = "Until turned off";
+"state.didNotTake" = "Did not change";
+"state.refused" = "Not allowed";
+"state.noAnswer" = "No answer yet";
+"state.noOutput" = "No output to mute";
+"state.noMicrophone" = "No microphone";
+"state.cannotMute" = "Cannot be muted";
+
+"keepAwake.options" = "How long";
+"keepAwake.title" = "Keep this Mac awake for";
+"keepAwake.untilOff" = "Until off";
+"keepAwake.lid" = "Closing the lid still puts the Mac to sleep.";
+
+"header.left" = "Don't Sleep is on, %@ left.";
+"header.untilOff" = "Don't Sleep is on until turned off.";
+
+"settings.open" = "Open Automation Settings";

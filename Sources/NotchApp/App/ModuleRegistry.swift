@@ -13,6 +13,7 @@ enum ModuleRegistry {
         (.clipboard, { ClipboardModule(context: $0, clipboard: sharedClipboard($0)) }),
         (.camera, { CameraModule(context: $0) }),
         (.sessions, { SessionsModule(context: $0) }),
+        (.quickSettings, { QuickSettingsModule(context: $0) }),
         (.battery, { BatteryModule(context: $0) }),
         (.links, { LinksModule(context: $0, clipboard: sharedClipboard($0)) }),
     ]
@@ -48,6 +49,7 @@ enum ModuleRegistry {
                 guard pinned != isPinned else { return }
                 isPinned = pinned
                 context.setPinned(pinned)
-            })
+            },
+            closePanel: context.closePanel)
     }
 }

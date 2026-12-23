@@ -1,0 +1,33 @@
+"tab.title" = "الإعدادات السريعة";
+
+"tile.keepAwake" = "منع السكون";
+"tile.darkMode" = "المظهر الداكن";
+"tile.muteSound" = "كتم الصوت";
+"tile.muteMicrophone" = "كتم الميكروفون";
+"tile.hideDock" = "إخفاء Dock";
+"tile.screenshot" = "لقطة شاشة";
+"tile.displayOff" = "إطفاء الشاشة";
+"tile.screenSaver" = "شاشة التوقف";
+
+"state.on" = "مفعَّل";
+"state.off" = "متوقف";
+"state.unknown" = "غير معروف";
+"state.working" = "جارٍ التغيير…";
+"state.onUntil" = "حتى %@";
+"state.onUntilOff" = "حتى توقفه";
+"state.didNotTake" = "لم يتغيّر";
+"state.refused" = "غير مسموح";
+"state.noAnswer" = "لا رد بعد";
+"state.noOutput" = "لا مخرج يقبل الكتم";
+"state.noMicrophone" = "لا يوجد ميكروفون";
+"state.cannotMute" = "لا يمكن كتمه";
+
+"keepAwake.options" = "المدة";
+"keepAwake.title" = "إبقاء هذا الـ Mac مستيقظًا لمدة";
+"keepAwake.untilOff" = "حتى الإيقاف";
+"keepAwake.lid" = "إغلاق الغطاء يُدخل الـ Mac في السكون مع ذلك.";
+
+"header.left" = "منع السكون مفعَّل، المتبقي %@.";
+"header.untilOff" = "منع السكون مفعَّل حتى توقفه.";
+
+"settings.open" = "فتح إعدادات الأتمتة";

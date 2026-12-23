@@ -69,6 +69,16 @@ final class DisplayCoordinator: NSObject {
         refresh()
     }
 
+    /// Closes every open surface, as Escape does, also one that a module holds open. A pointer
+    /// still over it opens it again only after it has left.
+    func closeSurfaces() {
+        for entry in controllers where entry.controller.model.isExpanded {
+            // Without a pointer to report that it left, say so, or the next hover is ignored: VoiceOver
+            // opens a surface the pointer never entered. A pointer really over it sends no new entry.
+            entry.controller.model.send([.escape, .pointerExited])
+        }
+    }
+
     private func observe(
         _ center: NotificationCenter, _ name: Notification.Name,
         action: @escaping (DisplayCoordinator) -> Void
