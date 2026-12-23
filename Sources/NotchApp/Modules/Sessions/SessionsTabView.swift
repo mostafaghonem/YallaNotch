@@ -159,7 +159,7 @@ private struct SessionRowView: View {
     private var stateColour: Color {
         guard !row.isGone else { return theme.textSecondary }
         return switch row.session.state {
-        case .working: theme.accent
+        case .working: theme.tint(.blue)
         case .waiting: theme.textPrimary
         case .idle, nil: theme.textSecondary
         }

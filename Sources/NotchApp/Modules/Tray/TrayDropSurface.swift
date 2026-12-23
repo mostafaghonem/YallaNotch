@@ -15,7 +15,11 @@ struct TrayDropSurface: View {
         ZStack {
             TrayDropArea(module: module)
             if module.dragZone != nil {
-                shape.strokeBorder(module.dragZone == .full ? theme.warning : theme.accent, lineWidth: 2)
+                // Full is also dashed: yellow and orange are close.
+                let isFull = module.dragZone == .full
+                shape.strokeBorder(
+                    isFull ? theme.warning : theme.accent,
+                    style: StrokeStyle(lineWidth: 2, dash: isFull ? [8, 6] : []))
                     .padding(.vertical, inset)
                     .padding(.horizontal, Theme.Metrics.surfaceTopRadius.expanded + inset)
                     .allowsHitTesting(false)

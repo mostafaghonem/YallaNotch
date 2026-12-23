@@ -26,7 +26,7 @@ enum ShellSnapshots: SnapshotProviding {
 
         let timer = SampleModule(.timer, pill: ModulePill(
             kind: .timer, activatedAt: SnapshotScene.date,
-            leading: AnyView(Image(systemName: "timer").font(Theme.Fonts.icon).foregroundStyle(Theme(.black).accent)),
+            leading: AnyView(Image(systemName: "timer").font(Theme.Fonts.icon).foregroundStyle(Theme(.black).tint(.orange))),
             trailing: AnyView(Text(elapsed))))
         let music = SampleModule(.music, pill: ModulePill(
             kind: .music, activatedAt: SnapshotScene.date,
@@ -41,14 +41,14 @@ enum ShellSnapshots: SnapshotProviding {
             (.tray, "tray", "Tray"), (.camera, "web.camera", "Camera"), (.sessions, "terminal", "Sessions"),
         ]
         let tabs = nine.map { id, symbol, table in
-            SampleModule(id, tab: ModuleTab(symbol: symbol, titleKey: "tab.title", table: table))
+            SampleModule(id, tab: ModuleTab(symbol: symbol, titleKey: "tab.title", table: table, tint: .yellow))
         }
         func labelled(_ id: ModuleID, geometry: NotchGeometry = SnapshotScene.notched) -> AnyView {
             SnapshotScene.expanded(context: context, modules: tabs, tab: .tasks, geometry: geometry, labelled: id)
         }
 
         // The shared tabs inside a tab, with two and three choices, on the surface and on a card.
-        let shared = SampleModule(.timer, tab: ModuleTab(symbol: "timer", titleKey: "tab.title", table: "Timer"))
+        let shared = SampleModule(.timer, tab: ModuleTab(symbol: "timer", titleKey: "tab.title", table: "Timer", tint: .orange))
         let two: [InnerTabs<Int>.Item] = [
             .init(id: 0, title: text("Music", "الموسيقى"), symbol: "music.note"),
             .init(id: 1, title: text("Quran Radio", "إذاعة القرآن الكريم")),

@@ -90,7 +90,7 @@ struct PrayerTabView: View {
             // Keeps its line when empty, so that the columns stay level.
             Text(marker ?? " ")
                 .font(Theme.Fonts.detailEmphasis)
-                .foregroundStyle(theme.accent)
+                .foregroundStyle(theme.tint(.green))
         }
         .foregroundStyle(colour)
         .lineLimit(1)

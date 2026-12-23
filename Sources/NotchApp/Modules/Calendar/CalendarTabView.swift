@@ -201,7 +201,7 @@ private struct EventList: View {
                 if isCurrent, let state {
                     Text(state)
                         .font(Theme.Fonts.detailEmphasis)
-                        .foregroundStyle(theme.accent)
+                        .foregroundStyle(theme.positive)
                         .layoutPriority(1)
                 }
             }

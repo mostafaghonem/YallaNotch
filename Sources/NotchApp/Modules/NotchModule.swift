@@ -5,6 +5,8 @@ struct ModuleTab {
     let symbol: String
     let titleKey: String
     let table: String
+    /// The feature's own colour.
+    let tint: ThemeTint
 }
 
 struct ModulePill {
