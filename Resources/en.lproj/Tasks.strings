@@ -12,7 +12,6 @@
 "action.edit" = "Edit";
 
 "list.label" = "Tasks";
-"list.tomorrow" = "Tomorrow";
 "list.earlier" = "Earlier";
 "list.empty" = "Nothing for today.";
 "list.empty.detail" = "Write a task above and press Return.";
@@ -21,8 +20,20 @@
 "state.done" = "Done";
 "state.notDone" = "Not done";
 
-"card.startsAt" = "At %@";
-"card.until" = "until %@";
+"day.label" = "Day";
+"day.today" = "Today";
+"day.tomorrow" = "Tomorrow";
+"day.previousMonth" = "Previous month";
+"day.nextMonth" = "Next month";
+"day.hasTasks" = "has tasks";
+"action.back" = "Back";
+
+"card.title" = "Today’s tasks";
+"card.count" = "Today’s tasks, %1$@ of %2$@ done";
+"card.fraction" = "%1$@/%2$@";
+"card.more" = "+%@";
+"card.more.spoken" = "%@ more";
+"card.add" = "Add a task";
 "card.hint" = "Opens Tasks";
 
 "alert.message" = "Now: %@";

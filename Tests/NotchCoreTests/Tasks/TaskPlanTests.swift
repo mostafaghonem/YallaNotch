@@ -54,69 +54,14 @@ struct TaskPlanTests {
         #expect(today.isDisjoint(with: earlier))
     }
 
-    @Test func homeIsTheRunningTaskThatStartedLast() {
-        let a = makeTask("a", day: 22, from: (10, 0), to: (11, 0))
-        let b = makeTask("b", day: 22, from: (10, 30), to: (10, 45))
-        let c = makeTask("c", day: 22, from: (10, 30), to: (11, 30), done: true)
-        let plan = TaskPlan(items: [a, b, c])
-        #expect(plan.forHome(at: cairoAt(22, 10, 42), calendar: calendar)?.title == "b")
-        expectTaskSteady(plan, from: cairoAt(22, 10, 42), calendar)
-    }
-
-    @Test func homeTiesOnStartGoToTheEarlierEnd() {
-        let second = makeTask("second", day: 22, from: (10, 30), to: (11, 30))
-        let first = makeTask("first", day: 22, from: (10, 30), to: (11, 0))
-        let plan = TaskPlan(items: [second, first])
-        #expect(plan.forHome(at: cairoAt(22, 10, 42), calendar: calendar)?.title == "first")
-    }
-
-    @Test func homeTiesOnStartAndEndGoToTheFirstInItems() {
-        let x = makeTask("x", day: 22, from: (10, 30), to: (11, 0))
-        let y = makeTask("y", day: 22, from: (10, 30), to: (11, 0))
-        let plan = TaskPlan(items: [x, y])
-        #expect(plan.forHome(at: cairoAt(22, 10, 42), calendar: calendar)?.title == "x")
-        #expect(TaskPlan(items: [y, x]).forHome(at: cairoAt(22, 10, 42), calendar: calendar)?.title == "y")
-    }
-
-    @Test func overlappingTasksAreAllTodayAndTheLatestStartedIsHome() {
+    @Test func overlappingTasksAreAllToday() {
         let a = makeTask("A", day: 22, from: (9, 0), to: (12, 0))
         let b = makeTask("B", day: 22, from: (10, 0), to: (11, 0))
         let c = makeTask("C", day: 22, from: (10, 30), to: (10, 45))
         let plan = TaskPlan(items: [a, b, c])
         let moment = cairoAt(22, 10, 40)
         #expect(titles(plan.today(at: moment, calendar: calendar)) == ["A", "B", "C"])
-        #expect(plan.forHome(at: moment, calendar: calendar)?.title == "C")
         expectTaskSteady(plan, from: moment, calendar)
-    }
-
-    @Test func homeTakesAnUndoneTaskStartingWithinSixtyMinutesInclusive() {
-        let soon = makeTask("soon", day: 22, from: (11, 42), to: (12, 0))
-        let plan = TaskPlan(items: [soon])
-        #expect(plan.forHome(at: cairoAt(22, 10, 42), calendar: calendar)?.title == "soon")
-        #expect(plan.forHome(at: cairoAt(22, 10, 42).addingTimeInterval(-1), calendar: calendar) == nil)
-        expectTaskSteady(plan, from: cairoAt(22, 10, 42).addingTimeInterval(-1), calendar)
-    }
-
-    @Test func homeTakesTheSoonestUpcomingTask() {
-        let later = makeTask("later", day: 22, from: (11, 30), to: (12, 0))
-        let soonest = makeTask("soonest", day: 22, from: (11, 0), to: (11, 30))
-        let plan = TaskPlan(items: [later, soonest])
-        #expect(plan.forHome(at: cairoAt(22, 10, 42), calendar: calendar)?.title == "soonest")
-    }
-
-    @Test func homePrefersARunningTaskToAnUpcomingOne() {
-        let upcoming = makeTask("upcoming", day: 22, from: (11, 0), to: (11, 30))
-        let running = makeTask("running", day: 22, from: (10, 0), to: (11, 0))
-        let plan = TaskPlan(items: [upcoming, running])
-        #expect(plan.forHome(at: cairoAt(22, 10, 42), calendar: calendar)?.title == "running")
-    }
-
-    @Test func homeLooksAtTomorrowsEarlyTaskFromSixtyMinutesBeforeMidnight() {
-        let tomorrow = makeTask("tomorrow", day: 23, from: (0, 10), to: (0, 30))
-        let plan = TaskPlan(items: [tomorrow])
-        #expect(plan.forHome(at: cairoAt(22, 22), calendar: calendar) == nil)
-        #expect(plan.forHome(at: cairoAt(22, 23, 30), calendar: calendar)?.title == "tomorrow")
-        #expect(plan.today(at: cairoAt(22, 23, 30), calendar: calendar).isEmpty)
     }
 
     @Test func startedIsUndoneStartingAfterTheFirstTimeAndStillRunningAtTheSecond() {
@@ -207,7 +152,6 @@ struct TaskPlanTests {
         let utcMoment = taskMoment(taskUTC, 2026, 12, 22, 13, 30)
         #expect(plan.state(of: meeting, at: utcMoment, calendar: taskCairo) == .now)
         #expect(plan.state(of: meeting, at: utcMoment, calendar: taskLondon) == .upcoming)
-        #expect(plan.forHome(at: utcMoment, calendar: taskLondon) == nil)
     }
 
     @Test func overnightTaskSeenFromBeforeItStartsToAfterItEnds() {
@@ -217,7 +161,6 @@ struct TaskPlanTests {
         let before = cairoAt(22, 22, 59)
         #expect(plan.state(of: night, at: before, calendar: calendar) == .upcoming)
         #expect(titles(plan.today(at: before, calendar: calendar)) == ["night"])
-        #expect(plan.forHome(at: before, calendar: calendar)?.title == "night")
         expectTaskSteady(plan, from: before, calendar)
 
         let start = cairoAt(22, 23)
@@ -229,14 +172,12 @@ struct TaskPlanTests {
         #expect(plan.state(of: night, at: past, calendar: calendar) == .now)
         #expect(titles(plan.today(at: past, calendar: calendar)) == ["night"])
         #expect(plan.earlier(at: past, calendar: calendar).isEmpty)
-        #expect(plan.forHome(at: past, calendar: calendar)?.title == "night")
         expectTaskSteady(plan, from: past, calendar)
 
         let end = cairoAt(23, 1)
         #expect(plan.state(of: night, at: end, calendar: calendar) == .over)
         #expect(plan.today(at: end, calendar: calendar).isEmpty)
         #expect(titles(plan.earlier(at: end, calendar: calendar)) == ["night"])
-        #expect(plan.forHome(at: end, calendar: calendar) == nil)
         expectTaskSteady(plan, from: end, calendar)
     }
 

@@ -1,7 +1,9 @@
 import NotchCore
 import SwiftUI
 
-/// The row for writing a task, and under it today's tasks, tomorrow's and those left from earlier.
+/// The row for writing a task, and under it those left from earlier, today's and each later day's.
+/// While a day is picked, a month stands beside them: the row is never taken away, so that the
+/// keyboard stays where it was.
 struct TasksTabView: View {
     let module: TasksModule
     @Environment(\.theme) private var theme
@@ -22,18 +24,29 @@ struct TasksTabView: View {
     }
 
     var body: some View {
-        VStack(spacing: 6) {
-            inputRow
-                .frame(height: Self.inputHeight)
-            if let notice {
-                noticeLine(notice)
-                    .frame(height: Self.noticeHeight)
+        HStack(alignment: .top, spacing: 16) {
+            VStack(spacing: 6) {
+                inputRow
+                    .frame(height: Self.inputHeight)
+                if let month = module.pickerMonth {
+                    DayChoices(module: module, month: month)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                } else {
+                    if let notice {
+                        noticeLine(notice)
+                            .frame(height: Self.noticeHeight)
+                    }
+                    list
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
             }
-            list
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            if let month = module.pickerMonth {
+                MonthGrid(module: module, month: month)
+            }
         }
         .padding(.horizontal, Theme.Metrics.contentInset)
         .frame(width: Theme.Metrics.contentSize.width, height: Theme.Metrics.contentSize.height)
+        .onAppear(perform: module.takeKeyboardRequest)
     }
 
     // MARK: - Input
@@ -48,11 +61,13 @@ struct TasksTabView: View {
                 placeholder: module.text(isEditing ? "field.edit" : "field.new"),
                 layoutDirection: layoutDirection, colour: theme.textPrimary,
                 placeholderColour: theme.textSecondary, focusRequest: module.focusRequest,
-                submit: module.save, cancel: module.resetDraft)
+                submit: module.save,
+                cancel: { module.isPickingDay ? module.leaveDayPicker() : module.resetDraft() })
                 .padding(.horizontal, 8)
                 .frame(maxHeight: .infinity)
                 .background(theme.card, in: field)
                 .overlay(field.strokeBorder(isEditing ? theme.accent : theme.cardStroke, lineWidth: 1))
+            dayButton
             timeField("time.from", Binding { module.from } set: { module.from = $0 })
             Text(verbatim: "–")
                 .foregroundStyle(theme.textSecondary)
@@ -76,8 +91,42 @@ struct TasksTabView: View {
         PanelTimeField(
             time: time, label: module.text(key), locale: locale, layoutDirection: layoutDirection,
             colour: theme.textPrimary, colorScheme: theme.colorScheme, submit: module.saveFromTimeField,
-            cancel: module.resetDraft)
+            cancel: {
+                guard !module.isPickingDay else {
+                    module.closeDayPicker()
+                    return false
+                }
+                module.resetDraft()
+                return true
+            })
             .fixedSize()
+    }
+
+    private var dayButton: some View {
+        let name = module.dayName(module.shownDay)
+        let shape = RoundedRectangle(cornerRadius: 8, style: .continuous)
+        return Button(action: module.toggleDayPicker) {
+            HStack(spacing: 5) {
+                Image(systemName: "calendar")
+                    .foregroundStyle(theme.tint(.pink))
+                Text(name)
+                    .lineLimit(1)
+                Image(systemName: module.isPickingDay ? "chevron.up" : "chevron.down")
+                    .font(Theme.Fonts.detail)
+                    .foregroundStyle(theme.textSecondary)
+            }
+            .font(Theme.Fonts.detailEmphasis)
+            .padding(.horizontal, 10)
+            .frame(minWidth: 104)
+            .frame(height: Self.inputHeight)
+            .background(module.isPickingDay ? theme.selection : theme.card, in: shape)
+            .overlay(shape.strokeBorder(theme.cardStroke, lineWidth: 1))
+        }
+        .buttonStyle(.notch)
+        .fixedSize()
+        .help(module.text("day.label"))
+        .accessibilityLabel(module.text("day.label"))
+        .accessibilityValue(name)
     }
 
     private var saveButton: some View {
@@ -117,12 +166,15 @@ struct TasksTabView: View {
 
     // MARK: - List
 
+    /// Where the Today heading is, for the list to be scrolled to.
+    private static let todayID = "today"
+
     @ViewBuilder
     private var list: some View {
-        let today = module.today
-        let tomorrow = module.tomorrow
         let earlier = module.earlier
-        if today.isEmpty && tomorrow.isEmpty && earlier.isEmpty {
+        let today = module.today
+        let later = module.later
+        if earlier.isEmpty && today.isEmpty && later.isEmpty {
             EmptyState(
                 symbol: "checklist", message: module.text("list.empty"),
                 detail: module.text("list.empty.detail"))
@@ -131,11 +183,12 @@ struct TasksTabView: View {
                 HStack(spacing: 4) {
                     ScrollView {
                         VStack(spacing: Self.rowSpacing) {
-                            ForEach(today) { task in
-                                TaskRow(module: module, task: task, isEarlier: false)
+                            group(module.text("list.earlier"), earlier, isEarlier: true)
+                            group(module.text("day.today"), today, isEarlier: false)
+                                .id(Self.todayID)
+                            ForEach(later) { day in
+                                group(module.dayName(day.day, wide: true), day.tasks, isEarlier: false)
                             }
-                            group("list.tomorrow", tomorrow, isEarlier: false)
-                            group("list.earlier", earlier, isEarlier: true)
                         }
                         .scrollTargetLayout()
                     }
@@ -158,16 +211,22 @@ struct TasksTabView: View {
                     .padding(.vertical, 4)
                     .accessibilityHidden(true)
                 }
-                // Opens on what is not over yet.
+                // Opens on what was just saved, else on today and what of it is not over yet.
                 .onAppear {
-                    let first = today.first { [.now, .upcoming].contains(module.state(of: $0)) }
-                    if let first { scroll.scrollTo(first.id, anchor: .top) }
+                    let next = today.first { [.now, .upcoming].contains(module.state(of: $0)) }
+                    if let saved = module.flashed {
+                        scroll.scrollTo(saved)
+                    } else if let next, next.id != today.first?.id {
+                        scroll.scrollTo(next.id, anchor: .top)
+                    } else if !today.isEmpty {
+                        scroll.scrollTo(Self.todayID, anchor: .top)
+                    }
                     #if DEBUG
                     if let top = module.previewTop { scroll.scrollTo(top, anchor: .top) }
                     #endif
                 }
-                .onChange(of: module.lastSaved) { _, saved in
-                    if let saved { scroll.scrollTo(saved) }
+                .onChange(of: module.saveCount) {
+                    if let saved = module.lastSaved { scroll.scrollTo(saved) }
                 }
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel(module.text("list.label"))
@@ -175,19 +234,22 @@ struct TasksTabView: View {
         }
     }
 
-    /// A header as high as a row, and its tasks. Nothing when there are none.
+    /// A heading as high as a row, and its tasks. Nothing when there are none.
     @ViewBuilder
-    private func group(_ key: String, _ tasks: [TaskItem], isEarlier: Bool) -> some View {
+    private func group(_ title: String, _ tasks: [TaskItem], isEarlier: Bool) -> some View {
         if !tasks.isEmpty {
-            Text(module.text(key))
-                .font(Theme.Fonts.detailEmphasis)
-                .foregroundStyle(theme.textSecondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .frame(height: Self.rowHeight)
-                .accessibilityAddTraits(.isHeader)
-            ForEach(tasks) { task in
-                TaskRow(module: module, task: task, isEarlier: isEarlier)
+            VStack(spacing: Self.rowSpacing) {
+                Text(title)
+                    .font(Theme.Fonts.detailEmphasis)
+                    .foregroundStyle(theme.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(height: Self.rowHeight)
+                    .accessibilityAddTraits(.isHeader)
+                ForEach(tasks) { task in
+                    TaskRow(module: module, task: task, isEarlier: isEarlier)
+                }
             }
+            .scrollTargetLayout()
         }
     }
 
@@ -205,7 +267,6 @@ private struct TaskRow: View {
     let task: TaskItem
     let isEarlier: Bool
     @Environment(\.theme) private var theme
-    @Environment(\.locale) private var locale
 
     private static let button: CGFloat = 24
 
@@ -213,12 +274,14 @@ private struct TaskRow: View {
         let state = module.state(of: task)
         let isHovered = module.hoveredTask == task.id
         let isBeingEdited = module.draft.editing == task.id
+        let isFlashed = module.flashed == task.id
         HStack(spacing: 6) {
             tick(state)
             Button {
                 module.edit(task)
             } label: {
-                label(state)
+                // Just saved for another day: it stands out as the running one does, without saying so.
+                label(isFlashed && state == .upcoming ? .now : state, saysNow: state == .now)
             }
             .buttonStyle(.notch)
             .help(task.title)
@@ -243,7 +306,7 @@ private struct TaskRow: View {
         }
         .frame(height: TasksTabView.rowHeight)
         .background(
-            isBeingEdited ? theme.selection : .clear,
+            isBeingEdited || isFlashed ? theme.selection : .clear,
             in: RoundedRectangle(cornerRadius: 8, style: .continuous))
         .contentShape(Rectangle())
         .background(RowHover { module.hover(task.id, $0) })
@@ -265,7 +328,7 @@ private struct TaskRow: View {
         .accessibilityAddTraits(.isToggle)
     }
 
-    private func label(_ state: TaskState) -> some View {
+    private func label(_ state: TaskState, saysNow: Bool) -> some View {
         HStack(spacing: 8) {
             Text(task.title)
                 .font(state == .now ? Theme.Fonts.emphasis : Theme.Fonts.body)
@@ -275,7 +338,7 @@ private struct TaskRow: View {
                 // Each title runs its own way, and stays at the row's leading side.
                 .writingDirection(strategy: .contentBased)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            if state == .now {
+            if saysNow {
                 Text(module.text("state.now"))
                     .font(Theme.Fonts.emphasis)
                     .foregroundStyle(theme.positive)
@@ -304,13 +367,7 @@ private struct TaskRow: View {
         let times = module.context.l10n(
             "list.times", table: "Tasks", module.timeText(task.from), module.timeText(task.to))
         guard isEarlier else { return times }
-        // The day as written on the task, on a fixed calendar.
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = .gmt
-        let day = calendar.date(from: DateComponents(year: task.day.year, month: task.day.month, day: task.day.day))
-        guard let day else { return times }
-        let format = Date.FormatStyle(locale: locale, calendar: calendar, timeZone: .gmt).day().month(.abbreviated)
-        return "\(day.formatted(format))  \(times)"
+        return "\(module.shortDate(task.day))  \(times)"
     }
 
     private func spokenValue(_ state: TaskState) -> String {

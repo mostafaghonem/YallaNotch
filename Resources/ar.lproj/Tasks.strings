@@ -12,7 +12,6 @@
 "action.edit" = "تعديل";
 
 "list.label" = "المهام";
-"list.tomorrow" = "غدًا";
 "list.earlier" = "سابقة";
 "list.empty" = "لا مهام لهذا اليوم.";
 "list.empty.detail" = "اكتب مهمة في الأعلى ثم اضغط مفتاح الإدخال.";
@@ -21,8 +20,20 @@
 "state.done" = "مكتملة";
 "state.notDone" = "غير مكتملة";
 
-"card.startsAt" = "الساعة %@";
-"card.until" = "حتى %@";
+"day.label" = "يوم المهمة";
+"day.today" = "اليوم";
+"day.tomorrow" = "غدًا";
+"day.previousMonth" = "الشهر السابق";
+"day.nextMonth" = "الشهر التالي";
+"day.hasTasks" = "فيه مهام";
+"action.back" = "رجوع";
+
+"card.title" = "مهام اليوم";
+"card.count" = "مهام اليوم، اكتمل %1$@ من %2$@";
+"card.fraction" = "%1$@/%2$@";
+"card.more" = "+%@";
+"card.more.spoken" = "مهام أخرى: %@";
+"card.add" = "إضافة مهمة";
 "card.hint" = "يفتح المهام";
 
 "alert.message" = "الآن: %@";

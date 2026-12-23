@@ -97,20 +97,6 @@ public struct TaskPlan: Equatable, Sendable {
         return newestFirst.map(\.item)
     }
 
-    /// The task to show at home: a running one (the latest started), else the one that starts soonest
-    /// within the next 60 minutes. Looks at all items, so a task of tomorrow counts before midnight.
-    public func forHome(at moment: Date, calendar: Calendar) -> TaskItem? {
-        let undone = placed(calendar).filter { !$0.item.isDone }
-        let running = undone.filter { isRunning($0, at: moment) }
-        let latestStarted = running.sorted { a, b in
-            a.start == b.start ? precedes(a, b) : a.start > b.start
-        }
-        if let current = latestStarted.first { return current.item }
-        let limit = moment.addingTimeInterval(60 * 60)
-        let soon = undone.filter { $0.start > moment && $0.start <= limit }
-        return ordered(soon).first?.item
-    }
-
     /// Undone tasks that started after `after`, up to and including `upTo`, and still run at `upTo`.
     /// This is what is announced after a sleep: a task that is over is not.
     public func started(after: Date, upTo: Date, calendar: Calendar) -> [TaskItem] {
@@ -137,8 +123,8 @@ public struct TaskPlan: Equatable, Sendable {
         return task.title == announced.title && task.to == announced.to
     }
 
-    /// The first moment after `moment` at which an answer above can change: a start, an end, an hour before
-    /// a start of an undone task, or midnight. Of the done ones only the end of a task that ran past
+    /// The first moment after `moment` at which an answer above can change: a start, an end, or midnight.
+    /// The hour before a start of an undone task counts too, so that the app can stay awake for it. Of the done ones only the end of a task that ran past
     /// midnight counts, because it is in today's list until then.
     public func nextChange(after moment: Date, calendar: Calendar) -> Date? {
         var changes: [Date] = []

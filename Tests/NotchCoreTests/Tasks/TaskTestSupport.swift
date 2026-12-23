@@ -62,7 +62,6 @@ func taskAnswers(_ plan: TaskPlan, at moment: Date, _ calendar: Calendar) -> [St
     var lines = [
         "today " + titles(plan.today(at: moment, calendar: calendar)).joined(separator: ","),
         "earlier " + titles(plan.earlier(at: moment, calendar: calendar)).joined(separator: ","),
-        "home " + (plan.forHome(at: moment, calendar: calendar)?.title ?? "-"),
     ]
     let groups = plan.later(at: moment, calendar: calendar).map { group in
         "\(group.day.month)/\(group.day.day) " + titles(group.tasks).joined(separator: ",")
