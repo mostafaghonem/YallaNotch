@@ -2,6 +2,13 @@
 import NotchCore
 import SwiftUI
 
+extension CameraModule {
+    /// The module on a camera that is all fixture, never asked for.
+    static func fixture(context: ModuleContext) -> CameraModule {
+        CameraModule(context: context, source: FixtureCamera(), defaults: ForgetfulPick(), openURL: { _ in })
+    }
+}
+
 extension CameraModule: SnapshotProviding {
     static func snapshots(context: ModuleContext) -> [(name: String, view: AnyView)] {
         let builtIn = CameraDevice(
