@@ -70,12 +70,19 @@ final class FakeClipboard: Clipboard {
         return !originalRefused && item.entries.reduce(0) { $0 + $1.data.count } <= limit ? item : nil
     }
 
-    var readingIsWhole = true
+    /// A type that is there and is never given.
+    var missing: String?
+    private(set) var askedTypes: [String] = []
 
-    func reading(limit: Int) async -> ClipboardReading? {
+    /// By the same rules as the real one.
+    func reading(wantsWhole: Bool) async -> ClipboardReading? {
         note("reading")
-        guard !originalRefused, item.entries.reduce(0, { $0 + $1.data.count }) <= limit else { return nil }
-        return .init(item: item, isWhole: readingIsWhole)
+        guard !originalRefused else { return nil }
+        let types = item.entries.map(\.type) + [missing].compactMap { $0 }
+        return ClipboardContents.read(types, wantsWhole: wantsWhole) { type in
+            askedTypes.append(type)
+            return item.entries.first { $0.type == type }?.data
+        }
     }
 
     func write(link: String) -> Int? {

@@ -15,7 +15,7 @@ public final class ClipboardWatcher {
     public typealias Cancel = @MainActor () -> Void
 
     /// An original larger than this many bytes is not cleaned away.
-    public static let largestOriginal = 1_000_000
+    public nonisolated static let largestOriginal = 1_000_000
     /// How long an original is kept at most.
     public static let longestKept: TimeInterval = 60
 
@@ -158,8 +158,9 @@ public final class ClipboardWatcher {
         replace(original, with: link, on: clipboard)
     }
 
-    /// With the history on, the copy is read once, whole, and given to both. A link is cleaned
-    /// first, and the history takes what is then on the clipboard.
+    /// With the history on, the copy is read once and given to both: whole when it is a link to
+    /// clean, else only what the history keeps. A link is cleaned first, and the history takes what
+    /// is then on the clipboard.
     private func take(
         _ clipboard: any Clipboard, count: Int, mayClean: Bool, run: Int, keepingRun: Int
     ) async {
@@ -172,7 +173,7 @@ public final class ClipboardWatcher {
         guard run == self.run, clipboard.changeCount() == count,
             keepingRun == keeping.run || (isLink && cleaningRun == cleaning.run)
         else { return }
-        let reading = await clipboard.reading(limit: CopyFilter.longestEntry)
+        let reading = await clipboard.reading(wantsWhole: isLink && cleaningRun == cleaning.run)
         // Changed in between: nothing is taken from a mixture.
         guard run == self.run, clipboard.changeCount() == count else { return }
         guard let reading else {
@@ -181,7 +182,7 @@ public final class ClipboardWatcher {
         }
         let item = reading.item
         var written: ClipboardItem?
-        if isLink, cleaningRun == cleaning.run, reading.isWhole, item.size <= Self.largestOriginal,
+        if isLink, cleaningRun == cleaning.run, reading.isWhole,
             let text = ClipboardEntry.text(in: item),
             let link = watch?.replacement(for: text, readAt: count, now: clipboard.changeCount())
         {
@@ -192,17 +193,12 @@ public final class ClipboardWatcher {
         if let written {
             entry = ClipboardEntry(content: written, copiedAt: now())
         } else {
-            entry = await Self.entry(item, at: now())
+            entry = await ClipboardContents.entry(of: item, at: now())
         }
         guard run == self.run, keepingRun == keeping.run, let entry else { return }
         if history.add(entry), written != nil {
             kept?.isInHistory = true
         }
-    }
-
-    @concurrent
-    private nonisolated static func entry(_ item: ClipboardItem, at date: Date) async -> ClipboardEntry? {
-        ClipboardEntry(content: item, copiedAt: date)
     }
 
     // MARK: - What the app writes

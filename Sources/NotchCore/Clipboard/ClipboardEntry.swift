@@ -1,12 +1,13 @@
 import Foundation
 
-/// Something that was copied, with everything needed to copy it again. Held in memory only.
+/// Something that was copied, with what is kept to copy it again. Held in memory only.
 public struct ClipboardEntry: Identifiable, Equatable, Sendable {
     public enum Kind: Equatable, Sendable { case text, link, image }
 
     public let id: UUID
     public let kind: Kind
-    /// The whole content, as `Clipboard` gives and takes it.
+    /// What is written when it is copied again: everything for a link read to be cleaned, else
+    /// what `ClipboardContents` keeps of a copy.
     public let content: ClipboardItem
     /// What the row shows and search looks in: the text, at most 500 characters, line breaks and runs
     /// of spaces as one space, none around it. Nil for a picture.
@@ -51,7 +52,12 @@ public struct ClipboardEntry: Identifiable, Equatable, Sendable {
     }
 
     /// The picture types the history takes. Shared with `CopyFilter`.
-    static let pictureTypes: Set<String> = ["public.png", "public.tiff", "public.jpeg", "public.heic"]
+    static let pictureTypes = Set(ClipboardContents.pictureTypes)
+
+    /// Whether there is text with something to see in it.
+    static func hasText(in item: ClipboardItem) -> Bool {
+        text(in: item).map(preview(of:))?.isEmpty == false
+    }
 
     /// The whole text, not the preview, which is cut.
     var fullText: String? { Self.text(in: content) }
@@ -73,7 +79,7 @@ public struct ClipboardEntry: Identifiable, Equatable, Sendable {
 
     /// The first type that decodes wins. Data that does not decode falls through to the next type.
     static func text(in item: ClipboardItem) -> String? {
-        for type in ["public.utf8-plain-text", "NSStringPboardType", "public.utf16-plain-text", "public.url"] {
+        for type in ClipboardContents.textTypes {
             guard let data = item.entries.first(where: { $0.type == type })?.data else { continue }
             if let text = decode(data, type: type) { return text }
         }

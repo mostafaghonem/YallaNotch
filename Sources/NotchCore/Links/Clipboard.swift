@@ -1,6 +1,6 @@
 import Foundation
 
-/// One clipboard item with everything in it. Held in memory only, never stored or logged.
+/// The types and data of one clipboard item. Held in memory only, never stored or logged.
 public struct ClipboardItem: Equatable, Sendable {
     public struct Entry: Equatable, Sendable {
         public let type: String
@@ -23,10 +23,10 @@ public struct ClipboardItem: Equatable, Sendable {
     var size: Int { entries.reduce(0) { $0 + $1.data.count } }
 }
 
-/// The only item on the clipboard, as far as it could be read.
+/// What the history read of the only item on the clipboard.
 public struct ClipboardReading: Equatable, Sendable {
     public let item: ClipboardItem
-    /// Every type it has is in `item`, so that putting it back loses nothing.
+    /// Every type the clipboard's item has is in `item`, so that putting it back loses nothing.
     public let isWhole: Bool
 
     public init(item: ClipboardItem, isWhole: Bool) {
@@ -52,9 +52,9 @@ public protocol Clipboard: AnyObject {
     /// The only item with all its types. Nil when it is larger than `limit` bytes, or cannot be
     /// read and written back whole.
     func original(limit: Int) async -> ClipboardItem?
-    /// The only item with every type that can be read and written back. Nil when none can, or
-    /// they are larger than `limit` bytes.
-    func reading(limit: Int) async -> ClipboardReading?
+    /// For the history: the types it keeps, and with `wantsWhole` the rest too. See
+    /// `ClipboardContents.read`.
+    func reading(wantsWhole: Bool) async -> ClipboardReading?
     /// Replaces the contents with the link, as plain text and as URL. The new count, or nil when
     /// it could not be written.
     func write(link: String) -> Int?

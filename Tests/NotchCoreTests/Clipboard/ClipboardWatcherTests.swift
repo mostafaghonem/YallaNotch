@@ -125,6 +125,7 @@ struct ClipboardWatcherTests {
         let rig = rig(cleans: true)
         let big = ClipboardItem.Entry(type: "public.html", data: Data(count: ClipboardWatcher.largestOriginal))
         await rig.copy(tracked, also: [big])
+        #expect(rig.steps == ["glance", "detect", "reading"])
         #expect(!rig.clipboard.asked.contains("write"))
         #expect(rig.texts == [tracked])
     }
@@ -263,7 +264,7 @@ struct ClipboardWatcherTests {
 
     @Test func aLinkReadOnlyInPartIsKeptAndNotCleaned() async {
         let rig = rig(cleans: true)
-        rig.clipboard.readingIsWhole = false
+        rig.clipboard.missing = "com.example.never"
         await rig.copy(tracked)
         #expect(!rig.clipboard.asked.contains("write"))
         #expect(rig.texts == [tracked])
@@ -278,6 +279,31 @@ struct ClipboardWatcherTests {
         rig.watcher.restore(try #require(rig.alerts.first))
         #expect(rig.clipboard.text == tracked)
         #expect(rig.watcher.history.entries.isEmpty)
+    }
+
+    @Test func onlyALinkForCleaningIsReadWhole() async {
+        let unknown = ClipboardItem.Entry(type: "com.example.private", data: Data([9]))
+        let rig = rig(cleans: true)
+        rig.clipboard.isLink = false
+        await rig.copy("a note", also: [unknown])
+        #expect(rig.clipboard.askedTypes == ["public.utf8-plain-text"])
+        #expect(rig.watcher.history.entries.first?.content.entries.map(\.type) == ["public.utf8-plain-text"])
+        rig.clipboard.isLink = true
+        await rig.copy(tracked, also: [unknown])
+        #expect(rig.texts.first == cleaned)
+        rig.watcher.restore(rig.alerts[0])
+        #expect(rig.clipboard.item.entries.map(\.type) == ["public.utf8-plain-text", "com.example.private"])
+        #expect(rig.clipboard.item.entries.last == unknown)
+    }
+
+    @Test func aTIFFIsKeptAndCopiedAgainAsAPNG() async throws {
+        let rig = rig()
+        rig.clipboard.put([.init(type: "public.tiff", data: try madeUpTIFF(width: 40, height: 20))])
+        await rig.watcher.look()
+        let entry = try #require(rig.watcher.history.entries.first)
+        #expect(entry.content.entries.map(\.type) == ["public.png"])
+        #expect(rig.watcher.copy(entry.id))
+        #expect(rig.clipboard.item == entry.content)
     }
 
     @Test func goingAwayStopsButKeepsTheHistory() async {

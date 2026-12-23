@@ -121,9 +121,49 @@ struct SystemClipboardTests {
             pasteboard.declareTypes([.string, custom], owner: nil)
             pasteboard.setString(tracked, forType: .string)
             #expect(await clipboard.original(limit: .max) == nil)
-            let reading = try #require(await clipboard.reading(limit: .max))
+            let reading = try #require(await clipboard.reading(wantsWhole: true))
             #expect(!reading.isWhole)
             #expect(reading.item.entries.map(\.type) == ["public.utf8-plain-text"])
+        }
+    }
+
+    /// Records what a pasteboard asks it to produce.
+    private nonisolated final class Provider: NSObject, NSPasteboardItemDataProvider, @unchecked Sendable {
+        private let lock = NSLock()
+        private var record: [String] = []
+        private let data: [String: Data]
+
+        init(_ data: [String: Data]) { self.data = data }
+
+        var asked: [String] { lock.withLock { record } }
+
+        func pasteboard(
+            _ pasteboard: NSPasteboard?, item: NSPasteboardItem, provideDataForType type: NSPasteboard.PasteboardType
+        ) {
+            lock.withLock { record.append(type.rawValue) }
+            if let bytes = data[type.rawValue] { item.setData(bytes, forType: type) }
+        }
+    }
+
+    @Test func aTypeTheHistoryDoesNotKeepIsNeverAskedFor() async throws {
+        try await withPasteboard { pasteboard, clipboard in
+            let provider = Provider([
+                "public.utf8-plain-text": Data("a sentence".utf8),
+                "public.png": Data(count: 20 * 1024 * 1024),
+                "public.tiff": Data(count: 100),
+                custom.rawValue: Data(count: 100),
+            ])
+            let item = NSPasteboardItem()
+            let types = ["public.utf8-plain-text", "public.png", "public.tiff", custom.rawValue]
+            item.setDataProvider(provider, forTypes: types.map { .init($0) })
+            pasteboard.clearContents()
+            pasteboard.writeObjects([item])
+
+            let reading = try #require(await clipboard.reading(wantsWhole: false))
+            #expect(provider.asked == ["public.utf8-plain-text", "public.png"])
+            let entry = try #require(await ClipboardContents.entry(of: reading.item, at: .distantPast))
+            #expect(entry.preview == "a sentence")
+            #expect(entry.content.entries.map(\.type) == ["public.utf8-plain-text"])
         }
     }
 
