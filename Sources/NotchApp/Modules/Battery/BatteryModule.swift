@@ -13,7 +13,7 @@ final class BatteryModule: NotchModule {
     @ObservationIgnored private let postAlert: (NotchAlert) -> Void
     @ObservationIgnored private let updateAlert: (NotchAlert) -> Void
     /// The latest plugged-in alert, whose text changes when the charging starts.
-    @ObservationIgnored private var pluggedInAlert: NotchAlert.ID?
+    @ObservationIgnored private var pluggedInAlert: NotchAlert?
     /// Kept across `stop()`, so that a restart does not repeat an alert.
     @ObservationIgnored private var policy = BatteryAlertPolicy()
     @ObservationIgnored private var monitor: PowerSourceMonitor?
@@ -57,11 +57,12 @@ final class BatteryModule: NotchModule {
         guard let new else { return }
         for alert in policy.alerts(from: old, to: new, now: now) {
             if alert == .chargingStarted {
-                guard let pluggedInAlert else { continue }
-                updateAlert(notchAlert(alert, percent: new.percent, now: now, id: pluggedInAlert))
+                // Dated as the first, so that the change keeps it waiting no longer.
+                guard let first = pluggedInAlert else { continue }
+                updateAlert(notchAlert(alert, percent: new.percent, now: first.createdAt, id: first.id))
             } else {
                 let posted = notchAlert(alert, percent: new.percent, now: now)
-                if case .pluggedIn = alert { pluggedInAlert = posted.id }
+                if case .pluggedIn = alert { pluggedInAlert = posted }
                 postAlert(posted)
             }
         }
