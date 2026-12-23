@@ -8,7 +8,7 @@ import SwiftUI
 @Observable
 final class SessionsModule: NotchModule {
     let id = ModuleID.sessions
-    let tab: ModuleTab? = ModuleTab(symbol: "terminal", titleKey: "tab.title", table: "Sessions")
+    let tab: ModuleTab? = ModuleTab(symbol: "terminal", titleKey: "tab.title", table: "Sessions", tint: .blue)
 
     /// False until the first answer: saying there are no sessions would be untrue.
     private(set) var isLoaded = false

@@ -26,7 +26,7 @@ struct ActivitiesPane: View {
                 Text(text("activities.alerts"))
             }
             Section {
-                ForEach(ModuleID.hideableTabs, id: \.self) { tab in
+                ForEach(ModuleID.hideableTabs.filter(ModuleRegistry.installed.contains), id: \.self) { tab in
                     Toggle(text("tab.\(tab.rawValue)"), isOn: Binding(
                         get: { settings.isShown(tab) }, set: { settings.set(tab, shown: $0) }))
                 }

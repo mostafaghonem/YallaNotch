@@ -6,7 +6,7 @@ import SwiftUI
 @Observable
 final class TimerModule: NotchModule {
     let id = ModuleID.timer
-    let tab: ModuleTab? = ModuleTab(symbol: "timer", titleKey: "tab.title", table: "Timer")
+    let tab: ModuleTab? = ModuleTab(symbol: "timer", titleKey: "tab.title", table: "Timer", tint: .orange)
     private(set) var engine: TimerEngine
 
     @ObservationIgnored let context: ModuleContext

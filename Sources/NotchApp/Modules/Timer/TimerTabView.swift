@@ -12,9 +12,11 @@ struct TimerTabView: View {
     @Environment(\.timeZone) private var timeZone
 
     private static let presets = [5, 10, 15, 25, 45]
-    private static let sideWidth: CGFloat = 150
+    private static let sideWidth: CGFloat = 160
+    /// The two rows together: wider, and the sides would drift from the time.
+    private static let rowsWidth: CGFloat = 680
     private static let timeWidth: CGFloat = 236
-    private static let heroHeight: CGFloat = 72
+    private static let heroHeight: CGFloat = 88
     private static let rowHeight: CGFloat = 28
 
     private var engine: TimerEngine { module.engine }
@@ -23,7 +25,7 @@ struct TimerTabView: View {
     private var canSetDuration: Bool { isCountdown && isIdle }
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 16) {
             row(height: Self.heroHeight) {
                 mode
             } middle: {
@@ -40,7 +42,7 @@ struct TimerTabView: View {
             }
         }
         .lineLimit(1)
-        .padding(.horizontal, Theme.Metrics.contentInset)
+        .frame(width: Self.rowsWidth)
         .frame(width: Theme.Metrics.contentSize.width, height: Theme.Metrics.contentSize.height)
     }
 

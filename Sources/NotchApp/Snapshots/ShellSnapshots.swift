@@ -26,7 +26,7 @@ enum ShellSnapshots: SnapshotProviding {
 
         let timer = SampleModule(.timer, pill: ModulePill(
             kind: .timer, activatedAt: SnapshotScene.date,
-            leading: AnyView(Image(systemName: "timer").font(Theme.Fonts.icon).foregroundStyle(Theme(.black).accent)),
+            leading: AnyView(Image(systemName: "timer").font(Theme.Fonts.icon).foregroundStyle(Theme(.black).tint(.orange))),
             trailing: AnyView(Text(elapsed))))
         let music = SampleModule(.music, pill: ModulePill(
             kind: .music, activatedAt: SnapshotScene.date,
@@ -34,25 +34,48 @@ enum ShellSnapshots: SnapshotProviding {
                 .fill(Theme(.black).textSecondary).frame(width: 20, height: 20)),
             trailing: AnyView(Image(systemName: "waveform").font(Theme.Fonts.icon))))
 
-        // Nine tabs, named as the real ones are.
-        let nine: [(ModuleID, String, String)] = [
+        // Twelve tabs, as many as there will be, named as the real ones are.
+        let twelve: [(ModuleID, String, String)] = [
             (.home, "house", "Home"), (.music, "music.note", "Music"), (.timer, "timer", "Timer"),
             (.calendar, "calendar", "Calendar"), (.tasks, "checklist", "Tasks"), (.prayer, "moon.stars", "Prayer"),
-            (.tray, "tray", "Tray"), (.camera, "web.camera", "Camera"), (.sessions, "terminal", "Sessions"),
+            (.tray, "tray", "Tray"), (.clipboard, "doc.on.clipboard", "Settings"), (.notes, "note.text", "Settings"),
+            (.camera, "web.camera", "Camera"), (.sessions, "terminal", "Sessions"),
+            (.quickSettings, "switch.2", "Settings"),
         ]
-        let tabs = nine.map { id, symbol, table in
-            SampleModule(id, tab: ModuleTab(symbol: symbol, titleKey: "tab.title", table: table))
+        let tabs = twelve.map { id, symbol, table in
+            // A tab that is not built yet has its name only beside its switch.
+            let key = table == "Settings" ? "tab.\(id.rawValue)" : "tab.title"
+            return SampleModule(id, tab: ModuleTab(symbol: symbol, titleKey: key, table: table, tint: .yellow))
         }
         func labelled(_ id: ModuleID, geometry: NotchGeometry = SnapshotScene.notched) -> AnyView {
             SnapshotScene.expanded(context: context, modules: tabs, tab: .tasks, geometry: geometry, labelled: id)
         }
 
+        // The shared tabs inside a tab, with two and three choices, on the surface and on a card.
+        let shared = SampleModule(.timer, tab: ModuleTab(symbol: "timer", titleKey: "tab.title", table: "Timer", tint: .orange))
+        let two: [InnerTabs<Int>.Item] = [
+            .init(id: 0, title: text("Music", "الموسيقى"), symbol: "music.note"),
+            .init(id: 1, title: text("Quran Radio", "إذاعة القرآن الكريم")),
+        ]
+        let three: [InnerTabs<Int>.Item] = [
+            .init(id: 0, title: text("Timer", "المؤقّت"), symbol: "timer"),
+            .init(id: 1, title: text("Pomodoro", "بومودورو"), symbol: "brain.head.profile"),
+            .init(id: 2, title: text("Stopwatch", "ساعة الإيقاف"), symbol: "stopwatch"),
+        ]
+        shared.tabView = AnyView(VStack(spacing: 10) {
+            InnerTabs(items: two, selection: .constant(1), label: text("Music", "الموسيقى"))
+            InnerTabs(items: three, selection: .constant(0), label: text("Timer", "المؤقّت"))
+            Card { InnerTabs(items: three, selection: .constant(1), label: text("Timer", "المؤقّت")) }
+                .fixedSize()
+        })
+
         return [
+            ("inner-tabs", SnapshotScene.expanded(context: context, modules: [shared], tab: .timer)),
             ("tab-label-first", labelled(.home)),
             ("tab-label-middle", labelled(.tasks)),
             ("tab-label-prayer", labelled(.prayer)),
-            ("tab-label-last", labelled(.sessions)),
-            ("tab-label-last-no-notch", labelled(.sessions, geometry: SnapshotScene.plain)),
+            ("tab-label-last", labelled(.quickSettings)),
+            ("tab-label-last-no-notch", labelled(.quickSettings, geometry: SnapshotScene.plain)),
             ("idle", SnapshotScene.closed(context: context)),
             ("pill-timer", SnapshotScene.closed(context: context, modules: [timer])),
             ("pill-music", SnapshotScene.closed(context: context, modules: [music])),

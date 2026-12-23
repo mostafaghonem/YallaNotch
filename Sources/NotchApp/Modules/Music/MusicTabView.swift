@@ -21,7 +21,7 @@ struct MusicTabView: View {
     }
 
     private func player(_ track: NowPlayingState) -> some View {
-        HStack(spacing: 16) {
+        HStack(spacing: 20) {
             MusicArtwork(music: music, side: MusicArtwork.tabSide)
                 .accessibilityHidden(true)
             VStack(spacing: 0) {
