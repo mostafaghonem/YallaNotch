@@ -5,11 +5,11 @@
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>CFBundleExecutable</key>
-    <string>Notch</string>
+    <string>YallaNotch</string>
     <key>CFBundleIconFile</key>
     <string>AppIcon</string>
     <key>CFBundleIdentifier</key>
-    <string>com.mostafaghonem.notch</string>
+    <string>com.mostafaghonem.yallanotch</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
     <key>CFBundleLocalizations</key>
@@ -18,7 +18,7 @@
         <string>ar</string>
     </array>
     <key>CFBundleName</key>
-    <string>Notch</string>
+    <string>YallaNotch</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
@@ -30,7 +30,7 @@
     <key>LSUIElement</key>
     <true/>
     <key>NSAppleEventsUsageDescription</key>
-    <string>Notch asks System Events to change dark mode and to hide the Dock, only when you click those tiles.</string>
+    <string>YallaNotch asks System Events to change dark mode and to hide the Dock, only when you click those tiles.</string>
     <key>NSAppTransportSecurity</key>
     <dict>
         <key>NSExceptionDomains</key>
@@ -46,10 +46,10 @@
         </dict>
     </dict>
     <key>NSCalendarsFullAccessUsageDescription</key>
-    <string>Notch shows your upcoming events. It only reads your calendar and never changes it.</string>
+    <string>YallaNotch shows your upcoming events. It only reads your calendar and never changes it.</string>
     <key>NSCameraUseContinuityCameraDeviceType</key>
     <true/>
     <key>NSCameraUsageDescription</key>
-    <string>Notch uses the camera as a mirror while the camera tab is open. Nothing is recorded or saved.</string>
+    <string>YallaNotch uses the camera as a mirror while the camera tab is open. Nothing is recorded or saved.</string>
 </dict>
 </plist>

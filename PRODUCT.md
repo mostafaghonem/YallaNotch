@@ -24,7 +24,8 @@ Always running above every app, Space and fullscreen window. Opens on hover, cli
 - The internet is used by the Quran radio only, while it plays.
 - Must never block the menu bar, steal keyboard focus, or delete a user's original file.
 - Notch size is read from the screen. Displays without a notch get a floating pill.
-- Undecided: final app name (working name "Notch"), icon, whether it will be sold.
+- The name is YallaNotch, chosen by the owner on 2026-12-23. The icon stays.
+- Undecided: whether it will be sold.
 
 ## Brand Commitments
 Own name, icon and visuals. NotchAR is the reference for behaviour, layout and colour (the owner's choice on 2026-12-23): no assets, name or copy from it. Main accent `#FFFF39`, chosen by the owner.

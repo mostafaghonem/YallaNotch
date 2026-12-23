@@ -6,7 +6,7 @@ import Testing
 /// Holds the real assertion for a moment, under a name of its own. It changes no setting.
 @MainActor
 struct SleepAssertionTests {
-    private let name = "Notch test \(UUID().uuidString)"
+    private let name = "YallaNotch test \(UUID().uuidString)"
 
     /// The lines of `pmset -g assertions` with this test's name.
     private func listed() throws -> [Substring] {

@@ -1,8 +1,8 @@
 "tab.title" = "التقويم";
 "access.ask" = "اعرض مواعيدك القادمة هنا.";
-"access.ask.detail" = "يقرأ Notch التقويم فقط.";
+"access.ask.detail" = "يقرأ YallaNotch التقويم فقط.";
 "access.allow" = "السماح بالتقويم";
-"access.denied" = "لا يستطيع Notch قراءة التقويم.";
+"access.denied" = "لا يستطيع YallaNotch قراءة التقويم.";
 "access.denied.detail" = "امنحه الوصول الكامل من إعدادات النظام.";
 "access.openSettings" = "فتح إعدادات التقويم";
 "week.label" = "الأيام السبعة القادمة";

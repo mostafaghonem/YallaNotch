@@ -4,7 +4,7 @@
 "access.message.detail" = "لا يُسجَّل أي شيء.";
 "access.allow" = "السماح بالكاميرا";
 "denied.message" = "الوصول إلى الكاميرا متوقف.";
-"denied.message.detail" = "فعّله لتطبيق Notch من «الخصوصية والأمن».";
+"denied.message.detail" = "فعّله لتطبيق YallaNotch من «الخصوصية والأمن».";
 "restricted.message" = "هذا الـ Mac يقيّد الوصول إلى الكاميرا.";
 "restricted.message.detail" = "راجع «مدة استخدام الجهاز» أو المسؤول عن الجهاز.";
 "settings.open" = "فتح إعدادات الكاميرا";

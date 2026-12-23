@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Builds, assembles and signs build/Notch.app.
+# Builds, assembles and signs build/YallaNotch.app.
 # Usage: scripts/bundle.sh [debug|release]
 # NOTCH_ADHOC=1 signs ad hoc, leaves the keychain alone and appends .dev to the bundle identifier.
-# NOTCH_APP=<path ending in .app> assembles there instead of build/Notch.app.
+# NOTCH_APP=<path ending in .app> assembles there instead of build/YallaNotch.app.
 # Exits with 3 when the signing fails.
 set -euo pipefail
 
@@ -21,14 +21,14 @@ scripts/build-adapter.sh
 swift build -c "$config"
 bin_dir="$(swift build -c "$config" --show-bin-path)"
 
-app="${NOTCH_APP:-build/Notch.app}"
+app="${NOTCH_APP:-build/YallaNotch.app}"
 if [[ "$app" != *.app ]]; then
     echo "error: NOTCH_APP must end in .app" >&2
     exit 2
 fi
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-cp "$bin_dir/Notch" "$app/Contents/MacOS/Notch"
+cp "$bin_dir/YallaNotch" "$app/Contents/MacOS/YallaNotch"
 cp Support/Info.plist "$app/Contents/Info.plist"
 cp Support/AppIcon.icns "$app/Contents/Resources/"
 for lproj in Resources/*.lproj; do
@@ -71,6 +71,6 @@ sign "$app/Contents/Frameworks/MediaRemoteAdapter.framework"
 # The hardened runtime keeps other code out of a process that may read the calendar, use the camera
 # and send Apple events to System Events, and it then needs the three entitlements. The framework is
 # loaded by /usr/bin/perl, not by the app, so the app's library validation does not apply to it.
-sign --options runtime --entitlements Support/Notch.entitlements "$app"
+sign --options runtime --entitlements Support/YallaNotch.entitlements "$app"
 codesign --verify --deep --strict "$app"
 echo "built $app ($config)"
