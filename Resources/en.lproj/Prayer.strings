@@ -14,7 +14,8 @@
 "row.tomorrow" = "Tomorrow";
 "menu.stopSound" = "Stop Sound";
 "sound.stop" = "Stop sound";
-"note.none" = "No prayer times today";
+"ring.none" = "No prayer times today";
+"card.hint" = "Opens Prayer times";
 "none.title" = "No prayer times today in %@";
 "none.detail" = "The sun does not rise or set there as usual today. You can choose another city in Settings.";
 "alert.message" = "Time for %@";

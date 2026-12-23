@@ -3,7 +3,7 @@ import NotchCore
 import Observation
 import SwiftUI
 
-/// Prayer times: the tab, the line under the clock, the pill and the alert. `NotchCore` decides
+/// Prayer times: the tab, the ring on Home, the pill and the alert. `NotchCore` decides
 /// what there is to show and what to announce; this keeps it in step with the clock.
 @Observable
 final class PrayerModule: NotchModule {
@@ -54,8 +54,8 @@ final class PrayerModule: NotchModule {
 
     var now: Date { clock() }
 
-    var homeNote: AnyView? {
-        AnyView(PrayerNote(module: self))
+    var homeCard: AnyView? {
+        AnyView(PrayerHomeCard(module: self))
     }
 
     /// The one way to stop a long file once its alert has gone and the tab is hidden.
