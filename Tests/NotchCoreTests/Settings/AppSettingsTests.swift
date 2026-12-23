@@ -43,6 +43,17 @@ struct AppSettingsTests {
         }
     }
 
+    /// Hiding the tab stops the history as its switch does.
+    @Test(arguments: [(false, false), (false, true), (true, false), (true, true)])
+    func theClipboardHistoryIsKeptOnlyWhileSwitchedOnAndShown(isOn: Bool, isShown: Bool) throws {
+        try withDefaults { defaults in
+            let settings = AppSettings(defaults: defaults)
+            settings.keepsClipboard = isOn
+            settings.set(.clipboard, shown: isShown)
+            #expect(settings.keepsClipboardHistory == (isOn && isShown))
+        }
+    }
+
     @Test func theRadioVolumeIsKeptBetweenNoneAndFull() throws {
         try withDefaults { defaults in
             let settings = AppSettings(defaults: defaults)

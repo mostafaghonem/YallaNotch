@@ -2,7 +2,8 @@ import AppKit
 import NotchCore
 
 /// What link cleaning and the clipboard history share: the watcher, with the switches, the timer and
-/// the sleeping Mac given to it. With both switches off the general pasteboard is not even named.
+/// the sleeping Mac given to it. With link cleaning off, and the history off or its tab hidden, the
+/// general pasteboard is not even named.
 final class SharedClipboard {
     private let settings: AppSettings
     private let open: () -> any Clipboard
@@ -37,7 +38,7 @@ final class SharedClipboard {
         observe(NSApplication.didBecomeActiveNotification, in: .default) { $0.refreshAccess() }
 
         let changes = Observations { [settings] in
-            (cleans: settings.isOn(.linkCleaned), keeps: settings.keepsClipboard)
+            (cleans: settings.isOn(.linkCleaned), keeps: settings.keepsClipboardHistory)
         }
         observers.append(Task { [weak self] in
             for await on in changes {
