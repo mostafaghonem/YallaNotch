@@ -2,15 +2,16 @@ import NotchCore
 import SwiftUI
 
 extension View {
-    /// Says that this card on Home can do with the narrowest width, and takes its own when there
-    /// is room.
-    func shrinksOnHome() -> some View {
-        layoutValue(key: ShrinksOnHome.self, value: true)
+    /// Says that this card on Home can do with a narrow width, and takes its own when there is room.
+    /// Without a width of its own it can do with the narrowest.
+    func shrinksOnHome(to minimum: CGFloat = Theme.Metrics.cardWidth.lowerBound) -> some View {
+        layoutValue(key: ShrinksOnHome.self, value: minimum)
     }
 }
 
 private nonisolated struct ShrinksOnHome: LayoutValueKey {
-    static let defaultValue = false
+    /// The width it can do with, or nil when it does not shrink.
+    static let defaultValue: CGFloat? = nil
 }
 
 /// The first view is the clock, centred in what the cards leave free, so that one card leaves no
@@ -49,9 +50,13 @@ nonisolated struct HomeRow: Layout {
         let range = Theme.Metrics.cardWidth
         let roomy = Double(range.lowerBound)...Double(range.upperBound)
         return subviews.dropFirst().map {
-            HomeLayout.width(
-                ideal: $0.sizeThatFits(.unspecified).width, shrinks: $0[ShrinksOnHome.self], roomy: roomy,
+            let minimum = $0[ShrinksOnHome.self]
+            let width = HomeLayout.width(
+                ideal: $0.sizeThatFits(.unspecified).width, shrinks: minimum != nil, roomy: roomy,
                 isCompact: isCompact)
+            guard let minimum else { return width }
+            return HomeLayout.CardWidth(
+                minimum: min(Double(minimum), width.preferred), preferred: width.preferred)
         }
     }
 
