@@ -64,6 +64,11 @@ final class DisplayCoordinator: NSObject {
         refresh()
     }
 
+    func update(_ alert: NotchAlert) {
+        queue.update(alert)
+        refresh()
+    }
+
     func retract(_ alert: NotchAlert.ID) {
         queue.withdraw(alert, now: Date())
         refresh()

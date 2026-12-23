@@ -28,6 +28,8 @@ struct ModuleContext {
     let setPinned: (Bool) -> Void
     /// Closes the open surface, as Escape does.
     var closePanel: () -> Void = {}
+    /// Changes an alert that is waiting or showing, by its id. Nothing happens if it has gone.
+    var updateAlert: (NotchAlert) -> Void = { _ in }
 }
 
 /// A line a module adds to the notch's right-click menu.

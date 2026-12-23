@@ -4,6 +4,18 @@ public enum SurfaceState: Equatable, Sendable {
     case idle, pill, alert, expanded
 }
 
+/// What each side of an alert needs, from the outer edge of the strip to the camera or, without
+/// one, to the middle: its content and the room around it.
+public struct AlertNeeds: Equatable, Sendable {
+    public let leading: CGFloat
+    public let trailing: CGFloat
+
+    public init(leading: CGFloat, trailing: CGFloat) {
+        self.leading = leading
+        self.trailing = trailing
+    }
+}
+
 /// Frames of everything drawn around the notch, in AppKit screen coordinates (y grows upward).
 public struct SurfaceLayout: Equatable, Sendable {
     /// What a tab view fills. The surface's visible edges are 2 points outside it.
@@ -12,6 +24,9 @@ public struct SurfaceLayout: Equatable, Sendable {
     private static let expandedWidth = contentSize.width + 32
     /// Under the notch: the content, and the room around it.
     private static let expandedDepth = contentSize.height + 24
+    /// How wide each side of an alert may be, beside the camera. The two are equal, so that the
+    /// strip stays centred on it.
+    public static let alertWings: ClosedRange<CGFloat> = 120...190
 
     private let geometry: NotchGeometry
 
@@ -24,18 +39,36 @@ public struct SurfaceLayout: Equatable, Sendable {
         geometry.hasHardwareNotch
     }
 
-    public func surfaceSize(for state: SurfaceState) -> CGSize {
+    /// The wing that holds an alert with these needs: as wide as the longer side beside a camera,
+    /// and without one so wide that the strip is as wide as the two sides together.
+    public func alertWing(for needs: AlertNeeds) -> CGFloat {
+        let wing = hasHardwareNotch
+            ? max(needs.leading, needs.trailing)
+            : (needs.leading + needs.trailing - geometry.notchSize.width) / 2
+        return min(max(wing.rounded(.up), Self.alertWings.lowerBound), Self.alertWings.upperBound)
+    }
+
+    /// False when even the widest strip this screen takes has no room for both sides.
+    public func alertFitsOneLine(_ needs: AlertNeeds) -> Bool {
+        let width = surfaceSize(for: .alert, alertWing: Self.alertWings.upperBound).width
+        return hasHardwareNotch
+            ? max(needs.leading, needs.trailing) <= (width - geometry.notchSize.width) / 2
+            : needs.leading + needs.trailing <= width
+    }
+
+    /// `alertWing` is the width of each side of an alert, and matters to no other state.
+    public func surfaceSize(for state: SurfaceState, alertWing: CGFloat = alertWings.lowerBound) -> CGSize {
         let notch = geometry.notchSize
         return switch state {
         case .idle: CGSize(width: capped(notch.width), height: notch.height)
         case .pill: CGSize(width: capped(notch.width + 2 * 44), height: notch.height)
-        case .alert: CGSize(width: capped(notch.width + 2 * 120), height: notch.height)
+        case .alert: CGSize(width: capped(notch.width + 2 * alertWing), height: notch.height)
         case .expanded: CGSize(width: capped(Self.expandedWidth), height: notch.height + Self.expandedDepth)
         }
     }
 
-    public func surfaceFrame(for state: SurfaceState) -> CGRect {
-        topCentred(surfaceSize(for: state))
+    public func surfaceFrame(for state: SurfaceState, alertWing: CGFloat = alertWings.lowerBound) -> CGRect {
+        topCentred(surfaceSize(for: state, alertWing: alertWing))
     }
 
     /// The tab bar at its full width.
@@ -79,8 +112,10 @@ public struct SurfaceLayout: Equatable, Sendable {
         topCentred(CGSize(width: capped(Self.expandedWidth + 80), height: surfaceSize(for: .expanded).height + 90))
     }
 
-    public func hitRegion(for state: SurfaceState, tabs: Int? = nil) -> HitRegion {
-        let surface = surfaceFrame(for: state)
+    public func hitRegion(
+        for state: SurfaceState, tabs: Int? = nil, alertWing: CGFloat = alertWings.lowerBound
+    ) -> HitRegion {
+        let surface = surfaceFrame(for: state, alertWing: alertWing)
         // One point above the screen, so the topmost pointer position counts.
         let top = geometry.screenFrame.maxY + 1
         guard state == .expanded else {

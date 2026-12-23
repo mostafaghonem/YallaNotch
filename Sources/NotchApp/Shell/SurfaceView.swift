@@ -18,10 +18,14 @@ struct SurfaceView: View {
         let state = model.state
         // Closed, the surface is part of the camera housing, whatever the theme.
         let theme = self.theme(state == .expanded ? host.settings.theme : .black)
+        // One alert can replace another, which changes the surface but not its state.
+        let look = Look(
+            state: state, alert: state == .alert ? model.alert?.id : nil,
+            wing: state == .alert ? model.alertWing : nil)
         ZStack(alignment: .top) {
             surface(state, theme: theme)
-                // Under Reduce Motion each state is a new view, so it cross-fades instead of morphing.
-                .id(reduceMotion ? state : .idle)
+                // Under Reduce Motion each look is a new view, so it cross-fades instead of morphing.
+                .id(reduceMotion ? look : nil)
                 .transition(.opacity)
             if state == .expanded {
                 tabBar.transition(contentTransition)
@@ -29,7 +33,7 @@ struct SurfaceView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .animation(animation(to: state), value: state)
+        .animation(animation(to: state), value: look)
         .foregroundStyle(theme.textPrimary)
         .environment(\.theme, theme)
         .environment(\.colorScheme, theme.colorScheme)
@@ -66,7 +70,7 @@ struct SurfaceView: View {
     }
 
     private func surface(_ state: SurfaceState, theme: Theme) -> some View {
-        let size = model.layout.surfaceSize(for: state)
+        let size = model.surfaceSize(for: state)
         let radius = Theme.Metrics.surfaceTopRadius
         let shape = NotchShape(
             topRadius: state == .expanded ? radius.expanded : radius.closed,
@@ -82,7 +86,7 @@ struct SurfaceView: View {
     /// Each state is laid out at its final size, so nothing reflows while the surface grows.
     @ViewBuilder
     private func content(_ state: SurfaceState) -> some View {
-        let size = model.layout.surfaceSize(for: state)
+        let size = model.surfaceSize(for: state)
         let notch = model.layout.surfaceSize(for: .idle)
         switch state {
         case .idle:
@@ -103,9 +107,11 @@ struct SurfaceView: View {
             if let alert = model.alert {
                 AlertView(
                     alert: alert, hasHardwareNotch: model.layout.hasHardwareNotch,
-                    notchWidth: notch.width, size: size)
+                    notchWidth: notch.width, size: size, fitsOneLine: model.alertFitsOneLine)
                     // A press on an alert that takes clicks does that instead of opening.
                     .modifier(OpensSurface(hint: alert.handlesClick ? "" : openHint, open: open))
+                    // Another alert fades in; a change of the same one is made in place.
+                    .id(alert.id)
                     .transition(contentTransition)
             }
         case .expanded:
@@ -165,6 +171,13 @@ struct SurfaceView: View {
             .modifier(SurfaceFill(shape: Capsule()))
             .padding(.top, layout.surfaceFrame(for: .expanded).maxY - frame.maxY)
     }
+}
+
+/// What makes the surface look as it does, to animate between.
+private struct Look: Hashable {
+    let state: SurfaceState
+    let alert: NotchAlert.ID?
+    let wing: CGFloat?
 }
 
 /// Puts the one view where `SurfaceLayout.tabLabelFrame` says, in a view that fills the panel.

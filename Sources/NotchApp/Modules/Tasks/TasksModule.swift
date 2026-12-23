@@ -393,7 +393,7 @@ final class TasksModule: NotchModule {
         let title = "\u{2068}\(task.title)\u{2069}"
         return NotchAlert(
             kind: .taskStarted, symbol: "checklist", message: l10n("alert.message", table: "Tasks", title),
-            trailing: l10n("alert.until", table: "Tasks", timeText(task.to)), tint: .positive,
+            trailing: l10n("alert.until", table: "Tasks", timeText(task.to)), tint: .pink,
             createdAt: date, tab: .tasks)
     }
 

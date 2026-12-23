@@ -7,7 +7,9 @@ import SwiftUI
 enum AccessibilitySnapshots: SnapshotProviding {
     static func snapshots(context: ModuleContext) -> [(name: String, view: AnyView)] {
         let scenes = (HomeModule.snapshots(context: context) + TimerModule.snapshots(context: context)
-            + ShellSnapshots.snapshots(context: context) + QuickSettingsModule.snapshots(context: context))
+            + ShellSnapshots.snapshots(context: context) + QuickSettingsModule.snapshots(context: context)
+            + BatteryModule.snapshots(context: context) + LinksModule.snapshots(context: context)
+            + PrayerModule.snapshots(context: context) + TrayModule.snapshots(context: context))
             .filter { shown.contains($0.name) }
         func forced(_ prefix: String, _ accessibility: ForcedAccessibility) -> [(name: String, view: AnyView)] {
             scenes.map {
@@ -24,6 +26,8 @@ enum AccessibilitySnapshots: SnapshotProviding {
     private static let shown: Set<String> = [
         "home-real", "home-real-long", "timer-running", "pomodoro-focus", "timer-pill", "inner-tabs",
         "quick-on", "quick-choices", "quick-refused", "quick-no-devices", "quick-header-battery",
+        "alert-charging", "alert-low-battery", "alert-timer", "battery-alert-charging", "battery-alert-very-low",
+        "links-alert", "prayer-alert", "tray-airdrop-sent-2",
     ]
 }
 #endif

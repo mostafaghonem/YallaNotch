@@ -27,7 +27,8 @@ final class AppModel {
             retractAlert: { [weak displays] in displays?.retract($0) },
             openTab: { [weak host] in host?.select($0) },
             setPinned: { [weak host] in host?.setPinned($0) },
-            closePanel: { [weak displays] in displays?.closeSurfaces() })))
+            closePanel: { [weak displays] in displays?.closeSurfaces() },
+            updateAlert: { [weak displays] in displays?.update($0) })))
     }
 
     func start() {
@@ -60,7 +61,8 @@ final class AppModel {
             guard !Task.isCancelled, let self else { return }
             displays.post(NotchAlert(
                 kind: .charging, symbol: "bolt.fill", message: host.l10n("demo.alert", table: "Shell"),
-                trailing: 0.8.formatted(.percent.locale(host.l10n.locale)), tint: .positive, createdAt: Date()))
+                trailing: 0.8.formatted(.percent.locale(host.l10n.locale)), tint: .positive, createdAt: Date(),
+                trailingTint: .positive))
         }
     }
     #endif

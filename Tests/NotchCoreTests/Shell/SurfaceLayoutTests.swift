@@ -132,4 +132,57 @@ struct SurfaceLayoutTests {
         let tiny = SurfaceLayout(geometry: plainGeometry(CGRect(x: 0, y: 0, width: 150, height: 400)))
         #expect(tiny.surfaceSize(for: .idle).width == 118)
     }
+
+    // MARK: - The wings of an alert
+
+    @Test(arguments: [
+        (0.0, 0.0, 120.0), (94, 60, 120), (120, 80, 120), (150.2, 40, 151), (40, 171, 171), (400, 60, 190),
+    ])
+    func aWingIsAsWideAsItsLongerSide(leading: CGFloat, trailing: CGFloat, wing: CGFloat) {
+        #expect(layout.alertWing(for: AlertNeeds(leading: leading, trailing: trailing)) == wing)
+    }
+
+    @Test(arguments: [
+        // Both sides less the middle, halved: the strip is as wide as the two together.
+        (100.0, 80.0, 120.0), (300, 130, 135), (300.5, 130, 136), (500, 200, 190),
+    ])
+    func withoutACameraTheStripIsAsWideAsBothSides(leading: CGFloat, trailing: CGFloat, wing: CGFloat) {
+        let external = SurfaceLayout(geometry: plainGeometry(externalFrame))
+        #expect(external.alertWing(for: AlertNeeds(leading: leading, trailing: trailing)) == wing)
+    }
+
+    @Test(arguments: [120.0, 151, 190])
+    func anAlertsSizeFrameAndHitRegionFollowItsWing(wing: CGFloat) {
+        let size = layout.surfaceSize(for: .alert, alertWing: wing)
+        #expect(size == CGSize(width: 179 + 2 * wing, height: 32))
+        let frame = layout.surfaceFrame(for: .alert, alertWing: wing)
+        #expect(frame.size == size)
+        #expect(frame.midX == layout.surfaceFrame(for: .idle).midX)
+        let region = layout.hitRegion(for: .alert, alertWing: wing)
+        #expect(region.rects.count == 1)
+        #expect(region.rects[0].minX == frame.minX && region.rects[0].maxX == frame.maxX)
+        #expect(region.rects[0].minY == frame.minY)
+    }
+
+    @Test func theWingChangesNoOtherState() {
+        for state in [SurfaceState.idle, .pill, .expanded] {
+            #expect(layout.surfaceSize(for: state, alertWing: 190) == layout.surfaceSize(for: state))
+        }
+    }
+
+    @Test func aNarrowScreenCapsTheStripAndTheRoomInIt() {
+        let narrow = SurfaceLayout(geometry: plainGeometry(CGRect(x: 0, y: 0, width: 432, height: 600)))
+        #expect(narrow.surfaceSize(for: .alert, alertWing: 190).width == 400)
+        #expect(narrow.surfaceFrame(for: .alert, alertWing: 190).minX == 16)
+        #expect(narrow.alertFitsOneLine(AlertNeeds(leading: 300, trailing: 100)))
+        #expect(!narrow.alertFitsOneLine(AlertNeeds(leading: 300, trailing: 101)))
+    }
+
+    @Test func aMessageFitsOneLineUpToTheWidestWing() {
+        #expect(layout.alertFitsOneLine(AlertNeeds(leading: 190, trailing: 60)))
+        #expect(!layout.alertFitsOneLine(AlertNeeds(leading: 190.5, trailing: 60)))
+        let external = SurfaceLayout(geometry: plainGeometry(externalFrame))
+        #expect(external.alertFitsOneLine(AlertNeeds(leading: 440, trailing: 100)))
+        #expect(!external.alertFitsOneLine(AlertNeeds(leading: 441, trailing: 100)))
+    }
 }

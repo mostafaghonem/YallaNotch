@@ -274,10 +274,10 @@ final class TrayModule: NotchModule {
     /// How many, never which.
     func sentAlert(files count: Int, now: Date) -> NotchAlert {
         NotchAlert(
-            kind: .airDropSent, symbol: "checkmark.circle.fill",
+            kind: .airDropSent, symbol: "dot.radiowaves.left.and.right",
             message: context.l10n("alert.airDropSent", table: "Tray"),
-            trailing: context.l10n("alert.files", table: "Tray", count), tint: .positive, createdAt: now,
-            tab: .tray)
+            trailing: context.l10n("alert.files", table: "Tray", count), tint: .neutral, createdAt: now,
+            tab: .tray, marksDone: true)
     }
 
     // MARK: - Drags

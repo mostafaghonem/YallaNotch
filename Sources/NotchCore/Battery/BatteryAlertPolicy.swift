@@ -1,7 +1,10 @@
 import Foundation
 
 public enum BatteryAlert: Equatable, Sendable {
-    case charging
+    case pluggedIn(isCharging: Bool)
+    /// The battery began to charge just after a `pluggedIn` alert that said it did not: that
+    /// alert's text is out of date.
+    case chargingStarted
     case lowBattery(threshold: Int)
 }
 
@@ -11,11 +14,15 @@ public struct BatteryAlertPolicy: Equatable, Sendable {
     private static let thresholds = [BatterySeverity.lowThreshold, BatterySeverity.criticalThreshold]
     /// A loose cable plugs and unplugs again and again.
     private static let repeatInterval: TimeInterval = 10
+    /// macOS often reports the plug a moment before the charging.
+    private static let chargingDelay: TimeInterval = 5
 
     /// Passed already. Plugging in clears them.
     private var passed: Set<Int> = []
     private var lastChargingAlert: Date?
     private var lastCriticalAlert: Date?
+    /// Since when a plugged-in alert has waited for the charging to start.
+    private var awaitingCharge: Date?
 
     public init() {}
 
@@ -23,11 +30,18 @@ public struct BatteryAlertPolicy: Equatable, Sendable {
     public mutating func alerts(from old: BatteryState?, to new: BatteryState, now: Date) -> [BatteryAlert] {
         if new.isPluggedIn {
             passed = []
-            guard let old, !old.isPluggedIn else { return [] }
+            let isCharging = new.activity == .charging
+            guard let old, !old.isPluggedIn else {
+                guard isCharging, let since = awaitingCharge else { return [] }
+                awaitingCharge = nil
+                return now.timeIntervalSince(since) <= Self.chargingDelay ? [.chargingStarted] : []
+            }
             guard Self.isDue(lastChargingAlert, now: now) else { return [] }
             lastChargingAlert = now
-            return [.charging]
+            awaitingCharge = isCharging ? nil : now
+            return [.pluggedIn(isCharging: isCharging)]
         }
+        awaitingCharge = nil
         let reached = Self.thresholds.filter { new.percent <= $0 }
         let fresh = reached.filter { !passed.contains($0) }
         passed.formUnion(reached)

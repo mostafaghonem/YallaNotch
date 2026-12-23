@@ -51,6 +51,6 @@ enum ModuleRegistry {
                 isPinned = pinned
                 context.setPinned(pinned)
             },
-            closePanel: context.closePanel)
+            closePanel: context.closePanel, updateAlert: context.updateAlert)
     }
 }

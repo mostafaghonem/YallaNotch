@@ -44,7 +44,15 @@ enum SnapshotScene {
         let (model, host) = surface(context, modules: modules, geometry: geometry)
         model.activePill = host.pill?.kind
         model.alert = alert
-        return AnyView(SurfaceView(model: model, host: host).frame(width: 520, height: 64))
+        // Wide enough for the widest alert.
+        let surface = SurfaceView(model: model, host: host).frame(width: alert == nil ? 520 : 600, height: 64)
+        guard alert != nil, geometry.hasHardwareNotch else { return AnyView(surface) }
+        // The camera is as black as the strip: its outline shows what must stay clear of it.
+        return AnyView(surface.overlay(alignment: .top) {
+            UnevenRoundedRectangle(bottomLeadingRadius: 8, bottomTrailingRadius: 8)
+                .strokeBorder(Color.white.opacity(0.25), lineWidth: 1)
+                .frame(width: geometry.notchSize.width, height: geometry.notchSize.height)
+        })
     }
 
     private static func surface(
@@ -52,7 +60,10 @@ enum SnapshotScene {
     ) -> (SurfaceModel, ModuleHost) {
         let host = ModuleHost(settings: context.settings, l10n: context.l10n)
         host.install(modules)
-        return (SurfaceModel(layout: SurfaceLayout(geometry: geometry), opensOnHover: true), host)
+        let model = SurfaceModel(layout: SurfaceLayout(geometry: geometry), opensOnHover: true) {
+            AlertView.needs(of: $0, l10n: context.l10n)
+        }
+        return (model, host)
     }
 }
 #endif

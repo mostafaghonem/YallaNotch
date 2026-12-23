@@ -20,7 +20,7 @@ struct AlertQueueTests {
     }
 
     @Test func showsAnAlertForThreeSeconds() {
-        let first = alert(.charging)
+        let first = alert(.airDropSent)
         var queue = queue([first])
         #expect(queue.current == first)
         #expect(queue.deadline == at(3))
@@ -33,8 +33,8 @@ struct AlertQueueTests {
     }
 
     @Test func showsAlertsFirstInFirstOut() {
-        var queue = queue([alert(.charging), alert(.lowBattery), alert(.timerFinished)])
-        #expect(queue.current?.kind == .charging)
+        var queue = queue([alert(.airDropSent), alert(.lowBattery), alert(.timerFinished)])
+        #expect(queue.current?.kind == .airDropSent)
         queue.deadlineReached(now: at(3))
         #expect(queue.current?.kind == .lowBattery)
         #expect(queue.deadline == at(6))
@@ -43,8 +43,8 @@ struct AlertQueueTests {
     }
 
     @Test func sameKindAsCurrentReplacesItAndRestartsTheTime() {
-        var queue = queue([alert(.charging, "old")])
-        queue.enqueue(alert(.charging, "new"), now: at(2))
+        var queue = queue([alert(.airDropSent, "old")])
+        queue.enqueue(alert(.airDropSent, "new"), now: at(2))
         #expect(queue.current?.message == "new")
         #expect(queue.deadline == at(5))
         queue.deadlineReached(now: at(5))
@@ -52,7 +52,7 @@ struct AlertQueueTests {
     }
 
     @Test func sameKindWaitingIsReplacedInPlace() {
-        var queue = queue([alert(.charging), alert(.lowBattery, "old"), alert(.timerFinished)])
+        var queue = queue([alert(.airDropSent), alert(.lowBattery, "old"), alert(.timerFinished)])
         queue.enqueue(alert(.lowBattery, "new"), now: at(1))
         queue.deadlineReached(now: at(3))
         #expect(queue.current?.message == "new")
@@ -61,12 +61,12 @@ struct AlertQueueTests {
     }
 
     @Test func suspendingHidesCurrentAndResumingShowsItFirstForAFreshThreeSeconds() {
-        var queue = queue([alert(.charging), alert(.lowBattery)])
+        var queue = queue([alert(.airDropSent), alert(.lowBattery)])
         queue.setSuspended(true, now: at(1))
         #expect(queue.current == nil)
         #expect(queue.deadline == nil)
         queue.setSuspended(false, now: at(4))
-        #expect(queue.current?.kind == .charging)
+        #expect(queue.current?.kind == .airDropSent)
         #expect(queue.deadline == at(7))
         queue.deadlineReached(now: at(7))
         #expect(queue.current?.kind == .lowBattery)
@@ -75,8 +75,8 @@ struct AlertQueueTests {
     @Test func nothingShowsWhileSuspended() {
         var queue = AlertQueue()
         queue.setSuspended(true, now: start)
-        queue.enqueue(alert(.charging, "old"), now: start)
-        queue.enqueue(alert(.charging, "new"), now: start)
+        queue.enqueue(alert(.airDropSent, "old"), now: start)
+        queue.enqueue(alert(.airDropSent, "new"), now: start)
         queue.deadlineReached(now: at(5))
         #expect(queue.current == nil)
         #expect(queue.deadline == nil)
@@ -87,7 +87,7 @@ struct AlertQueueTests {
     }
 
     @Test func repeatedSuspensionCallsChangeNothing() {
-        var showing = queue([alert(.charging)])
+        var showing = queue([alert(.airDropSent)])
         showing.setSuspended(false, now: at(1))
         #expect(showing.deadline == at(3))
 
@@ -101,14 +101,14 @@ struct AlertQueueTests {
     func alertsOlderThanTenSecondsAreDroppedAtTheirTurn(age: TimeInterval, shown: Bool) {
         var queue = AlertQueue()
         queue.setSuspended(true, now: start)
-        queue.enqueue(alert(.charging), now: start)
+        queue.enqueue(alert(.airDropSent), now: start)
         queue.setSuspended(false, now: at(age))
         #expect((queue.current != nil) == shown)
         #expect((queue.deadline != nil) == shown)
     }
 
     @Test func staleAlertsAreSkippedForTheNextFreshOne() {
-        var queue = queue([alert(.charging), alert(.lowBattery), alert(.timerFinished, created: 8)])
+        var queue = queue([alert(.airDropSent), alert(.lowBattery), alert(.timerFinished, created: 8)])
         queue.deadlineReached(now: at(11))
         #expect(queue.current?.kind == .timerFinished)
         #expect(queue.deadline == at(14))
@@ -122,7 +122,7 @@ struct AlertQueueTests {
 
     @Test func withdrawingAWaitingAlertLeavesTheOneShowing() {
         let gone = alert(.taskStarted, "gone")
-        let shown = alert(.charging)
+        let shown = alert(.airDropSent)
         var queue = queue([shown, gone, alert(.taskStarted, "stays")])
         queue.withdraw(gone.id, now: at(1))
         #expect(queue.current == shown)
@@ -133,9 +133,9 @@ struct AlertQueueTests {
 
     @Test func withdrawingTheAlertOnScreenBringsOnTheNext() {
         let gone = alert(.taskStarted, "gone")
-        var queue = queue([gone, alert(.charging)])
+        var queue = queue([gone, alert(.airDropSent)])
         queue.withdraw(gone.id, now: at(1))
-        #expect(queue.current?.kind == .charging)
+        #expect(queue.current?.kind == .airDropSent)
         #expect(queue.deadline == at(4))
     }
 
@@ -154,17 +154,51 @@ struct AlertQueueTests {
         var queue = AlertQueue()
         queue.setSuspended(true, now: start)
         queue.enqueue(gone, now: start)
-        queue.enqueue(alert(.charging), now: start)
+        queue.enqueue(alert(.airDropSent), now: start)
         queue.withdraw(gone.id, now: at(1))
         #expect(queue.current == nil)
         queue.setSuspended(false, now: at(2))
-        #expect(queue.current?.kind == .charging)
+        #expect(queue.current?.kind == .airDropSent)
     }
 
     @Test func withdrawingAnUnknownAlertChangesNothing() {
-        var queue = queue([alert(.charging), alert(.lowBattery)])
+        var queue = queue([alert(.airDropSent), alert(.lowBattery)])
         let before = queue
         queue.withdraw(UUID(), now: at(1))
         #expect(queue == before)
+    }
+
+    // MARK: - Changing an alert in place
+
+    private func changed(_ old: NotchAlert, _ message: String) -> NotchAlert {
+        NotchAlert(
+            id: old.id, kind: old.kind, symbol: old.symbol, message: message, trailing: nil,
+            tint: old.tint, createdAt: old.createdAt)
+    }
+
+    @Test func updatingTheAlertOnScreenKeepsItsTime() {
+        let first = alert(.airDropSent, "old")
+        var queue = queue([first])
+        queue.update(changed(first, "new"))
+        #expect(queue.current?.message == "new")
+        #expect(queue.current?.id == first.id)
+        #expect(queue.deadline == at(3))
+    }
+
+    @Test func updatingAWaitingAlertChangesItInItsPlace() {
+        let second = alert(.airDropSent, "old")
+        var queue = queue([alert(.lowBattery), second, alert(.timerFinished)])
+        queue.update(changed(second, "new"))
+        queue.deadlineReached(now: at(3))
+        #expect(queue.current?.message == "new")
+    }
+
+    @Test func updatingAnAlertThatHasGoneShowsNothing() {
+        let first = alert(.airDropSent, "old")
+        var queue = queue([first])
+        queue.deadlineReached(now: at(3))
+        queue.update(changed(first, "new"))
+        #expect(queue.current == nil)
+        #expect(queue.deadline == nil)
     }
 }

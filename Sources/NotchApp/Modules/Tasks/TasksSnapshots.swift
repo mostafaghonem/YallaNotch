@@ -229,6 +229,7 @@ extension TasksModule: SnapshotProviding {
     private static let shown: Set<String> = [
         "tasks-running", "tasks-day-picker", "tasks-day-picker-six-weeks", "tasks-day-picker-past-task",
         "tasks-three-later-days", "tasks-saved-for-another-day", "tasks-home-running", "tasks-home-crowded",
+        "tasks-alert", "tasks-alert-long-mixed",
     ]
 }
 #endif
