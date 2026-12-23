@@ -42,6 +42,11 @@ final class PanelController {
         panel.orderFrontRegardless()
     }
 
+    /// What Escape closes inside the tab on screen, before the surface.
+    var tabEscapeAction: (() -> Void)? {
+        modules.tabModules.first { $0.id == modules.currentTab }?.escapeAction
+    }
+
     var hitRegion: HitRegion {
         model.layout.hitRegion(for: model.state, tabs: modules.tabModules.count)
     }

@@ -62,7 +62,7 @@ struct TasksTabView: View {
                 layoutDirection: layoutDirection, colour: theme.textPrimary,
                 placeholderColour: theme.textSecondary, focusRequest: module.focusRequest,
                 submit: module.save,
-                cancel: { module.isPickingDay ? module.leaveDayPicker() : module.resetDraft() })
+                cancel: module.escapeFromField)
                 .padding(.horizontal, 8)
                 .frame(maxHeight: .infinity)
                 .background(theme.card, in: field)
@@ -92,14 +92,7 @@ struct TasksTabView: View {
         PanelTimeField(
             time: time, label: module.text(key), locale: locale, layoutDirection: layoutDirection,
             colour: theme.textPrimary, colorScheme: theme.colorScheme, submit: module.saveFromTimeField,
-            cancel: {
-                guard !module.isPickingDay else {
-                    module.closeDayPicker()
-                    return false
-                }
-                module.resetDraft()
-                return true
-            })
+            cancel: module.escapeFromField)
             .fixedSize()
     }
 

@@ -126,7 +126,10 @@ struct ClipboardTabView: View {
             PanelTextField(
                 text: $module.search, placeholder: text("search"), layoutDirection: layoutDirection,
                 colour: theme.textPrimary, placeholderColour: theme.textSecondary,
-                submit: { module.focusFirst() }, cancel: { module.search = "" })
+                submit: { module.focusFirst() }, cancel: {
+                    module.search = ""
+                    return true
+                })
             if !module.search.isEmpty {
                 IconButton(symbol: "xmark.circle.fill", label: text("search.clear"), size: 24) { module.search = "" }
                     .foregroundStyle(theme.textSecondary)
