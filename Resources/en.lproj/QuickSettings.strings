@@ -3,10 +3,10 @@
 "tile.keepAwake" = "Don't Sleep";
 "tile.darkMode" = "Dark mode";
 "tile.muteSound" = "Mute sound";
-"tile.muteMicrophone" = "Mute mic";
+"tile.muteMicrophone" = "Mute microphone";
 "tile.hideDock" = "Hide the Dock";
 "tile.screenshot" = "Screenshot";
-"tile.displayOff" = "Display off";
+"tile.displayOff" = "Turn off display";
 "tile.screenSaver" = "Screen saver";
 
 "state.on" = "On";

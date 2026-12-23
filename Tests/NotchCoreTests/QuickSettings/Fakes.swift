@@ -44,6 +44,8 @@ final class FakeDesktop: DesktopSettings {
     var permissionValue = AutomationPermission.granted
     var result = SendResult.sent
     var ignoresWrites = false
+    /// The change lands although no answer says so.
+    var appliesAnyway = false
     private(set) var sent: [String] = []
     private(set) var changed: (() -> Void)?
 
@@ -52,7 +54,7 @@ final class FakeDesktop: DesktopSettings {
 
     func set(_ setting: DesktopSetting, to value: Bool) async -> SendResult {
         sent.append("\(setting) \(value)")
-        if result == .sent && !ignoresWrites { values[setting] = value }
+        if (result == .sent && !ignoresWrites) || appliesAnyway { values[setting] = value }
         return result
     }
 

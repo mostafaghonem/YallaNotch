@@ -157,6 +157,35 @@ struct QuickSettingsModelTests {
         #expect(model.note(.darkMode) == nil)
     }
 
+    @Test func aNoteGoesWhenTheStateChangesByItself() async {
+        defer { suite.remove() }
+        sound.ignoresWrites = true
+        desktop.result = .noAnswer
+        let model = model()
+        model.shown()
+        await model.toggle(.muteSound)
+        await model.toggle(.darkMode)
+        #expect(model.note(.muteSound) == .didNotTake)
+        #expect(model.note(.darkMode) == .noAnswer)
+        sound.muted["speakers"] = true
+        sound.changed?()
+        desktop.values[.darkMode] = false
+        desktop.changed?()
+        #expect(model.reading(.muteSound) == .on && model.note(.muteSound) == nil)
+        #expect(model.reading(.darkMode) == .off && model.note(.darkMode) == nil)
+    }
+
+    @Test func aChangeThatLandedWithoutAnAnswerLeavesNoNote() async {
+        defer { suite.remove() }
+        desktop.result = .noAnswer
+        desktop.appliesAnyway = true
+        let model = model()
+        model.shown()
+        await model.toggle(.darkMode)
+        #expect(model.reading(.darkMode) == .off)
+        #expect(model.note(.darkMode) == nil)
+    }
+
     @Test func dontSleepHoldsAndReleases() {
         defer { suite.remove() }
         let model = model()

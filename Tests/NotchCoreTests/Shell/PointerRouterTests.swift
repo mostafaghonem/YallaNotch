@@ -53,6 +53,7 @@ struct PointerRouterTests {
         machine.handle(.clicked, now: start)
         _ = router.route(sample(belowNotch, click: true), region: expanded)
         machine.handle(.escape, now: start)
+        machine.handle(.pointerExited, now: start)
         #expect(!machine.isExpanded)
         let after = router.route(sample(belowNotch), region: idle)
         #expect(after.events == [.pointerExited])

@@ -73,7 +73,9 @@ final class DisplayCoordinator: NSObject {
     /// still over it opens it again only after it has left.
     func closeSurfaces() {
         for entry in controllers where entry.controller.model.isExpanded {
-            entry.controller.model.send(.escape)
+            // Without a pointer to report that it left, say so, or the next hover is ignored: VoiceOver
+            // opens a surface the pointer never entered. A pointer really over it sends no new entry.
+            entry.controller.model.send([.escape, .pointerExited])
         }
     }
 

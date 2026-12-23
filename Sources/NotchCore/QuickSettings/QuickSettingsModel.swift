@@ -106,7 +106,10 @@ public final class QuickSettingsModel {
         } else {
             return
         }
-        if readings[tile] != reading { readings[tile] = reading }
+        guard readings[tile] != reading else { return }
+        readings[tile] = reading
+        // What was said about a click is out of date once the state moves by itself.
+        if !busy.contains(tile), notes[tile] != .refused { notes[tile] = nil }
     }
 
     // MARK: Switches
@@ -131,7 +134,12 @@ public final class QuickSettingsModel {
             case .noAnswer: notes[tile] = .noAnswer
             case .failed: notes[tile] = .didNotTake
             }
-            guard notes[tile] == nil else { return read(tile) }
+            if notes[tile] != nil {
+                read(tile)
+                // A change that landed although no answer said so.
+                if reading(tile).isOn == target { notes[tile] = nil }
+                return
+            }
         }
         for attempt in 1...Self.readBackTries {
             read(tile)

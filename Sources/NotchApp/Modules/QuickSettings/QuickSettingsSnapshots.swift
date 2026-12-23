@@ -68,6 +68,8 @@ extension QuickSettingsModule: SnapshotProviding {
         several.muted = [.output, .input]
         several.settings = [.darkMode, .dockAutohide]
 
+        let untilOff = module()
+        untilOff.model.toggleKeepAwake()
         let choosing = keepingAwake()
         choosing.showsChoices = true
         let choosingOff = module()
@@ -93,6 +95,7 @@ extension QuickSettingsModule: SnapshotProviding {
             ("quick-off", scene(module())),
             ("quick-on", scene(keepingAwake(several))),
             ("quick-keep-awake", scene(keepingAwake())),
+            ("quick-until-off", scene(untilOff)),
             ("quick-choices", scene(choosing)),
             ("quick-choices-off", scene(choosingOff)),
             ("quick-refused", scene(refused)),
