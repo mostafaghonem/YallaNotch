@@ -9,6 +9,7 @@ Impeccable audit after each task with something to see, scored from the code, th
 | 23 Timer | 4 | 4 | 4 | 3 | 3 | 18 |
 | 24 Quran radio | 4 | 4 | 4 | 3 | 3 | 18 |
 | 26 Clipboard | 4 | 4 | 4 | 3 | 3 | 18 |
+| 28 Quick settings | 4 | 4 | 4 | 3 | 3 | 18 |
 
 ## Task 20: new look and size
 - Every text and tint has a test for its contrast on what it lies on, in every theme. In the black theme the purple is for the panel and cards only.
@@ -36,3 +37,10 @@ Impeccable audit after each task with something to see, scored from the code, th
 - P2, to the closing polish: with the tab hidden in Settings the history goes on, where it cannot be seen or turned off. It must stop.
 - P3, to the closing polish: while searching, the count is of all copies and not of those found.
 - Only the owner can see: macOS's question, a password not being taken, typing in the search, pasting after a click.
+
+## Task 28: quick settings
+- A switch shows its new state only after it has been read back from the Mac. What went wrong has a mark and words, not only a colour.
+- P3, to the closing polish: with the tab hidden while Don't Sleep is on, only quitting turns it off. The notch's right-click menu should offer it, as it does for the radio.
+- P3, to the closing polish: "Don't Sleep" has a straight apostrophe, the other texts a curved one.
+- P3, accepted: a Dock change made elsewhere shows when the tab is opened again.
+- Only the owner can see: every tile for real, macOS's question about System Events, and the microphone's level after muting.
