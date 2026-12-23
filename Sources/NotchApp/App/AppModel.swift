@@ -26,7 +26,8 @@ final class AppModel {
             postAlert: { [weak displays] in displays?.post($0) },
             retractAlert: { [weak displays] in displays?.retract($0) },
             openTab: { [weak host] in host?.select($0) },
-            setPinned: { [weak host] in host?.setPinned($0) })))
+            setPinned: { [weak host] in host?.setPinned($0) },
+            closePanel: { [weak displays] in displays?.closeSurfaces() })))
     }
 
     func start() {

@@ -42,6 +42,25 @@ struct PointerRouterTests {
         #expect(router.route(sample(belowNotch), region: idle) == .init(events: [.pointerExited], ignoresMouse: true))
     }
 
+    /// A tile closes the panel from under the pointer: the region shrinks, the pointer is heard to
+    /// leave, and resting there or moving below the notch opens nothing again.
+    @Test func closingFromUnderThePointerDoesNotOpenAgain() {
+        let start = Date(timeIntervalSinceReferenceDate: 0)
+        var router = PointerRouter()
+        var machine = PresentationMachine()
+        machine.handle(.setPinned(true), now: start)
+        for event in router.route(sample(onNotch), region: idle).events { machine.handle(event, now: start) }
+        machine.handle(.clicked, now: start)
+        _ = router.route(sample(belowNotch, click: true), region: expanded)
+        machine.handle(.escape, now: start)
+        #expect(!machine.isExpanded)
+        let after = router.route(sample(belowNotch), region: idle)
+        #expect(after.events == [.pointerExited])
+        for event in after.events { machine.handle(event, now: start) }
+        #expect(router.route(sample(CGPoint(x: 736, y: 800)), region: idle).events.isEmpty)
+        #expect(machine.deadline == nil && !machine.isExpanded)
+    }
+
     @Test func expandingUnderThePointerSendsNothing() {
         var router = PointerRouter()
         _ = router.route(sample(onNotch), region: idle)

@@ -26,6 +26,8 @@ struct ModuleContext {
     let openTab: (ModuleID) -> Void
     /// Keeps the surface open. A module that has two reasons to must combine them itself.
     let setPinned: (Bool) -> Void
+    /// Closes the open surface, as Escape does.
+    var closePanel: () -> Void = {}
 }
 
 /// A line a module adds to the notch's right-click menu.

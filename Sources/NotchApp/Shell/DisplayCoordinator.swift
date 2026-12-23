@@ -69,6 +69,14 @@ final class DisplayCoordinator: NSObject {
         refresh()
     }
 
+    /// Closes every open surface, as Escape does, also one that a module holds open. A pointer
+    /// still over it opens it again only after it has left.
+    func closeSurfaces() {
+        for entry in controllers where entry.controller.model.isExpanded {
+            entry.controller.model.send(.escape)
+        }
+    }
+
     private func observe(
         _ center: NotificationCenter, _ name: Notification.Name,
         action: @escaping (DisplayCoordinator) -> Void
