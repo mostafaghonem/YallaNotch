@@ -151,6 +151,38 @@ struct TaskStoreTests {
         #expect(store.trouble == nil)
     }
 
+    @Test func retriesASaveThatFailedWhenTheFileCanBeWritten() throws {
+        // A file where the folder should be.
+        try Data().write(to: folder)
+        var store = TaskStore(file: file)
+        store.put(a)
+        #expect(store.trouble == .notSaved)
+        try FileManager.default.removeItem(at: folder)
+        store.retrySave()
+        #expect(store.trouble == nil)
+        #expect(saved() == ["A"])
+    }
+
+    @Test func aRetryWithNoTroubleWritesNothing() throws {
+        var store = opened()
+        store.put(a)
+        try FileManager.default.removeItem(at: file)
+        store.retrySave()
+        #expect(store.trouble == nil)
+        #expect(!FileManager.default.fileExists(atPath: file.path))
+    }
+
+    /// A file that cannot be read is left alone, retry or no retry.
+    @Test func aRetryLeavesAnUnreadableFileAlone() throws {
+        try FileManager.default.createDirectory(at: file, withIntermediateDirectories: true)
+        var store = opened()
+        #expect(store.trouble == .unreadable)
+        store.retrySave()
+        #expect(store.trouble == .unreadable)
+        var isDirectory: ObjCBool = false
+        #expect(FileManager.default.fileExists(atPath: file.path, isDirectory: &isDirectory) && isDirectory.boolValue)
+    }
+
     @Test func withoutAFileItKeepsTasksInMemory() {
         var store = TaskStore(file: nil)
         store.load(now: now, calendar: taskCairo)
