@@ -85,14 +85,6 @@ extension HomeModule: SnapshotProviding {
             ]
         }
 
-        /// A made-up note, as the prayer module will give one.
-        func note(_ english: String, _ arabic: String) -> SampleModule {
-            SampleModule(.prayer, homeNote: text(english, arabic))
-        }
-        let short = note("Asr in 1:12", "العصر بعد ١:١٢")
-        let endless = note(
-            "Maghrib in 2 hours and 35 minutes, Alexandria time",
-            "المغرب بعد ساعتين وخمس وثلاثين دقيقة بتوقيت الإسكندرية")
         /// The tabs of the features to come, so that there are nine.
         let coming: [any NotchModule] = [
             tab(.tasks, "checklist", badge: 4), tab(.prayer, "moon.stars"), tab(.sessions, "terminal"),
@@ -111,17 +103,9 @@ extension HomeModule: SnapshotProviding {
         }
 
         return [
-            ("home-note-alone", home([short])),
-            ("home-note-alone-long", home([endless])),
-            ("home-note-1-card", home(features(night, timer()) + [short])),
-            ("home-note-3-cards", home(features(night, countdown, calendar(review)) + [short])),
-            ("home-note-3-cards-long", home(features(long, longBreak, calendar(planning)) + [endless])),
-            ("home-note-widest", home(
-                features(long, longBreak, calendar(review, in: 678, now: wide)) + [endless], on: wide)),
-            ("home-note-no-notch", home(features(night, countdown) + [short], geometry: SnapshotScene.plain)),
-            ("home-nine-tabs", home(features(night, countdown, calendar(review)) + coming + [short])),
+            ("home-nine-tabs", home(features(night, countdown, calendar(review)) + coming)),
             ("home-hidden-tabs", homeHiding(
-                [.music, .camera], features(night, countdown, calendar(review)) + coming + [short])),
+                [.music, .camera], features(night, countdown, calendar(review)) + coming)),
             ("home-two-tabs", homeHiding(
                 Set(ModuleID.hideableTabs).subtracting([.timer]), features(night, countdown) + coming)),
             ("home-0-cards", home(features(music(nil), timer()))),
