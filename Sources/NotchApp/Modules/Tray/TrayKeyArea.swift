@@ -41,6 +41,15 @@ final class TrayKeyView: NSView {
         super.viewWillMove(toWindow: newWindow)
     }
 
+    /// Command-Delete, as in the Finder: a plain Delete meant for another app must not take a file off the tray.
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        guard window?.firstResponder === self, event.type == .keyDown, [51, 117].contains(event.keyCode),
+            event.modifierFlags.intersection([.command, .option, .control, .shift]) == [.command]
+        else { return super.performKeyEquivalent(with: event) }
+        if !event.isARepeat { module?.removeFocused() }
+        return true
+    }
+
     override func keyDown(with event: NSEvent) {
         guard let module, event.modifierFlags.isDisjoint(with: [.command, .control, .option]) else {
             super.keyDown(with: event)
@@ -51,11 +60,9 @@ final class TrayKeyView: NSView {
         case 48: module.moveFocus(backwards: event.modifierFlags.contains(.shift))
         case 123: module.moveFocus(backwards: !rightToLeft)
         case 124: module.moveFocus(backwards: rightToLeft)
-        // A held key opens one menu and removes one item.
+        // A held key opens one menu.
         case 36, 76:
             if !event.isARepeat { module.showFocusedMenu() }
-        case 51, 117:
-            if !event.isARepeat { module.removeFocused() }
         default: super.keyDown(with: event)
         }
     }
