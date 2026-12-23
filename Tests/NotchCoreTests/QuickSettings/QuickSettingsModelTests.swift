@@ -236,6 +236,46 @@ struct QuickSettingsModelTests {
         #expect(!sleep.isHeld && !model.keepAwake.isOn)
     }
 
+    /// A clock set back a day does not stretch Don't Sleep: it holds for the choice, from now.
+    @Test func aClockSetBackDoesNotStretchDontSleep() {
+        defer { suite.remove() }
+        let model = model()
+        model.choose(.halfHour)
+        clock.now -= 86400
+        model.expireIfDue()
+        #expect(sleep.isHeld && model.keepAwake.isOn)
+        #expect(model.keepAwake.timeLeft(now: clock.now) == 1800)
+        #expect(model.keepAwake.end == clock.now + 1800)
+        clock.now += 1799
+        model.expireIfDue()
+        #expect(sleep.isHeld)
+        clock.now += 1
+        model.expireIfDue()
+        #expect(!sleep.isHeld && !model.keepAwake.isOn)
+    }
+
+    /// Ten minutes pass, then the clock goes back five: 25 minutes are left, and they are kept.
+    @Test func aClockSetBackWithinTheChoiceKeepsWhatIsLeft() {
+        defer { suite.remove() }
+        let model = model()
+        model.choose(.halfHour)
+        clock.now += 600
+        clock.now -= 300
+        model.expireIfDue()
+        #expect(sleep.isHeld && model.keepAwake.isOn)
+        #expect(model.keepAwake.timeLeft(now: clock.now) == 1500)
+    }
+
+    @Test func aClockSetBackDoesNotChangeUntilTurnedOff() {
+        defer { suite.remove() }
+        let model = model()
+        model.toggleKeepAwake()
+        clock.now -= 86400
+        model.expireIfDue()
+        #expect(sleep.isHeld && model.keepAwake.isOn)
+        #expect(model.keepAwake.end == nil)
+    }
+
     @Test func stoppingReleases() {
         defer { suite.remove() }
         let model = model()

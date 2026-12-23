@@ -63,12 +63,53 @@ struct KeepAwakeTests {
         #expect(keepAwake.timeLeft(now: start + 5000) == 0)
     }
 
-    /// A clock set back gives more time, up to what the end date says; nothing special happens.
-    @Test func aClockSetBackKeepsTheEndDate() {
+    /// `expire` alone does not clamp a clock set back; the model clamps first (see `expireIfDue`).
+    @Test func aClockSetBackKeepsTheEndDateForExpire() {
         var keepAwake = KeepAwake()
         keepAwake.choose(.halfHour, now: start)
         let ended5 = keepAwake.expire(now: start - 3600)
         #expect(!ended5)
         #expect(keepAwake.end == start + 1800)
+    }
+
+    /// A clock set back a day gives no more than the choice: 30 minutes from now.
+    @Test func aClockSetBackIsClampedToTheChoice() {
+        var keepAwake = KeepAwake()
+        keepAwake.choose(.halfHour, now: start)
+        let back = start - 86400
+        keepAwake.clamp(now: back)
+        #expect(keepAwake.isOn)
+        #expect(keepAwake.end == back + 1800)
+        #expect(keepAwake.timeLeft(now: back) == 1800)
+    }
+
+    /// Ten minutes pass, then the clock is set back five: 25 minutes are left, which the choice allows.
+    @Test func aClockSetBackWithinTheChoiceIsLeftAlone() {
+        var keepAwake = KeepAwake()
+        keepAwake.choose(.halfHour, now: start)
+        let now = start + 600 - 300
+        keepAwake.clamp(now: now)
+        #expect(keepAwake.end == start + 1800)
+        #expect(keepAwake.timeLeft(now: now) == 1500)
+    }
+
+    /// A clock set forward past the end is not given more time: it ends.
+    @Test func aClockSetForwardPastTheEndIsNotStretched() {
+        var keepAwake = KeepAwake()
+        keepAwake.choose(.halfHour, now: start)
+        let forward = start + 5000
+        keepAwake.clamp(now: forward)
+        #expect(keepAwake.end == start + 1800)
+        let ended6 = keepAwake.expire(now: forward)
+        #expect(ended6)
+        #expect(!keepAwake.isOn)
+    }
+
+    @Test func untilTurnedOffIsNeverClamped() {
+        var keepAwake = KeepAwake()
+        keepAwake.toggle(now: start)
+        keepAwake.clamp(now: start - 86400)
+        #expect(keepAwake.isOn)
+        #expect(keepAwake.end == nil)
     }
 }

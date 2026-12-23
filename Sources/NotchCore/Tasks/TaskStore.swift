@@ -79,6 +79,12 @@ public struct TaskStore: Sendable {
         removed = []
     }
 
+    /// Tries again a change that could not be written, and does nothing otherwise.
+    public mutating func retrySave() {
+        guard trouble == .notSaved else { return }
+        save()
+    }
+
     /// A damaged file set aside is news once; what stops saving stays said.
     public mutating func forgetSetAside() {
         storage.forgetSetAside()
