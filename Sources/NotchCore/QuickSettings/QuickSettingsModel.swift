@@ -186,6 +186,12 @@ public final class QuickSettingsModel {
         apply(next)
     }
 
+    public func turnOffKeepAwake() {
+        var next = keepAwake
+        next.turnOff()
+        apply(next)
+    }
+
     /// Turns it on for `choice`, and remembers the choice.
     public func choose(_ choice: KeepAwake.Choice) {
         store.save(choice)

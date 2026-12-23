@@ -1,6 +1,6 @@
 "tab.title" = "Quick settings";
 
-"tile.keepAwake" = "Don't Sleep";
+"tile.keepAwake" = "Don’t Sleep";
 "tile.darkMode" = "Dark mode";
 "tile.muteSound" = "Mute sound";
 "tile.muteMicrophone" = "Mute microphone";
@@ -27,7 +27,9 @@
 "keepAwake.untilOff" = "Until off";
 "keepAwake.lid" = "Closing the lid still puts the Mac to sleep.";
 
-"header.left" = "Don't Sleep is on, %@ left.";
-"header.untilOff" = "Don't Sleep is on until turned off.";
+"menu.keepAwakeOff" = "Turn Off Don’t Sleep";
+
+"header.left" = "Don’t Sleep is on, %@ left.";
+"header.untilOff" = "Don’t Sleep is on until turned off.";
 
 "settings.open" = "Open Automation Settings";

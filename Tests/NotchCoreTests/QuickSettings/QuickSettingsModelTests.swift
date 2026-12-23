@@ -195,6 +195,18 @@ struct QuickSettingsModelTests {
         #expect(!sleep.isHeld && !model.keepAwake.isOn)
     }
 
+    /// For the menu: it may have ended by itself while the menu was open, and must not start again.
+    @Test func turningDontSleepOffNeverTurnsItOn() {
+        defer { suite.remove() }
+        let model = model()
+        model.turnOffKeepAwake()
+        #expect(!sleep.isHeld && !model.keepAwake.isOn)
+        model.choose(.hour)
+        model.turnOffKeepAwake()
+        #expect(!sleep.isHeld && !model.keepAwake.isOn)
+        #expect(model.keepAwake.choice == .hour)
+    }
+
     @Test func aChoiceIsRememberedButNotTheSession() {
         defer { suite.remove() }
         model().choose(.hour)

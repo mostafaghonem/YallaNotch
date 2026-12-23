@@ -45,6 +45,14 @@ final class QuickSettingsModule: NotchModule {
         model.keepAwake.isOn ? AnyView(KeepAwakeSign(module: self)) : nil
     }
 
+    /// The way to end Don't Sleep when the tab is hidden.
+    var menuItem: ModuleMenuItem? {
+        guard model.keepAwake.isOn else { return nil }
+        return ModuleMenuItem(title: l10n("menu.keepAwakeOff", table: "QuickSettings")) { [model] in
+            model.turnOffKeepAwake()
+        }
+    }
+
     func makeTabView() -> AnyView {
         AnyView(QuickSettingsTabView(module: self))
     }
