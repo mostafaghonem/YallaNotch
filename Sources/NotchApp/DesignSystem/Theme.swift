@@ -112,13 +112,13 @@ nonisolated struct Theme: Sendable {
     enum Metrics {
         /// What a tab view fills. The surface's visible edges are 2 pt outside it, so content
         /// keeps `contentInset` from its sides.
-        static let contentSize = CGSize(width: 648, height: 132)
+        static let contentSize = SurfaceLayout.contentSize
         static let contentInset: CGFloat = 14
         /// Between the header row and the content.
         static let contentTop: CGFloat = 4
         static let cardSpacing: CGFloat = 8
         static let cardPadding: CGFloat = 12
-        static let cardWidth: ClosedRange<CGFloat> = 120...220
+        static let cardWidth: ClosedRange<CGFloat> = 120...260
         /// The height of the control row of a card on Home, so that neighbouring rows line up.
         static let cardControlHeight: CGFloat = 30
         static let surfaceTopRadius: (closed: CGFloat, expanded: CGFloat) = (8, 14)

@@ -91,10 +91,10 @@ private struct SessionRowView: View {
     let row: SessionRow
     @Environment(\.theme) private var theme
 
-    /// Three rows show, and the edge of a fourth.
-    private static let height: CGFloat = 39
+    /// Four rows fill the height.
+    private static let height: CGFloat = 37
     private static let textHeight: CGFloat = 31
-    private static let sideWidth: CGFloat = 176
+    private static let sideWidth: CGFloat = 220
 
     var body: some View {
         let session = row.session

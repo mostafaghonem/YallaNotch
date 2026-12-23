@@ -6,6 +6,13 @@ public enum SurfaceState: Equatable, Sendable {
 
 /// Frames of everything drawn around the notch, in AppKit screen coordinates (y grows upward).
 public struct SurfaceLayout: Equatable, Sendable {
+    /// What a tab view fills. The surface's visible edges are 2 points outside it.
+    public static let contentSize = CGSize(width: 828, height: 160)
+    /// The content, and the flare of the surface's sides.
+    private static let expandedWidth = contentSize.width + 32
+    /// Under the notch: the content, and the room around it.
+    private static let expandedDepth = contentSize.height + 24
+
     private let geometry: NotchGeometry
 
     public init(geometry: NotchGeometry) {
@@ -23,7 +30,7 @@ public struct SurfaceLayout: Equatable, Sendable {
         case .idle: CGSize(width: capped(notch.width), height: notch.height)
         case .pill: CGSize(width: capped(notch.width + 2 * 44), height: notch.height)
         case .alert: CGSize(width: capped(notch.width + 2 * 120), height: notch.height)
-        case .expanded: CGSize(width: capped(680), height: notch.height + 156)
+        case .expanded: CGSize(width: capped(Self.expandedWidth), height: notch.height + Self.expandedDepth)
         }
     }
 
@@ -39,7 +46,7 @@ public struct SurfaceLayout: Equatable, Sendable {
     /// As wide as `tabs` of 50 points need, 2 apart with 5 at each end, up to the full width.
     /// Nil gives the full width.
     public func tabBarFrame(tabs: Int?) -> CGRect {
-        let full: CGFloat = 320
+        let full: CGFloat = 500
         let size = CGSize(width: capped(min(full, tabs.map { CGFloat(52 * $0 + 8) } ?? full)), height: 34)
         return CGRect(
             x: geometry.screenFrame.midX - size.width / 2,
@@ -69,7 +76,7 @@ public struct SurfaceLayout: Equatable, Sendable {
     }
 
     public var panelFrame: CGRect {
-        topCentred(CGSize(width: capped(760), height: surfaceSize(for: .expanded).height + 90))
+        topCentred(CGSize(width: capped(Self.expandedWidth + 80), height: surfaceSize(for: .expanded).height + 90))
     }
 
     public func hitRegion(for state: SurfaceState, tabs: Int? = nil) -> HitRegion {

@@ -34,14 +34,18 @@ enum ShellSnapshots: SnapshotProviding {
                 .fill(Theme(.black).textSecondary).frame(width: 20, height: 20)),
             trailing: AnyView(Image(systemName: "waveform").font(Theme.Fonts.icon))))
 
-        // Nine tabs, named as the real ones are.
-        let nine: [(ModuleID, String, String)] = [
+        // Twelve tabs, as many as there will be, named as the real ones are.
+        let twelve: [(ModuleID, String, String)] = [
             (.home, "house", "Home"), (.music, "music.note", "Music"), (.timer, "timer", "Timer"),
             (.calendar, "calendar", "Calendar"), (.tasks, "checklist", "Tasks"), (.prayer, "moon.stars", "Prayer"),
-            (.tray, "tray", "Tray"), (.camera, "web.camera", "Camera"), (.sessions, "terminal", "Sessions"),
+            (.tray, "tray", "Tray"), (.clipboard, "doc.on.clipboard", "Settings"), (.notes, "note.text", "Settings"),
+            (.camera, "web.camera", "Camera"), (.sessions, "terminal", "Sessions"),
+            (.quickSettings, "switch.2", "Settings"),
         ]
-        let tabs = nine.map { id, symbol, table in
-            SampleModule(id, tab: ModuleTab(symbol: symbol, titleKey: "tab.title", table: table, tint: .yellow))
+        let tabs = twelve.map { id, symbol, table in
+            // A tab that is not built yet has its name only beside its switch.
+            let key = table == "Settings" ? "tab.\(id.rawValue)" : "tab.title"
+            return SampleModule(id, tab: ModuleTab(symbol: symbol, titleKey: key, table: table, tint: .yellow))
         }
         func labelled(_ id: ModuleID, geometry: NotchGeometry = SnapshotScene.notched) -> AnyView {
             SnapshotScene.expanded(context: context, modules: tabs, tab: .tasks, geometry: geometry, labelled: id)
@@ -70,8 +74,8 @@ enum ShellSnapshots: SnapshotProviding {
             ("tab-label-first", labelled(.home)),
             ("tab-label-middle", labelled(.tasks)),
             ("tab-label-prayer", labelled(.prayer)),
-            ("tab-label-last", labelled(.sessions)),
-            ("tab-label-last-no-notch", labelled(.sessions, geometry: SnapshotScene.plain)),
+            ("tab-label-last", labelled(.quickSettings)),
+            ("tab-label-last-no-notch", labelled(.quickSettings, geometry: SnapshotScene.plain)),
             ("idle", SnapshotScene.closed(context: context)),
             ("pill-timer", SnapshotScene.closed(context: context, modules: [timer])),
             ("pill-music", SnapshotScene.closed(context: context, modules: [music])),
