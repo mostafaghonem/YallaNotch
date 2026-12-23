@@ -1,23 +1,41 @@
 import NotchCore
 import SwiftUI
 
-/// The open tab: the picture, the names, the position and the controls.
+/// The open tab: what plays on the Mac, or the Quran radio.
 struct MusicTabView: View {
     let music: MusicModule
     @Environment(\.theme) private var theme
 
     var body: some View {
-        Group {
-            if music.isUnavailable {
-                unavailable
-            } else if let track = music.track {
-                player(track)
-            } else {
-                nothingPlaying
-            }
+        @Bindable var music = music
+        VStack(spacing: Theme.Metrics.cardSpacing) {
+            InnerTabs(
+                items: [
+                    .init(id: .music, title: music.l10n("page.music", table: "Music"), symbol: "music.note"),
+                    .init(
+                        id: .radio, title: music.l10n("page.radio", table: "Music"),
+                        symbol: "dot.radiowaves.left.and.right"),
+                ],
+                selection: $music.page, label: music.l10n("page.label", table: "Music"))
+            page
+                .frame(maxWidth: .infinity)
+                .frame(height: MusicArtwork.tabSide)
         }
         .padding(.horizontal, Theme.Metrics.contentInset)
         .frame(width: Theme.Metrics.contentSize.width, height: Theme.Metrics.contentSize.height)
+    }
+
+    @ViewBuilder
+    private var page: some View {
+        if music.page == .radio {
+            RadioPage(music: music)
+        } else if music.isUnavailable {
+            unavailable
+        } else if let track = music.track {
+            player(track)
+        } else {
+            nothingPlaying
+        }
     }
 
     private func player(_ track: NowPlayingState) -> some View {

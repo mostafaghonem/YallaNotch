@@ -12,6 +12,11 @@ final class MusicModule: NotchModule {
         let icon: NSImage
     }
 
+    /// The tab's two pages.
+    enum Page {
+        case music, radio
+    }
+
     let id = ModuleID.music
     let tab: ModuleTab? = ModuleTab(symbol: "music.note", titleKey: "tab.title", table: "Music", tint: .green)
 
@@ -29,6 +34,8 @@ final class MusicModule: NotchModule {
     /// Apart from `track`, so that Home is only rebuilt when the card comes or goes.
     private var hasCard = false
 
+    /// The page last chosen, for as long as the app runs.
+    var page = Page.music
     /// The Quran radio, the tab's second page.
     let radio: RadioController
 
@@ -40,6 +47,7 @@ final class MusicModule: NotchModule {
     /// The track's position when the drag was let go. A newer one replaces the dragged one.
     @ObservationIgnored private var releasedTimestamp: Date?
     @ObservationIgnored private var isDragging = false
+    @ObservationIgnored private var isVolumeHeld = false
     @ObservationIgnored private var isDecoding = false
     /// The track changed under the pointer: what is left of that drag must not seek the new one.
     @ObservationIgnored private var isDragStale = false
@@ -56,11 +64,18 @@ final class MusicModule: NotchModule {
         radio = RadioController(settings: context.settings)
     }
 
+    /// While the radio is on it stands where the music's card and pill would.
     var homeCard: AnyView? {
-        hasCard ? AnyView(MusicCard(music: self)) : nil
+        if radio.state.isOn { return AnyView(RadioCard(music: self)) }
+        return hasCard ? AnyView(MusicCard(music: self)) : nil
     }
 
     var pill: ModulePill? {
+        if radio.state.isOn, let turnedOn = radio.state.turnedOnAt {
+            return ModulePill(
+                kind: .music, activatedAt: turnedOn,
+                leading: AnyView(RadioPillSymbol(music: self)), trailing: AnyView(RadioPillBars(music: self)))
+        }
         guard let pillActivatedAt else { return nil }
         return ModulePill(
             kind: .music, activatedAt: pillActivatedAt,
@@ -77,6 +92,7 @@ final class MusicModule: NotchModule {
         }
         self.client = client
         client.start()
+        radio.statusChanged = { [weak self] in self?.announce($0) }
         radio.start()
     }
 
@@ -94,6 +110,7 @@ final class MusicModule: NotchModule {
         if !visible {
             isDragStale = false
             cancelScrub()
+            holdVolume(false)
         }
     }
 
@@ -103,7 +120,13 @@ final class MusicModule: NotchModule {
     func next() { client?.send(.next) }
     func previous() { client?.send(.previous) }
     func retry() { client?.retry() }
-    func openTab() { context.openTab(.music) }
+    func openTab() { show(.music) }
+    func openRadio() { show(.radio) }
+
+    private func show(_ page: Page) {
+        self.page = page
+        context.openTab(.music)
+    }
 
     /// Pauses what the Mac is playing, only when something is, and starts the radio.
     func playRadio() {
@@ -112,6 +135,25 @@ final class MusicModule: NotchModule {
     }
 
     func stopRadio() { radio.send(.stop) }
+
+    /// While the pointer holds the volume, the surface must not close under it.
+    func holdVolume(_ held: Bool) {
+        isVolumeHeld = held
+        updatePin()
+    }
+
+    private func updatePin() {
+        context.setPinned(isDragging || isVolumeHeld)
+    }
+
+    private func announce(_ status: RadioState.Status) {
+        NSAccessibility.post(
+            element: NSApplication.shared, notification: .announcementRequested,
+            userInfo: [
+                .announcement: l10n.joined([l10n("page.radio", table: "Music"), l10n(status.textKey, table: "Music")]),
+                .priority: NSAccessibilityPriorityLevel.medium.rawValue,
+            ])
+    }
 
     /// The position to show at `date`.
     func position(at date: Date) -> TimeInterval {
@@ -125,14 +167,14 @@ final class MusicModule: NotchModule {
         releasedTimestamp = nil
         isDragging = true
         scrubPosition = min(max(position, 0), track.duration ?? 0)
-        context.setPinned(true)
+        updatePin()
     }
 
     func endScrub() {
         isDragStale = false
         guard isDragging, let position = scrubPosition else { return }
         isDragging = false
-        context.setPinned(false)
+        updatePin()
         hold(position)
     }
 
@@ -161,7 +203,7 @@ final class MusicModule: NotchModule {
         releasedTimestamp = nil
         isDragging = false
         if scrubPosition != nil { scrubPosition = nil }
-        context.setPinned(false)
+        updatePin()
     }
 
     // MARK: Updates
@@ -254,7 +296,8 @@ extension MusicModule {
     /// A module that shows fixed data and never starts a process.
     static func fixture(
         context: ModuleContext, track: NowPlayingState?, artwork: CGImage? = nil, source: Source? = nil,
-        isUnavailable: Bool = false, isAwaitingArtwork: Bool = false, date: Date
+        isUnavailable: Bool = false, isAwaitingArtwork: Bool = false, page: Page = .music,
+        radio events: [RadioState.Event] = [], date: Date
     ) -> MusicModule {
         let module = MusicModule(context: context)
         module.fixedDate = date
@@ -265,6 +308,8 @@ extension MusicModule {
         module.isUnavailable = isUnavailable
         module.isAwaitingArtwork = isAwaitingArtwork
         module.pillActivatedAt = track == nil ? nil : date
+        module.page = page
+        module.radio.rehearse(events, at: date)
         return module
     }
 }
