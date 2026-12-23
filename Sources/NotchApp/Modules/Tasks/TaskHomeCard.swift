@@ -156,7 +156,8 @@ struct TaskHomeCard: View {
                 .frame(height: Self.tickWidth)
             }
             .buttonStyle(.notch)
-            .help(task.title)
+            // The card leaves AM and PM out, so the times are whole here.
+            .help(module.context.l10n.joined([task.title, wholeTimes(task)]))
         }
         // One element to VoiceOver, which reads the task and ticks it.
         .accessibilityElement(children: .ignore)

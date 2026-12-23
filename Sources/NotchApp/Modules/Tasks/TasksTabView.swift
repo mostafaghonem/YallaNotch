@@ -79,7 +79,8 @@ struct TasksTabView: View {
                     symbol: "xmark", label: module.text("action.cancel"), kind: .selected,
                     action: module.cancelEditing)
             }
-            if module.store.canUndo {
+            // Not while a day is picked, when the row is narrow and the title needs the room.
+            if module.store.canUndo && !module.isPickingDay {
                 IconButton(
                     symbol: "arrow.uturn.backward", label: module.text("action.undo"), kind: .selected,
                     action: module.undo)

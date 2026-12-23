@@ -193,6 +193,9 @@ extension TasksModule: SnapshotProviding {
             ("tasks-day-picker-six-weeks-may", tab(module(
                 day, title: title, month: TaskMonth(year: 2027, month: 5), isPicking: true))),
             ("tasks-day-picker-past-task", tab(module([standup, gym] + old, editing: 2, isPicking: true))),
+            // The narrowest the row gets: editing, something to undo, a date in another year.
+            ("tasks-day-picker-narrowest-row", tab(module(
+                long + threeDays, editing: 5, deleted: 1, picked: farDay, isPicking: true))),
             ("tasks-editing-other-day", tab(module(day + threeDays, editing: 4))),
             ("tasks-saved-for-another-day", tab(module([standup, gym] + next, flashed: 3))),
             ("tasks-adding", tab(module(day, title: say("Water the plants", "سقي النباتات")))),

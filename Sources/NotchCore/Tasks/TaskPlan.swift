@@ -124,8 +124,9 @@ public struct TaskPlan: Equatable, Sendable {
     }
 
     /// The first moment after `moment` at which an answer above can change: a start, an end, or midnight.
-    /// The hour before a start of an undone task counts too, so that the app can stay awake for it. Of the done ones only the end of a task that ran past
-    /// midnight counts, because it is in today's list until then.
+    /// The hour before a start of an undone task counts too, so that the app can stay awake for it. Of
+    /// the done ones only the end of a task that ran past midnight counts, because it is in today's
+    /// list until then.
     public func nextChange(after moment: Date, calendar: Calendar) -> Date? {
         var changes: [Date] = []
         if let midnight = gregorian(in: calendar).dateInterval(of: .day, for: moment)?.end {
