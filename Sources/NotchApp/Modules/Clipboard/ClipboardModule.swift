@@ -179,8 +179,10 @@ final class ClipboardModule: NotchModule {
         let order = cards.map(\.id)
         guard clipboard.watcher.copy(id) else {
             notice = .copyFailed
+            announce("notice.copyFailed")
             return
         }
+        announce("copied")
         heldOrder = order
         copied = id
         settling?.cancel()
@@ -189,6 +191,16 @@ final class ClipboardModule: NotchModule {
             self?.copied = nil
             self?.heldOrder = nil
         }
+    }
+
+    /// VoiceOver does not otherwise say what only shows on the card or in the bar.
+    private func announce(_ key: String) {
+        NSAccessibility.post(
+            element: NSApplication.shared, notification: .announcementRequested,
+            userInfo: [
+                .announcement: context.l10n(key, table: "Clipboard"),
+                .priority: NSAccessibilityPriorityLevel.high.rawValue,
+            ])
     }
 
     func togglePin(_ entry: ClipboardEntry) {
