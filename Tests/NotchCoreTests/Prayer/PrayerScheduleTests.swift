@@ -314,3 +314,111 @@ struct PrayerChoicesTests {
         #expect(cairo.keepsAnotherTime(than: .gmt, at: now))
     }
 }
+
+struct PrayerStatusPreviousAndShareTests {
+    private func status(_ now: Date, _ city: PrayerCity = cairo) -> PrayerStatus {
+        PrayerStatus(calculator: calculator(city), city: city, at: now)
+    }
+
+    /// Yesterday's Isha, the five prayers of the day and tomorrow's Fajr, in order, from the calculator.
+    private func sequence(_ month: Int, _ day: Int) -> [PrayerMoment] {
+        let calc = calculator()
+        let yesterday = calc.day(containing: at(cairo, month, day - 1, 12)) ?? []
+        let today = calc.day(containing: at(cairo, month, day, 12)) ?? []
+        let tomorrow = calc.day(containing: at(cairo, month, day + 1, 12)) ?? []
+        return (yesterday.filter { $0.prayer == .isha } + today.filter { $0.prayer.isPrayer }
+            + tomorrow.filter { $0.prayer == .fajr })
+    }
+
+    private func close(_ value: Double?, to expected: Double) -> Bool {
+        guard let value else { return false }
+        return abs(value - expected) <= 1e-6
+    }
+
+    @Test(arguments: [(12, 22), (4, 24), (10, 29)])
+    func betweenEachPairOfPrayersThePreviousAndNextAreThoseTwo(month: Int, day: Int) {
+        let moments = sequence(month, day)
+        for index in 0..<(moments.count - 1) {
+            let before = moments[index]
+            let after = moments[index + 1]
+            let middle = before.date.addingTimeInterval(after.date.timeIntervalSince(before.date) / 2)
+            // Exactly at the earlier prayer, mid-way, and one second before the later one.
+            for now in [before.date, middle, after.date.addingTimeInterval(-1)] {
+                let result = status(now)
+                #expect(result.previous == before, "\(before.prayer) to \(after.prayer) at \(now)")
+                #expect(result.next == after, "\(before.prayer) to \(after.prayer) at \(now)")
+            }
+        }
+    }
+
+    @Test(arguments: [(12, 22), (4, 24), (10, 29)])
+    func shareGoesFromOneToZeroAcrossEachPair(month: Int, day: Int) {
+        let moments = sequence(month, day)
+        for index in 0..<(moments.count - 1) {
+            let before = moments[index]
+            let after = moments[index + 1]
+            let span = after.date.timeIntervalSince(before.date)
+            let middle = before.date.addingTimeInterval(span / 2)
+            #expect(close(status(before.date).share(at: before.date), to: 1), "\(before.prayer) to \(after.prayer)")
+            #expect(close(status(middle).share(at: middle), to: 0.5), "\(before.prayer) to \(after.prayer)")
+            let lastSecond = after.date.addingTimeInterval(-1)
+            #expect(
+                close(status(lastSecond).share(at: lastSecond), to: 1 / span),
+                "\(before.prayer) to \(after.prayer)")
+        }
+    }
+
+    @Test(arguments: [(4, 24), (10, 29)])
+    func overAClockChangeEveryMinuteHasItsPairAndAShareInZeroToOne(month: Int, day: Int) {
+        let moments = sequence(month, day)
+        guard let first = moments.first, let last = moments.last else {
+            Issue.record("no times")
+            return
+        }
+        var now = first.date
+        while now < last.date {
+            let result = status(now)
+            #expect(result.previous == moments.last { $0.date <= now }, "previous at \(now)")
+            #expect(result.next == moments.first { $0.date > now }, "next at \(now)")
+            let share = result.share(at: now)
+            #expect(share.map { (0...1).contains($0) } == true, "share at \(now)")
+            now.addTimeInterval(300)
+        }
+    }
+
+    @Test func beforeFajrThePreviousIsYesterdaysIsha() throws {
+        let yesterday = try #require(calculator().day(containing: at(cairo, 12, 21, 12)))
+        let isha = try #require(yesterday.last)
+        #expect(isha.prayer == .isha)
+        #expect(status(time(.fajr, 12, 22) - 60).previous == isha)
+        #expect(status(at(cairo, 12, 22, 2)).previous == isha)
+    }
+
+    @Test func afterIshaThePreviousIsIshaAndTheNextIsTomorrowsFajr() {
+        let isha = PrayerMoment(prayer: .isha, date: time(.isha, 12, 22))
+        let fajr = PrayerMoment(prayer: .fajr, date: time(.fajr, 12, 23))
+        let result = status(isha.date + 60)
+        #expect(result.previous == isha)
+        #expect(result.next == fajr)
+    }
+
+    @Test func sunriseIsNeverPrevious() {
+        #expect(status(time(.sunrise, 12, 22) + 1).previous == PrayerMoment(prayer: .fajr, date: time(.fajr, 12, 22)))
+    }
+
+    @Test func shareIsClampedWhenNowIsOutsideThePair() {
+        let asr = PrayerMoment(prayer: .asr, date: time(.asr, 12, 22))
+        let maghrib = PrayerMoment(prayer: .maghrib, date: time(.maghrib, 12, 22))
+        let result = status(asr.date + 60)
+        #expect(result.previous == asr && result.next == maghrib)
+        #expect(result.share(at: asr.date - 3600) == 1)
+        #expect(result.share(at: maghrib.date + 3600) == 0)
+    }
+
+    @Test func aDayWithoutTimesHasNoPreviousAndNoShare() {
+        let now = at(svalbard, 12, 22, 12)
+        let result = status(now, svalbard)
+        #expect(result.previous == nil)
+        #expect(result.share(at: now) == nil)
+    }
+}
