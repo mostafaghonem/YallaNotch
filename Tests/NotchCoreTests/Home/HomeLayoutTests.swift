@@ -37,4 +37,15 @@ struct HomeLayoutTests {
         ]
         #expect(HomeLayout.widths(cards, sharing: spare) == [first, second])
     }
+
+    @Test func cardsHaveAnOrderOfTheirOwn() {
+        let tabs: [ModuleID] = [.music, .timer, .calendar, .tasks, .prayer]
+        #expect(HomeLayout.order(tabs) == [.prayer, .tasks, .music, .timer, .calendar])
+    }
+
+    @Test func theOtherCardsFollowInTheOrderGiven() {
+        #expect(HomeLayout.order([.tray, .calendar, .camera, .prayer]) == [.prayer, .calendar, .tray, .camera])
+        #expect(HomeLayout.order([.camera, .tray]) == [.camera, .tray])
+        #expect(HomeLayout.order([]) == [])
+    }
 }

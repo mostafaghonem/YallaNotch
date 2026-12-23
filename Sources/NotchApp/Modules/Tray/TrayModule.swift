@@ -19,7 +19,7 @@ enum TrayNotice {
 @Observable
 final class TrayModule: NotchModule {
     let id = ModuleID.tray
-    let tab: ModuleTab? = ModuleTab(symbol: "tray", titleKey: "tab.title", table: "Tray")
+    let tab: ModuleTab? = ModuleTab(symbol: "tray", titleKey: "tab.title", table: "Tray", tint: .yellow)
 
     private(set) var store: TrayStore
     /// Set while a drag this tray accepts is over the surface.

@@ -8,7 +8,7 @@ import SwiftUI
 @Observable
 final class CameraModule: NotchModule {
     let id = ModuleID.camera
-    let tab: ModuleTab? = ModuleTab(symbol: "web.camera", titleKey: "tab.title", table: "Camera")
+    let tab: ModuleTab? = ModuleTab(symbol: "web.camera", titleKey: "tab.title", table: "Camera", tint: .yellow)
     private(set) var camera: CameraSwitch
     private(set) var isRequestingAccess = false
 

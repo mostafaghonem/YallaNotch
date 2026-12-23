@@ -9,7 +9,7 @@ extension HomeModule: SnapshotProviding {
         }
         let date = SnapshotScene.date
         func tab(_ id: ModuleID, _ symbol: String, badge: Int? = nil) -> SampleModule {
-            SampleModule(id, tab: ModuleTab(symbol: symbol, titleKey: "tab.title", table: "Home"), badge: badge)
+            SampleModule(id, tab: ModuleTab(symbol: symbol, titleKey: "tab.title", table: "Home", tint: .yellow), badge: badge)
         }
 
         /// The real modules on fixed data. None is started, and the timer keeps nothing.

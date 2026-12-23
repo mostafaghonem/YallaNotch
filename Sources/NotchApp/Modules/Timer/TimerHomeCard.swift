@@ -69,7 +69,7 @@ struct TimerHomeCard: View {
             .overlay(alignment: .leading) {
                 GeometryReader { area in
                     Capsule()
-                        .fill(isPaused ? theme.textSecondary : theme.accent)
+                        .fill(isPaused ? theme.textSecondary : theme.tint(.orange))
                         .frame(width: max(4, area.size.width * share))
                 }
             }
@@ -77,19 +77,17 @@ struct TimerHomeCard: View {
             .accessibilityHidden(true)
     }
 
-    /// No accent here: on Home it marks only what is running, which is the bar above.
+    /// No colour here: on the card it marks only what is running, which is the bar above.
     private var controls: some View {
         let main = module.mainAction
         let size = Theme.Metrics.cardControlHeight
         return HStack(spacing: 6) {
-            IconButton(symbol: main.symbol, label: main.title, size: size, action: main.run)
+            IconButton(symbol: main.symbol, label: main.title, kind: .control, size: size, action: main.run)
                 .imageScale(.large)
             IconButton(
-                symbol: "arrow.counterclockwise", label: module.text("action.reset"), size: size,
+                symbol: "arrow.counterclockwise", label: module.text("action.reset"), kind: .control, size: size,
                 action: module.reset)
                 .foregroundStyle(theme.textSecondary)
         }
-        // The symbol, not its wider target, lines up with the text above.
-        .padding(.leading, -8)
     }
 }

@@ -12,8 +12,8 @@ struct HomeView: View {
     var body: some View {
         let shown = features.filter { settings.isShown($0.id) }
         let note = shown.lazy.compactMap(\.homeNote).first
-        let cards = shown.compactMap { module in
-            module.homeCard.map { HomeCard(id: module.id.rawValue, view: $0) }
+        let cards = HomeLayout.order(shown.map(\.id)).compactMap { id in
+            shown.first { $0.id == id }?.homeCard.map { HomeCard(id: id, view: $0) }
         }
         ViewThatFits(in: .horizontal) {
             ForEach(HomeLayout.attempts(cards: cards.count), id: \.self) { attempt in
@@ -37,6 +37,6 @@ struct HomeView: View {
 }
 
 private struct HomeCard: Identifiable {
-    let id: String
+    let id: ModuleID
     let view: AnyView
 }
