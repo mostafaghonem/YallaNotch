@@ -38,7 +38,8 @@ struct TimerTabView: View {
     // MARK: First row
 
     private var header: some View {
-        HStack(spacing: 10) {
+        // No wider, or the widest Pomodoro row cuts a tab's name in Arabic.
+        HStack(spacing: 8) {
             kinds
             if kind == .pomodoro {
                 cycle
