@@ -62,7 +62,7 @@ AirDrop.
 
 | Permission | What it is for | When macOS asks |
 | --- | --- | --- |
-| Calendar | Showing your next events (read only) | When you press **Allow** in the Calendar tab |
+| Calendar | Showing your next events (read only) | When you press **Allow Calendar** in the Calendar tab |
 | Camera | The mirror, only while its tab is open | When you press **Allow Camera** in the Camera tab |
 | Clipboard | Cleaning copied links | Only with cleaned links on |
 

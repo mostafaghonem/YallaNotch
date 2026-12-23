@@ -89,6 +89,8 @@ nonisolated struct Theme: Sendable {
         static let cardSpacing: CGFloat = 8
         static let cardPadding: CGFloat = 12
         static let cardWidth: ClosedRange<CGFloat> = 120...220
+        /// The height of the control row of a card on Home, so that neighbouring rows line up.
+        static let cardControlHeight: CGFloat = 30
         static let surfaceTopRadius: (closed: CGFloat, expanded: CGFloat) = (8, 14)
         static let closedBottomRadius: CGFloat = 12
     }

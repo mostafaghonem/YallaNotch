@@ -15,6 +15,26 @@ In progress. Judged from source and generated snapshots, in English and Arabic. 
 
 Pass mark: 16 and no open P0 or P1.
 
+## Critique
+
+Mode: Operate. English and Arabic, before the final polish (Task 18).
+
+| Heuristic | Phase 3 | Phase 4 | Why |
+|---|---|---|---|
+| Visibility of system status | 4 | 4 | The current task, the next prayer and each session's state are told by words and place, not colour alone |
+| Match with the real world | 4 | 4 | Arabic follows Apple's own terms |
+| User control and freedom | 3 | 3 | Deleted tasks, tray items and cleaned links come back; a timer reset does not |
+| Consistency and standards | 3 | 3 | Permission buttons now agree; empty tabs still differ |
+| Error prevention | 3 | 3 | A time that has passed goes to tomorrow and says so |
+| Recognition rather than recall | 3 | 2 | Nine unnamed icons |
+| Flexibility and efficiency | 2 | 2 | Tabs can be hidden; tray items still need the pointer |
+| Aesthetic and minimalist design | 3 | 3 | |
+| Error recovery | 3 | 3 | One message says what failed, not what to do |
+| Help and documentation | 3 | 3 | |
+| **Total** | **31/40** | **30/40** | |
+
+Cognitive load is low to moderate: two of eight checks fail (nine tabs, and more than four choices in the tab bar). Hiding tabs helps those who want fewer.
+
 ## Findings
 
 | | Finding | Outcome |
@@ -29,7 +49,10 @@ Pass mark: 16 and no open P0 or P1.
 | P3 | "Undo" in the link alert does not look like an action | Polish |
 | P3 | A task ticked while another tab is open can still be announced | Polish |
 | P3 | Asking `claude` every 2 s costs some CPU | Accepted: only while the AI sessions tab is open |
-| P3 | With three cards the short Arabic date says "ثلاثاء", not "الثلاثاء" | Task 11 |
+| P3 | With three cards the short Arabic date says "ثلاثاء", not "الثلاثاء" | Fixed in Task 11 |
+| P2 | Nine tabs are nine icons, named only by a slow tooltip | Task 18 |
+| P3 | Two Settings texts had Arabic digits typed in, wrong for the Emirates; the path arrows pointed backwards | Fixed in Task 11 |
+| P3 | "Claude Code could not be read" does not say what to do | Task 18 |
 | P3 | The panes are chosen in the window, not in its toolbar | Accepted: the toolbar does not turn round for Arabic when only the app is in Arabic |
 | P3 | The system's own error text can be English in the Arabic window | Accepted: it stands on its own line |
 | P3 | The window buttons stay on the left in Arabic when the system is in English | Accepted: the system draws them |
@@ -44,6 +67,7 @@ Closed from phase 3: Increase Contrast, the glass tint, and the memory use of th
 - Prayer: 9 simulated city-years with random sleeps, 11,618 announcements, none wrong, late or repeated. Times agree with an independent service to within 2 minutes on eight dates in Cairo.
 - AI sessions: the `claude` command runs in a sandbox that refuses writes to disk and the network. Asked on this Mac, it listed the sessions and left no process behind. Twelve faults planted in the rules: eleven caught, the twelfth has a test now.
 - Tasks: 800 simulated runs with random edits, sleeps and clock changes, 1,421 announcements, none wrong, late, repeated or missed. Twelve faults planted in the rules: eleven caught, the twelfth (an unreadable file would be overwritten) has a test now.
+- Arabic: plurals for 0, 1, 2, 3, 10, 11, 99 and 100, and digits for Egypt and the Emirates, are tested against the app's own texts.
 - The link cleaner was tried on 48 links outside its own tests.
 - Cleaned links: with the switch off, the clipboard is never opened. Tests use a private pasteboard only. Twelve faults planted in the rules: ten caught, the other two have tests now.
 - AirDrop: only "sent" is announced. "Received" needs a real transfer to find out whether it can be noticed.
