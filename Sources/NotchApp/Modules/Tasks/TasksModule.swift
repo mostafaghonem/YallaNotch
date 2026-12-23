@@ -35,16 +35,12 @@ final class TasksModule: NotchModule {
     @ObservationIgnored private let currentCalendar: () -> Calendar
     @ObservationIgnored private var announcer: TaskAnnouncer
     @ObservationIgnored private var day: TaskDay
-    /// Starts noticed while the tab showed, with the date of their alert. Posted when it goes, so
-    /// that one ticked meanwhile is not announced.
-    @ObservationIgnored private var held: [(task: TaskItem, date: Date)] = []
     /// Alerts posted that may still be waiting or showing, so that they can be taken back.
     @ObservationIgnored private var posted: [(task: TaskItem, alert: NotchAlert.ID)] = []
     @ObservationIgnored private let deadline = DeadlineTask()
     @ObservationIgnored private var observers: [Task<Void, Never>] = []
     @ObservationIgnored private var activity: (any NSObjectProtocol)?
     @ObservationIgnored private var isStarted = false
-    @ObservationIgnored private var isTabVisible = false
     @ObservationIgnored private var flash: Task<Void, Never>?
     /// Home asked for a new task: the tab takes the keyboard once it is there.
     @ObservationIgnored private var wantsKeyboard = false
@@ -274,8 +270,6 @@ final class TasksModule: NotchModule {
         observers = []
         deadline.cancel()
         holdActivity(false)
-        // Nothing is left to show them.
-        held = []
         leaveTab()
         posted = []
     }
@@ -285,14 +279,12 @@ final class TasksModule: NotchModule {
             leaveTab()
             return
         }
-        isTabVisible = true
         refresh()
         resetDraft()
     }
 
     /// Undo, what was typed and the ticks of earlier days last as long as the tab.
     private func leaveTab() {
-        isTabVisible = false
         resetDraft()
         store.commitRemovals()
         store.retrySave()
@@ -302,7 +294,6 @@ final class TasksModule: NotchModule {
         hoveredTask = nil
         wantsKeyboard = false
         standOut(nil)
-        postHeld()
     }
 
     // MARK: - The clock
@@ -357,28 +348,21 @@ final class TasksModule: NotchModule {
 
     // MARK: - Alerts
 
+    /// Also while the tab shows: the alert stands in the panel's top row.
     private func announce(_ now: Date) {
-        for task in announcer.due(store.plan, now: now, calendar: calendar) {
-            guard let start = task.interval(in: calendar)?.start else { continue }
-            held.append((task, TaskAnnouncer.alertDate(start: start, noticed: now)))
-        }
-        if !isTabVisible { postHeld() }
-    }
-
-    private func postHeld() {
-        let waiting = held
-        held = []
-        for (noticed, date) in waiting {
-            // As it is now: it may have been ticked, deleted or moved since.
-            guard let task = store.plan.stillStarted(noticed, at: moment, calendar: calendar) else { continue }
-            let alert = alert(for: task, date: date)
+        for noticed in announcer.due(store.plan, now: now, calendar: calendar) {
+            guard let start = noticed.interval(in: calendar)?.start,
+                // As it is now: it may have been ticked, deleted or moved since.
+                let task = store.plan.stillStarted(noticed, at: moment, calendar: calendar)
+            else { continue }
+            let alert = alert(for: task, date: TaskAnnouncer.alertDate(start: start, noticed: now))
+            // On the list first: posting can lead back here, by way of the tab on screen.
             posted.append((task, alert.id))
             context.postAlert(alert)
         }
     }
 
-    /// An alert can wait behind the open panel, or for another one, and its task can change while it
-    /// waits. Taken back whenever it no longer tells the truth. Called from refresh and after each change.
+    /// An alert can wait for another one, and its task can change while it waits or shows. Taken back whenever it no longer tells the truth. Called from refresh and after each change.
     private func retractStale() {
         let stale = posted.filter { !store.plan.stillAnnounces($0.task, at: moment, calendar: calendar) }
         guard !stale.isEmpty else { return }
