@@ -26,7 +26,7 @@ public enum AlertKind: String, CaseIterable, Codable, Sendable {
 }
 
 public enum AlertTint: String, Sendable {
-    case neutral, positive, warning, critical
+    case neutral, positive, warning, critical, pink
 }
 
 public struct NotchAlert: Equatable, Identifiable, Sendable {
@@ -35,7 +35,12 @@ public struct NotchAlert: Equatable, Identifiable, Sendable {
     public let symbol: String
     public let message: String
     public let trailing: String?
+    /// The colour of the symbol.
     public let tint: AlertTint
+    /// The colour of `trailing`. Nil for the quiet one of a time or a count.
+    public let trailingTint: AlertTint?
+    /// A check mark follows `trailing`: what the alert reports is done.
+    public let marksDone: Bool
     public let createdAt: Date
     /// Opening the surface while this alert shows selects this tab.
     public let tab: ModuleID?
@@ -48,7 +53,7 @@ public struct NotchAlert: Equatable, Identifiable, Sendable {
     public init(
         id: UUID = UUID(), kind: AlertKind, symbol: String, message: String,
         trailing: String?, tint: AlertTint, createdAt: Date, tab: ModuleID? = nil, handlesClick: Bool = false,
-        trailingIsAction: Bool = false
+        trailingIsAction: Bool = false, trailingTint: AlertTint? = nil, marksDone: Bool = false
     ) {
         self.id = id
         self.kind = kind
@@ -60,6 +65,8 @@ public struct NotchAlert: Equatable, Identifiable, Sendable {
         self.tab = tab
         self.handlesClick = handlesClick
         self.trailingIsAction = trailingIsAction
+        self.trailingTint = trailingTint
+        self.marksDone = marksDone
     }
 }
 
@@ -100,6 +107,16 @@ public struct AlertQueue: Equatable, Sendable {
         }
         waiting.append(Waiting(alert: a))
         advance(now: now)
+    }
+
+    /// Changes the alert with `a`'s id, showing or waiting, and leaves its time as it was. Nothing
+    /// happens if it has gone: a change is not news of its own.
+    public mutating func update(_ a: NotchAlert) {
+        if current?.id == a.id {
+            current = a
+        } else if let index = waiting.firstIndex(where: { $0.alert.id == a.id }) {
+            waiting[index] = Waiting(alert: a, wasShown: waiting[index].wasShown)
+        }
     }
 
     public mutating func setSuspended(_ s: Bool, now: Date) {

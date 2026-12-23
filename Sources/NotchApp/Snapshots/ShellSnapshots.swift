@@ -8,21 +8,28 @@ enum ShellSnapshots: SnapshotProviding {
         func text(_ english: String, _ arabic: String) -> String {
             SnapshotScene.text(english, arabic, context)
         }
-        func alert(_ kind: AlertKind, _ symbol: String, _ message: String, _ trailing: String, _ tint: AlertTint)
-            -> NotchAlert
-        {
+        func alert(
+            _ kind: AlertKind, _ symbol: String, _ message: String, _ trailing: String, _ tint: AlertTint,
+            _ trailingTint: AlertTint? = nil
+        ) -> NotchAlert {
             NotchAlert(
                 kind: kind, symbol: symbol, message: message, trailing: trailing, tint: tint,
-                createdAt: SnapshotScene.date)
+                createdAt: SnapshotScene.date, trailingTint: trailingTint)
         }
         let percent = 0.1.formatted(.percent.locale(context.l10n.locale))
         let elapsed = Duration.seconds(1500).formatted(.time(pattern: .minuteSecond).locale(context.l10n.locale))
         let low = alert(
             .lowBattery, "battery.25percent", text("Low battery, plug in the charger", "البطارية منخفضة، صِل الشاحن"),
-            percent, .critical)
+            percent, .critical, .critical)
         let finished = alert(
             .timerFinished, "timer", text("Focus session finished", "انتهت جلسة التركيز"), elapsed, .warning)
-        let charging = alert(.charging, "bolt.fill", context.l10n("demo.alert", table: "Shell"), percent, .positive)
+        let charging = alert(.charging, "bolt.fill", context.l10n("demo.alert", table: "Shell"), percent, .positive, .positive)
+        // One each side of what one line holds beside the camera.
+        let fits = alert(
+            .timerFinished, "timer", text("Long break is over", "انتهت الاستراحة الطويلة"), elapsed, .warning)
+        let tooLong = alert(
+            .timerFinished, "timer", text("Your long break is over now", "انتهت فترة الاستراحة الطويلة الآن"),
+            elapsed, .warning)
 
         let timer = SampleModule(.timer, pill: ModulePill(
             kind: .timer, activatedAt: SnapshotScene.date,
@@ -84,6 +91,8 @@ enum ShellSnapshots: SnapshotProviding {
             ("alert-charging", SnapshotScene.closed(context: context, alert: charging)),
             ("alert-low-battery", SnapshotScene.closed(context: context, alert: low)),
             ("alert-timer", SnapshotScene.closed(context: context, alert: finished)),
+            ("alert-fits-one-line", SnapshotScene.closed(context: context, alert: fits)),
+            ("alert-two-lines", SnapshotScene.closed(context: context, alert: tooLong)),
             ("alert-no-notch", SnapshotScene.closed(context: context, alert: low, geometry: SnapshotScene.plain)),
         ]
     }

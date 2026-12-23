@@ -18,7 +18,9 @@ final class PanelController {
         self.geometry = geometry
         self.modules = modules
         let layout = SurfaceLayout(geometry: geometry)
-        model = SurfaceModel(layout: layout, opensOnHover: opensOnHover)
+        model = SurfaceModel(layout: layout, opensOnHover: opensOnHover) {
+            AlertView.needs(of: $0, l10n: modules.l10n)
+        }
         panel = NotchPanel(frame: layout.panelFrame)
 
         let host = SurfaceHostingView(rootView: SurfaceView(model: model, host: modules))
@@ -48,7 +50,7 @@ final class PanelController {
     }
 
     var hitRegion: HitRegion {
-        model.layout.hitRegion(for: model.state, tabs: modules.tabModules.count)
+        model.hitRegion(tabs: modules.tabModules.count)
     }
 
     func setIgnoresMouse(_ ignores: Bool) {

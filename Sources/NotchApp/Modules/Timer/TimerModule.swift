@@ -119,7 +119,7 @@ final class TimerModule: NotchModule {
             context.postAlert(NotchAlert(
                 kind: .timerFinished, symbol: "timer",
                 message: l10n("alert.\(session.rawValue)", table: "Timer"),
-                trailing: TimerText.clock(seconds, of: seconds, locale: l10n.locale), tint: .positive,
+                trailing: TimerText.clock(seconds, of: seconds, locale: l10n.locale), tint: .warning,
                 // When it was noticed: an alert dated to the end would be stale after sleep.
                 createdAt: clock()))
             // The alert checks this itself; the sound goes with it.

@@ -167,4 +167,38 @@ struct AlertQueueTests {
         queue.withdraw(UUID(), now: at(1))
         #expect(queue == before)
     }
+
+    // MARK: - Changing an alert in place
+
+    private func changed(_ old: NotchAlert, _ message: String) -> NotchAlert {
+        NotchAlert(
+            id: old.id, kind: old.kind, symbol: old.symbol, message: message, trailing: nil,
+            tint: old.tint, createdAt: old.createdAt)
+    }
+
+    @Test func updatingTheAlertOnScreenKeepsItsTime() {
+        let first = alert(.charging, "old")
+        var queue = queue([first])
+        queue.update(changed(first, "new"))
+        #expect(queue.current?.message == "new")
+        #expect(queue.current?.id == first.id)
+        #expect(queue.deadline == at(3))
+    }
+
+    @Test func updatingAWaitingAlertChangesItInItsPlace() {
+        let second = alert(.charging, "old")
+        var queue = queue([alert(.lowBattery), second, alert(.timerFinished)])
+        queue.update(changed(second, "new"))
+        queue.deadlineReached(now: at(3))
+        #expect(queue.current?.message == "new")
+    }
+
+    @Test func updatingAnAlertThatHasGoneShowsNothing() {
+        let first = alert(.charging, "old")
+        var queue = queue([first])
+        queue.deadlineReached(now: at(3))
+        queue.update(changed(first, "new"))
+        #expect(queue.current == nil)
+        #expect(queue.deadline == nil)
+    }
 }

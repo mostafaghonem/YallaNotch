@@ -147,7 +147,7 @@ final class PrayerModule: NotchModule {
         guard context.settings.isOn(.prayerTime) else { return }
         context.postAlert(NotchAlert(
             kind: .prayerTime, symbol: "moon.stars", message: text("alert.message", name(moment.prayer)),
-            trailing: time(moment.date), tint: .neutral,
+            trailing: time(moment.date), tint: .positive,
             // The prayer's own time, so that the queue drops it once it is ten minutes old.
             createdAt: moment.date, tab: .prayer, handlesClick: true))
         player.play(context.settings.prayerSound)

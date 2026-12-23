@@ -8,8 +8,19 @@ final class SurfaceModel {
     let layout: SurfaceLayout
     private var machine: PresentationMachine
     var alert: NotchAlert? {
-        didSet { updateHover() }
+        didSet {
+            // Once for each alert, or change of one. The last width stays while it goes.
+            if let alert, alert != oldValue {
+                let needs = measure(alert)
+                alertWing = layout.alertWing(for: needs)
+                alertFitsOneLine = layout.alertFitsOneLine(needs)
+            }
+            updateHover()
+        }
     }
+    /// The width of each side of the alert, and whether its message keeps to one line there.
+    private(set) var alertWing = SurfaceLayout.alertWings.lowerBound
+    private(set) var alertFitsOneLine = true
     /// The user's choice. An alert that takes clicks overrides it while it shows.
     var opensOnHover: Bool {
         didSet { updateHover() }
@@ -19,6 +30,7 @@ final class SurfaceModel {
     /// Whose name shows under the tab bar.
     private(set) var tabLabel = TabLabelTimer()
 
+    @ObservationIgnored private let measure: (NotchAlert) -> AlertNeeds
     @ObservationIgnored private let deadline = DeadlineTask()
     @ObservationIgnored private let labelDeadline = DeadlineTask()
     /// Called after events are handled. The flag says that they opened the surface.
@@ -30,8 +42,9 @@ final class SurfaceModel {
     /// Ends what is being typed, as the first Escape does. False when nothing was.
     @ObservationIgnored var cancelEditing: (() -> Bool)?
 
-    init(layout: SurfaceLayout, opensOnHover: Bool) {
+    init(layout: SurfaceLayout, opensOnHover: Bool, measure: @escaping (NotchAlert) -> AlertNeeds) {
         self.layout = layout
+        self.measure = measure
         self.opensOnHover = opensOnHover
         machine = PresentationMachine(opensOnHover: opensOnHover)
     }
@@ -43,6 +56,15 @@ final class SurfaceModel {
     }
 
     var isExpanded: Bool { machine.isExpanded }
+
+    /// The size the surface is drawn at, which the hit region follows too.
+    func surfaceSize(for state: SurfaceState) -> CGSize {
+        layout.surfaceSize(for: state, alertWing: alertWing)
+    }
+
+    func hitRegion(tabs: Int) -> HitRegion {
+        layout.hitRegion(for: state, tabs: tabs, alertWing: alertWing)
+    }
 
     func send(_ event: PresentationMachine.Event) {
         send([event])

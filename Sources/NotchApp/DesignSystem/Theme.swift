@@ -88,6 +88,7 @@ nonisolated struct Theme: Sendable {
         case .positive: positive
         case .warning: warning
         case .critical: critical
+        case .pink: pink
         }
     }
 
