@@ -21,6 +21,29 @@ public struct TaskDay: Codable, Hashable, Comparable, Sendable {
     }
 }
 
+extension TaskDay {
+    /// Day arithmetic does not depend on the zone, so it is done at noon in GMT, where no clock change can reach.
+    public func adding(days: Int) -> TaskDay {
+        var utc = Calendar(identifier: .gregorian)
+        utc.timeZone = .gmt
+        guard
+            let noon = utc.date(from: DateComponents(year: year, month: month, day: day, hour: 12)),
+            let shifted = utc.date(byAdding: .day, value: days, to: noon)
+        else { return self }
+        return TaskDay(shifted, calendar: utc)
+    }
+
+    /// Nil for a day that does not exist, so that a date that rolled over is not taken for the day asked for.
+    public func start(in calendar: Calendar) -> Date? {
+        let zone = gregorian(in: calendar)
+        guard
+            let start = zone.date(from: DateComponents(year: year, month: month, day: day)),
+            zone.dateComponents([.year, .month, .day], from: start) == DateComponents(year: year, month: month, day: day)
+        else { return nil }
+        return start
+    }
+}
+
 /// A Gregorian calendar in the zone of `calendar`. Days and clock times are always read and built with it,
 /// so an Islamic calendar gives the same answers as a Gregorian one in the same zone.
 func gregorian(in calendar: Calendar) -> Calendar {

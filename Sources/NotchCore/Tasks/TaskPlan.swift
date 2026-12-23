@@ -29,11 +29,53 @@ public struct TaskPlan: Equatable, Sendable {
         return ordered(found).map(\.item)
     }
 
-    /// Every task, done or not, of a day after today. All later days, so that a change of zone or
+    /// The tasks of one later day, done or not. Nearest day first; a day without tasks is not there.
+    public struct DayGroup: Equatable, Sendable, Identifiable {
+        public let day: TaskDay
+        public let tasks: [TaskItem]
+
+        public var id: TaskDay { day }
+    }
+
+    /// Every task of a day after today, grouped by day. All later days, so that a change of zone or
     /// clock hides nothing.
-    public func tomorrow(at moment: Date, calendar: Calendar) -> [TaskItem] {
+    public func later(at moment: Date, calendar: Calendar) -> [DayGroup] {
         let today = TaskDay(moment, calendar: calendar)
-        return ordered(placed(calendar).filter { $0.item.day > today }).map(\.item)
+        let future = ordered(placed(calendar).filter { $0.item.day > today })
+        let days = Set(future.map(\.item.day)).sorted()
+        return days.map { day in
+            DayGroup(day: day, tasks: future.filter { $0.item.day == day }.map(\.item))
+        }
+    }
+
+    /// What the card on Home shows of today: a window of `limit` tasks, and the counts over all of today.
+    public struct HomeList: Equatable, Sendable {
+        /// At most `limit`, in the order of today's list.
+        public let tasks: [TaskItem]
+        /// Today's tasks that are not in `tasks`.
+        public let hidden: Int
+        public let done: Int
+        public let total: Int
+    }
+
+    /// When all fit, all are shown. Otherwise the window starts at the running task, else the next one,
+    /// else it is the last ones, and it is always full, so a window at the end moves back.
+    public func homeList(at moment: Date, calendar: Calendar, limit: Int) -> HomeList {
+        let all = today(at: moment, calendar: calendar)
+        let total = all.count
+        let done = all.filter(\.isDone).count
+        guard limit >= 1 else {
+            return HomeList(tasks: [], hidden: total, done: done, total: total)
+        }
+        guard total > limit else {
+            return HomeList(tasks: all, hidden: 0, done: done, total: total)
+        }
+        let first = all.firstIndex { state(of: $0, at: moment, calendar: calendar) == .now }
+            ?? all.firstIndex { state(of: $0, at: moment, calendar: calendar) == .upcoming }
+            ?? total
+        let start = min(first, total - limit)
+        return HomeList(
+            tasks: Array(all[start..<start + limit]), hidden: total - limit, done: done, total: total)
     }
 
     /// Undone tasks of an earlier day that are not running now. Newest day first, then by start.

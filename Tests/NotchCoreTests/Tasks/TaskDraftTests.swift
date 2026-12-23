@@ -160,10 +160,10 @@ struct TaskDraftTests {
         let task = try #require(saved(newDraft(at: cairoAt(22, 21), from: (7, 0), to: (8, 0)), at: cairoAt(22, 21)))
         let plan = TaskPlan(items: [task])
         var announcer = TaskAnnouncer(after: cairoAt(22, 21))
-        #expect(titles(plan.tomorrow(at: cairoAt(22, 23, 59), calendar: taskCairo)) == ["Gym"])
+        #expect(titles(plan.later(at: cairoAt(22, 23, 59), calendar: taskCairo).flatMap(\.tasks)) == ["Gym"])
         #expect(plan.today(at: cairoAt(22, 23, 59), calendar: taskCairo).isEmpty)
         #expect(titles(plan.today(at: cairoAt(23, 0), calendar: taskCairo)) == ["Gym"])
-        #expect(plan.tomorrow(at: cairoAt(23, 0), calendar: taskCairo).isEmpty)
+        #expect(plan.later(at: cairoAt(23, 0), calendar: taskCairo).isEmpty)
         #expect(announcer.due(plan, now: cairoAt(23, 0), calendar: taskCairo).isEmpty)
         #expect(titles(announcer.due(plan, now: cairoAt(23, 7), calendar: taskCairo)) == ["Gym"])
     }
