@@ -138,7 +138,7 @@ public struct ThemePalette: Equatable, Sendable {
             cardWash = glass ? 0.08 : 0
             controlWash = glass ? (stronger ? 0.16 : 0.03) : 0
             selectionWash = glass ? (stronger ? 0.16 : 0.08) : 0
-            noteWash = glass ? 0.05 : 0.08
+            noteWash = glass ? 0.07 : 0.08
         case .white:
             surface = ThemeColor(0xFFFFFF)
             card = ThemeColor(0xF2F2F4)

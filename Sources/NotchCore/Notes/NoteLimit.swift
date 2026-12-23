@@ -10,6 +10,8 @@ public enum NoteLimit {
         // Taking away is always allowed.
         guard !insertion.isEmpty else { return nil }
         let string = text as NSString
+        // No text has more characters than UTF-16 units, and those are counted at once.
+        guard string.length - range.length + (insertion as NSString).length > longest else { return nil }
         func fits(_ part: String) -> Bool {
             string.replacingCharacters(in: range, with: part).count <= longest
         }

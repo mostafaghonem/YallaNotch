@@ -38,19 +38,13 @@ public struct Note: Codable, Identifiable, Equatable, Sendable {
     /// The first line with something on it. Empty lines are skipped, because a note often starts
     /// with them.
     public var title: String? {
-        // Line by line, stopping at the first with something on it: a long note is not read whole
+        // Reads no further than the title goes: a note can be one long line, and every chip asks
         // at every key.
-        var rest = text[...]
-        while !rest.isEmpty {
-            let end = rest.firstIndex(where: \.isNewline) ?? rest.endIndex
-            let trimmed = rest[..<end].trimmingCharacters(in: .whitespaces)
-            if !trimmed.isEmpty {
-                // The cut can leave a space at its end.
-                return String(trimmed.prefix(Self.longestTitle)).trimmingCharacters(in: .whitespaces)
-            }
-            rest = rest[end...].dropFirst()
-        }
-        return nil
+        let start = text.drop(while: \.isWhitespace)
+        guard !start.isEmpty else { return nil }
+        let line = start.prefix(Self.longestTitle).prefix { !$0.isNewline }
+        // The cut can leave a space at its end.
+        return String(line).trimmingCharacters(in: .whitespaces)
     }
 
     init(

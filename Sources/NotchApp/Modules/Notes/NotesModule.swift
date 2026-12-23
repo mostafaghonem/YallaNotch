@@ -1,10 +1,14 @@
 import AppKit
 import NotchCore
 import Observation
+import SwiftUI
 
 /// The sticky notes: which one shows, when typing is saved and what the buttons do.
 @Observable
-final class NotesModule {
+final class NotesModule: NotchModule {
+    let id = ModuleID.notes
+    let tab: ModuleTab? = ModuleTab(symbol: "note.text", titleKey: "tab.title", table: "Notes", tint: .yellow)
+
     private static let chosenKey = "notes.chosen"
     /// How long "Copied" stays said.
     private static let copiedFor: TimeInterval = 2
@@ -25,6 +29,8 @@ final class NotesModule {
     @ObservationIgnored private let clipboard: () -> any Clipboard
     @ObservationIgnored private var delay = SaveDelay()
     @ObservationIgnored private var deletedLast: Note.ID?
+    /// Deleted and still able to come back.
+    @ObservationIgnored private var deleted: Set<Note.ID> = []
     @ObservationIgnored private let saving = DeadlineTask()
     @ObservationIgnored private let forgetting = DeadlineTask()
 
@@ -53,6 +59,17 @@ final class NotesModule {
 
     private var ids: [Note.ID] { store.notes.map(\.id) }
 
+    /// The notes there are, and those an undo can bring back: the rest are gone for good.
+    var kept: Set<Note.ID> { deleted.union(ids) }
+
+    func makeTabView() -> AnyView {
+        AnyView(NotesTabView(module: self))
+    }
+
+    func text(_ key: String) -> String {
+        context.l10n(key, table: "Notes")
+    }
+
     // MARK: - Life
 
     func start() {
@@ -75,6 +92,7 @@ final class NotesModule {
         save()
         store.commitRemovals()
         deletedLast = nil
+        deleted = []
         let old = ids
         store.dropEmpty()
         show(NoteChoice.after(chosen, from: old, to: ids))
@@ -102,7 +120,7 @@ final class NotesModule {
 
     func setText(_ text: String, of id: Note.ID) {
         store.setText(text, of: id, now: clock())
-        if text.count < Note.longestText { wasCut = false }
+        if wasCut && text.count < Note.longestText { wasCut = false }
         hasCopied = false
         guard store.hasUnsavedText else { return }
         delay.typed(now: clock())
@@ -136,7 +154,10 @@ final class NotesModule {
         let old = ids
         store.remove(id)
         deletedLast = id
+        deleted.insert(id)
         show(NoteChoice.after(id, from: old, to: ids))
+        // The button that brings it back is new in the row, which VoiceOver does not notice.
+        announce(text("announce.deleted"))
     }
 
     func undo() {
@@ -147,16 +168,32 @@ final class NotesModule {
 
     /// The whole note, as plain text.
     func copy() {
-        guard let text = note?.text, !text.isEmpty else { return }
+        guard let whole = note?.text, !whole.isEmpty else { return }
         let item = ClipboardItem(entries: [
-            .init(type: NSPasteboard.PasteboardType.string.rawValue, data: Data(text.utf8))
+            .init(type: NSPasteboard.PasteboardType.string.rawValue, data: Data(whole.utf8))
         ])
         guard clipboard().write(item) != nil else { return }
         hasCopied = true
+        announce(text("copied"))
         forgetting.schedule(clock().addingTimeInterval(Self.copiedFor)) { [weak self] in
             self?.hasCopied = false
         }
     }
+
+    private func announce(_ words: String) {
+        NSAccessibility.post(
+            element: NSApplication.shared, notification: .announcementRequested,
+            userInfo: [.announcement: words, .priority: NSAccessibilityPriorityLevel.high.rawValue])
+    }
+
+    #if DEBUG
+    /// Puts a state on the tab that only a key or a click can otherwise make, for snapshots.
+    func preview(colourRow: Bool = false, cut: Bool = false, copied: Bool = false) {
+        isColourRowOpen = colourRow
+        wasCut = cut
+        hasCopied = copied
+    }
+    #endif
 
     /// Another note shows: what was said about the last one goes.
     private func show(_ id: Note.ID?) {

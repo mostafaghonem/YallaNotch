@@ -9,6 +9,8 @@ import SwiftUI
 struct NoteEditor: NSViewRepresentable {
     let note: Note.ID
     let text: String
+    /// The notes whose views are worth keeping: a view holds its note's undo.
+    let kept: Set<Note.ID>
     /// What VoiceOver calls it.
     let label: String
     /// The direction of an empty note.
@@ -22,8 +24,6 @@ struct NoteEditor: NSViewRepresentable {
     let changed: (Note.ID, String) -> Void
     /// Text was refused, as the note is as long as it can be.
     let wasCut: () -> Void
-    /// Escape.
-    let cancel: () -> Void
 
     func makeCoordinator() -> Coordinator {
         Coordinator(self)
@@ -42,6 +42,7 @@ struct NoteEditor: NSViewRepresentable {
         coordinator.parent = self
         scrollView.appearance = NSAppearance(named: colorScheme == .light ? .aqua : .darkAqua)
         coordinator.show(note, text: text, in: scrollView)
+        coordinator.drop(allBut: kept)
         coordinator.textView?.setAccessibilityLabel(label)
         if wantsFocus { coordinator.takeKeyboard() }
     }
@@ -50,9 +51,7 @@ struct NoteEditor: NSViewRepresentable {
         /// An editor that goes must not leave the panel holding the keyboard. Later, because this
         /// is called in the middle of a view update.
         override func viewWillMove(toWindow newWindow: NSWindow?) {
-            if newWindow == nil, let panel = window as? NotchPanel {
-                Task { panel.releaseKeyboard() }
-            }
+            if newWindow == nil { releaseKeyboard(of: window) }
             super.viewWillMove(toWindow: newWindow)
         }
     }
@@ -114,7 +113,7 @@ struct NoteEditor: NSViewRepresentable {
         /// alone; another note ends the composition.
         func show(_ note: Note.ID, text: String, in scrollView: NSScrollView) {
             if loaded == note, let textView {
-                if !textView.hasMarkedText() && textView.string != text {
+                if !textView.hasMarkedText() && !isSame(textView, text) {
                     replaceText(with: text, in: textView)
                 } else {
                     style(textView)
@@ -138,7 +137,7 @@ struct NoteEditor: NSViewRepresentable {
             textView = new
             new.frame = NSRect(origin: .zero, size: scrollView.contentSize)
             scrollView.documentView = new
-            if new.string != text {
+            if !isSame(new, text) {
                 replaceText(with: text, in: new)
             } else {
                 style(new)
@@ -146,6 +145,18 @@ struct NoteEditor: NSViewRepresentable {
             new.scrollToBeginningOfDocument(nil)
             // Typing goes on, in the note now on screen.
             if wasEditing { takeKeyboard() }
+        }
+
+        /// What could be undone in a note that is gone for good goes with its view.
+        func drop(allBut kept: Set<Note.ID>) {
+            for (note, view) in views where !kept.contains(note) && view !== textView {
+                NotificationCenter.default.removeObserver(self, name: nil, object: view.history)
+                views[note] = nil
+            }
+        }
+
+        private func isSame(_ textView: TextView, _ text: String) -> Bool {
+            textView.textStorage?.mutableString.isEqual(to: text) == true
         }
 
         private func makeTextView(of note: Note.ID) -> TextView {
@@ -175,9 +186,10 @@ struct NoteEditor: NSViewRepresentable {
             guard !textView.hasMarkedText(), let storage = textView.textStorage else { return }
             let app: NSWritingDirection = parent.layoutDirection == .rightToLeft ? .rightToLeft : .leftToRight
             let string = storage.string as NSString
+            let colour = NSColor(parent.colour)
             var base: [NSAttributedString.Key: Any] = [
                 .font: NSFont.preferredFont(forTextStyle: .body),
-                .foregroundColor: NSColor(parent.colour),
+                .foregroundColor: colour,
             ]
             func paragraphStyle(_ text: String) -> NSParagraphStyle {
                 let direction: NSWritingDirection = switch TextDirection.of(text) {
@@ -196,9 +208,13 @@ struct NoteEditor: NSViewRepresentable {
             while location < string.length {
                 let range = string.paragraphRange(for: NSRange(location: location, length: 0))
                 last = string.substring(with: range)
-                var attributes = base
-                attributes[.paragraphStyle] = paragraphStyle(last)
-                storage.setAttributes(attributes, range: range)
+                // Only where it differs: setting attributes lays the text out again.
+                let wanted = paragraphStyle(last)
+                if !has(wanted, colour: colour, in: range, of: storage) {
+                    var attributes = base
+                    attributes[.paragraphStyle] = wanted
+                    storage.setAttributes(attributes, range: range)
+                }
                 location = NSMaxRange(range)
             }
             storage.endEditing()
@@ -213,7 +229,21 @@ struct NoteEditor: NSViewRepresentable {
             }
             base[.paragraphStyle] = paragraphStyle(line)
             textView.typingAttributes = base
-            textView.insertionPointColor = NSColor(parent.colour)
+            textView.insertionPointColor = colour
+        }
+
+        private func has(
+            _ style: NSParagraphStyle, colour: NSColor, in range: NSRange, of storage: NSTextStorage
+        ) -> Bool {
+            var covered = NSRange()
+            let set = storage.attribute(
+                .paragraphStyle, at: range.location, longestEffectiveRange: &covered, in: range) as? NSParagraphStyle
+            guard set?.baseWritingDirection == style.baseWritingDirection, set?.alignment == style.alignment,
+                NSMaxRange(covered) >= NSMaxRange(range)
+            else { return false }
+            let coloured = storage.attribute(
+                .foregroundColor, at: range.location, longestEffectiveRange: &covered, in: range) as? NSColor
+            return coloured == colour && NSMaxRange(covered) >= NSMaxRange(range)
         }
 
         func takeKeyboard() {
@@ -229,10 +259,18 @@ struct NoteEditor: NSViewRepresentable {
             }
         }
 
+        /// A Swift string of its own: the view's is bridged, and slow to walk through.
+        private func native(_ text: String) -> String {
+            var copy = text
+            copy.makeContiguousUTF8()
+            return copy
+        }
+
         /// Later, as the module must not be changed in the middle of a view update.
         private func send(_ text: String, of note: Note.ID) {
             let changed = parent.changed
-            Task { changed(note, text) }
+            let written = native(text)
+            Task { changed(note, written) }
         }
 
         // MARK: - NSTextViewDelegate
@@ -250,7 +288,7 @@ struct NoteEditor: NSViewRepresentable {
             guard !isLoading, let textView, let loaded else { return }
             trim(textView)
             style(textView)
-            parent.changed(loaded, textView.string)
+            parent.changed(loaded, native(textView.string))
         }
 
         func textViewDidChangeSelection(_ notification: Notification) {
@@ -260,7 +298,8 @@ struct NoteEditor: NSViewRepresentable {
 
         /// What the input method composed is let in whole, and cut once it is done.
         private func trim(_ textView: TextView) {
-            guard !textView.hasMarkedText() else { return }
+            // No text has more characters than UTF-16 units, which are counted at once.
+            guard !textView.hasMarkedText(), (textView.textStorage?.length ?? 0) > Note.longestText else { return }
             let excess = textView.string.count - Note.longestText
             guard excess > 0 else { return }
             let text = textView.string
@@ -299,7 +338,7 @@ struct NoteEditor: NSViewRepresentable {
                 textView.breakUndoCoalescing()
                 return true
             case #selector(NSResponder.cancelOperation(_:)):
-                parent.cancel()
+                // Escape ends the editing. What is written stays.
                 (textView.window as? NotchPanel)?.cancelEditing()
                 return true
             default:
