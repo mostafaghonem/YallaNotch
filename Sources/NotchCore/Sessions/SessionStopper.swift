@@ -93,7 +93,9 @@ public actor SessionStopper: SessionStopping {
         let process = Process()
         process.executableURL = program
         process.arguments = ["stop", id]
+        // Also the temporary folder: the command has to find the tool's supervisor, whose socket may be there.
         process.environment = ClaudeCommand.environment(for: program, home: home)
+            .merging(["TMPDIR": NSTemporaryDirectory()]) { _, own in own }
         process.currentDirectoryURL = URL(filePath: "/")
         process.standardInput = FileHandle.nullDevice
         process.standardOutput = FileHandle.nullDevice

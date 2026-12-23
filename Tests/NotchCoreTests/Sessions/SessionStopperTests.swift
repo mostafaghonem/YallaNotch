@@ -214,6 +214,22 @@ struct SessionStopperTests {
         #expect(try String(contentsOf: box.url("asked"), encoding: .utf8) == "2\nstop\nab; echo no\n")
     }
 
+    /// The command has to find its supervisor, so it gets the app's temporary folder. The list does not.
+    @Test func onlyStopGetsTheTemporaryFolder() async throws {
+        let box = try SessionSandbox()
+        defer { box.remove() }
+        let fake = try program(box, "bin/claude", #"""
+            [ "$1" = stop ] && { echo "$TMPDIR" > "$HOME/stop-tmpdir"; exit 0; }
+            echo "[{\"sessionId\":\"a\",\"id\":\"short1\",\"kind\":\"background\",\"name\":\"tmp=$TMPDIR\"}]"
+            """#)
+        let command = ClaudeCommand(home: box.home, candidates: [fake])
+        #expect(await command.listing().answer.titles == ["tmp="])
+        let stopper = SessionStopper(
+            home: box.home, claude: command, processes: FakeProcesses([:]), now: { clicked })
+        #expect(await stopper.stop(session("a", .background(id: "short1"))) == .requested)
+        #expect(try String(contentsOf: box.url("stop-tmpdir"), encoding: .utf8) == NSTemporaryDirectory() + "\n")
+    }
+
     @Test func aStopThatExitsWithAnErrorHasFailed() async throws {
         let box = try SessionSandbox()
         defer { box.remove() }
@@ -252,5 +268,11 @@ struct SessionStopperTests {
         #expect(await stopper.stop(row) == .failed)
         #expect(await stopper.stop(row) == .requested)
         #expect(try String(contentsOf: box.url("stopped"), encoding: .utf8) == "short1\n")
+    }
+}
+
+private extension ClaudeListingAnswer {
+    var titles: [String?]? {
+        if case .agents(let agents) = self { agents.map(\.title) } else { nil }
     }
 }
