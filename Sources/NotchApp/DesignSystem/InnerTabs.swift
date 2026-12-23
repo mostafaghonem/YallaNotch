@@ -7,6 +7,8 @@ struct InnerTabs<ID: Hashable>: View {
         let id: ID
         let title: String
         var symbol: String?
+        /// Set for one that cannot be chosen now: why, shown as its help.
+        var disabledHelp: String?
     }
 
     let items: [Item]
@@ -46,6 +48,8 @@ struct InnerTabs<ID: Hashable>: View {
             .frame(height: 24)
         }
         .buttonStyle(.notch(isSelected ? .selected : .control))
+        .disabled(item.disabledHelp != nil)
+        .help(item.disabledHelp ?? "")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

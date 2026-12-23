@@ -1,6 +1,6 @@
 import Foundation
 
-/// Times as the timer writes them. All take whole seconds, already rounded up.
+/// Times as the timer writes them. Those that take whole seconds take them already rounded.
 public enum TimerText {
     private static let hour = 3600
 
@@ -18,6 +18,22 @@ public enum TimerText {
         let minutes = (seconds + 59) / 60
         let text = Duration.seconds(minutes * 60).formatted(.time(pattern: .hourMinute).locale(locale))
         return (text, true)
+    }
+
+    /// The same for the stopwatch, which counts up: from an hour the minutes are those gone by.
+    public static func compactElapsed(_ seconds: Int, locale: Locale) -> (text: String, isHours: Bool) {
+        compact(seconds >= hour ? seconds / 60 * 60 : seconds, locale: locale)
+    }
+
+    /// `mm:ss.hh`, and `h:mm:ss.hh` from an hour, with the hundredths that have gone by.
+    public static func stopwatch(_ elapsed: TimeInterval, locale: Locale) -> String {
+        // A thousandth of a second above, so that date arithmetic does not show 0.29 for 0.30.
+        let duration = Duration.milliseconds(Int64((max(0, elapsed) * 1000).rounded()))
+        let pattern: Duration.TimeFormatStyle.Pattern =
+            elapsed >= TimeInterval(hour)
+            ? .hourMinuteSecond(padHourToLength: 1, fractionalSecondsLength: 2, roundFractionalSeconds: .down)
+            : .minuteSecond(padMinuteToLength: 2, fractionalSecondsLength: 2, roundFractionalSeconds: .down)
+        return duration.formatted(.time(pattern: pattern).locale(locale))
     }
 
     /// Words, for VoiceOver.
