@@ -28,6 +28,50 @@ struct TimerTicker<Content: View>: View {
 }
 
 extension TimerModule {
+    /// The three inner tabs.
+    enum Kind: String, CaseIterable {
+        case timer, pomodoro, stopwatch
+
+        var titleKey: String {
+            switch self {
+            case .timer: "mode.countdown"
+            case .pomodoro: "mode.pomodoro"
+            case .stopwatch: "mode.stopwatch"
+            }
+        }
+    }
+
+    var kind: Kind {
+        switch engine.mode {
+        case .countdown: .timer
+        case .pomodoro: .pomodoro
+        case .stopwatch: .stopwatch
+        }
+    }
+
+    /// Only while nothing is under way; the engine sees to that.
+    func choose(_ kind: Kind) {
+        guard kind != self.kind else { return }
+        perform { engine, _ in
+            switch kind {
+            case .timer: engine.select(.countdown(seconds: engine.countdownSeconds))
+            case .pomodoro: engine.select(.pomodoro(engine.pomodoro))
+            case .stopwatch: engine.select(.stopwatch)
+            }
+        }
+    }
+
+    func minutes(_ value: Int) -> String {
+        text("minutes.short", value.formatted(.number.locale(context.l10n.locale)))
+    }
+
+    /// A Pomodoro setting as the stepper writes it.
+    func value(of setting: PomodoroSetting) -> String {
+        let value = engine.value(of: setting)
+        if setting == .sessions { return value.formatted(.number.locale(context.l10n.locale)) }
+        return value == 0 ? text("setting.noGoal") : minutes(value)
+    }
+
     func text(_ key: String, _ args: CVarArg...) -> String {
         // The strings here take one or two arguments.
         switch args.count {
@@ -56,16 +100,7 @@ extension TimerModule {
         case .paused, .held:
             (text("action.resume"), "play.fill", { self.perform { $0.resume(now: $1) } })
         case .idle:
-            (startTitle, "play.fill", { self.perform { $0.start(now: $1) } })
-        }
-    }
-
-    private var startTitle: String {
-        switch engine.session {
-        case .countdown, .stopwatch: text("action.start")
-        case .focus: text("action.startFocus")
-        case .shortBreak: text("action.startShortBreak")
-        case .longBreak: text("action.startLongBreak")
+            (text("action.start"), "play.fill", { self.perform { $0.start(now: $1) } })
         }
     }
 
