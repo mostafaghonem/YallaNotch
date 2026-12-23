@@ -14,7 +14,9 @@ struct RadioPage: View {
     var body: some View {
         let status = music.radio.status
         HStack(spacing: 20) {
-            RadioMark(isOn: status != .off && !status.isFailure, side: MusicArtwork.tabSide, fill: theme.card, font: Theme.Fonts.clock)
+            RadioMark(
+                isOn: status != .off && !status.isFailure, side: MusicArtwork.tabSide, fill: theme.card,
+                font: Theme.Fonts.clock)
             VStack(spacing: 0) {
                 heading(status)
                 Spacer(minLength: 0)

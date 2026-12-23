@@ -70,6 +70,12 @@ final class MusicModule: NotchModule {
         return hasCard ? AnyView(MusicCard(music: self)) : nil
     }
 
+    /// The one way to stop the radio while its tab, and with it its card, is hidden.
+    var menuItem: ModuleMenuItem? {
+        guard radio.state.isOn else { return nil }
+        return ModuleMenuItem(title: l10n("radio.stop", table: "Music")) { [weak self] in self?.stopRadio() }
+    }
+
     var pill: ModulePill? {
         if radio.state.isOn, let turnedOn = radio.state.turnedOnAt {
             return ModulePill(
@@ -116,7 +122,11 @@ final class MusicModule: NotchModule {
 
     // MARK: Controls
 
-    func togglePlayPause() { client?.send(.togglePlayPause) }
+    func togglePlayPause() {
+        // Asked for here, so not to be taken for a late report of the pause the radio sent.
+        if radio.state.isOn && !(track?.isPlaying ?? false) { stopRadio() }
+        client?.send(.togglePlayPause)
+    }
     func next() { client?.send(.next) }
     func previous() { client?.send(.previous) }
     func retry() { client?.retry() }
