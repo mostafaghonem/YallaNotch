@@ -32,6 +32,8 @@ final class CalendarModule: NotchModule {
     @ObservationIgnored private var observers: [Task<Void, Never>] = []
     @ObservationIgnored private var fetch: Task<Void, Never>?
     @ObservationIgnored private var isStarted = false
+    @ObservationIgnored private var allowPin = AllowPin()
+    @ObservationIgnored private let pinDeadline = DeadlineTask()
 
     init(
         context: ModuleContext, store: any CalendarStore = EventKitStore(),
@@ -76,23 +78,39 @@ final class CalendarModule: NotchModule {
 
     func stop() {
         isStarted = false
+        updatePin { $0.hidden() }
         deactivate()
     }
 
     func tabVisibilityChanged(_ visible: Bool) {
-        guard visible else { return }
+        guard visible else {
+            updatePin { $0.hidden() }
+            return
+        }
         selection = nil
         refresh()
     }
 
-    /// The Allow button.
+    /// The Allow button. `AllowPin` says how long the surface is held open around the question.
     func requestAccess() {
         guard !isRequesting else { return }
         isRequesting = true
+        updatePin { $0.asked() }
         Task {
             await store.requestAccess()
             isRequesting = false
+            updatePin { $0.answered(granted: store.access == .granted, now: clock()) }
             refresh()
+        }
+    }
+
+    /// Passes the change on to the surface, and keeps the wake-up in step with it.
+    private func updatePin(_ change: (inout AllowPin) -> Void) {
+        change(&allowPin)
+        context.setPinned(allowPin.isHeld)
+        // Also when nothing changed: a wake-up that came early must be repeated.
+        pinDeadline.schedule(allowPin.deadline) { [weak self] in
+            self?.updatePin { $0.deadlineReached(now: Date()) }
         }
     }
 

@@ -3,7 +3,7 @@ import Foundation
 /// Whether the surface is held open around the system's permission dialog, which takes the pointer
 /// away from it.
 public struct AllowPin: Equatable, Sendable {
-    /// Time to bring the pointer back to the mirror after allowing.
+    /// Time to bring the pointer back after allowing.
     public static let grace: TimeInterval = 5
 
     public private(set) var isHeld = false
@@ -27,7 +27,7 @@ public struct AllowPin: Equatable, Sendable {
         }
     }
 
-    /// Escape must still close, and the camera stop.
+    /// The tab went: Escape must still close, and nothing stays on behind it.
     public mutating func hidden() {
         release()
     }
