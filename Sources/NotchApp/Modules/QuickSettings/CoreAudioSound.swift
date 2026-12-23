@@ -53,7 +53,7 @@ final class CoreAudioSound: SoundSystem {
         // Retained once and never released: a callback already on its way on CoreAudio's thread
         // may arrive after its listener is removed.
         if relay == nil {
-            let new = SoundRelay { [weak self] in
+            let new = SoundRelay { @Sendable [weak self] in
                 Task { @MainActor in self?.somethingChanged() }
             }
             relay = Unmanaged.passRetained(new).toOpaque()

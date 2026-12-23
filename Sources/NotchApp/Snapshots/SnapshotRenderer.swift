@@ -10,6 +10,7 @@ enum SnapshotRenderer {
         ShellSnapshots.self, AccessibilitySnapshots.self, HomeModule.self, MusicModule.self, TimerModule.self, CalendarModule.self,
         TasksModule.self, PrayerModule.self,
         TrayModule.self, CameraModule.self, BatteryModule.self, SessionsModule.self, LinksModule.self,
+        QuickSettingsModule.self,
     ]
 
     private static let languages: [(code: String, choice: LanguageChoice, region: Locale)] = [
