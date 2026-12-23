@@ -37,7 +37,8 @@ struct SessionsTabView: View {
                 Text(module.unreadableText(tool))
                     .font(Theme.Fonts.body)
             }
-            Text(module.text("empty.covers"))
+            // The advice is about the `claude` command, so not for Codex's log folder alone.
+            Text(module.text(module.unreadable.contains(.claude) ? "unreadable.help" : "empty.covers"))
                 .font(Theme.Fonts.detail)
                 .foregroundStyle(theme.textSecondary)
         }

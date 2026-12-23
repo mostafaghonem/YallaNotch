@@ -2,6 +2,7 @@
 "empty.title" = "لا توجد جلسات جارية";
 "empty.covers" = "تظهر هنا جلسات Claude Code وCodex.";
 "unreadable" = "تعذّرت قراءة %@";
+"unreadable.help" = "تأكد من أنه مثبّت ويفتح في «الوحدة الطرفية».";
 "tool.claude" = "Claude Code";
 "tool.codex" = "Codex";
 "title.untitled" = "جلسة بلا عنوان";
