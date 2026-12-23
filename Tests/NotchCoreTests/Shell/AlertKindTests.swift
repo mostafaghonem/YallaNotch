@@ -29,7 +29,7 @@ struct AlertKindTests {
     }
 
     @Test(arguments: [
-        (AlertKind.charging, 3.0, 10.0), (.lowBattery, 3, 10), (.timerFinished, 3, 10),
+        (AlertKind.charging, 5.0, 10.0), (.lowBattery, 3, 10), (.timerFinished, 3, 10),
         (.taskStarted, 8, 120), (.prayerTime, 10, 600),
         (.airDropSent, 3, 10), (.linkCleaned, 5, 5),
     ])
@@ -55,8 +55,8 @@ struct AlertKindTests {
 
     @Test func anAlertThatArrivesTooOldIsDroppedEvenOverOneOfItsKind() {
         var queue = AlertQueue()
-        queue.enqueue(alert(.charging, "now", created: 100), now: at(100))
-        queue.enqueue(alert(.charging, "old", created: 0), now: at(101))
+        queue.enqueue(alert(.airDropSent, "now", created: 100), now: at(100))
+        queue.enqueue(alert(.airDropSent, "old", created: 0), now: at(101))
         #expect(queue.current?.message == "now")
         #expect(queue.deadline == at(103))
     }
@@ -151,7 +151,7 @@ struct AlertKindTests {
         var queue = AlertQueue()
         let first = alert(.prayerTime, "first")
         queue.enqueue(first, now: start)
-        queue.enqueue(alert(.charging, "second"), now: start)
+        queue.enqueue(alert(.airDropSent, "second"), now: start)
         queue.dismiss(first.id, now: at(2))
         #expect(queue.current?.message == "second")
         #expect(queue.deadline == at(5))
@@ -172,7 +172,7 @@ struct AlertKindTests {
         var queue = AlertQueue()
         queue.enqueue(alert(.taskStarted, "first"), now: start)
         queue.enqueue(alert(.taskStarted, "second"), now: start)
-        queue.enqueue(alert(.charging, "battery"), now: start)
+        queue.enqueue(alert(.airDropSent, "battery"), now: start)
         queue.drop([.taskStarted], now: at(2))
         #expect(queue.current?.message == "battery")
         #expect(queue.deadline == at(5))
@@ -181,7 +181,7 @@ struct AlertKindTests {
 
     @Test func droppingAWaitingKindLeavesTheOneOnScreenAndItsDeadline() {
         var queue = AlertQueue()
-        queue.enqueue(alert(.charging, "battery"), now: start)
+        queue.enqueue(alert(.airDropSent, "battery"), now: start)
         queue.enqueue(alert(.prayerTime, "prayer"), now: start)
         queue.drop([.prayerTime], now: at(1))
         #expect(queue.deadline == at(3))
@@ -191,7 +191,7 @@ struct AlertKindTests {
     @Test func droppingSkipsStaleAlertsForTheNextFreshOne() {
         var queue = AlertQueue()
         queue.enqueue(alert(.prayerTime, "prayer"), now: start)
-        queue.enqueue(alert(.charging, "old"), now: start)
+        queue.enqueue(alert(.airDropSent, "old"), now: start)
         queue.enqueue(alert(.taskStarted, "task"), now: start)
         queue.drop([.prayerTime], now: at(11))
         #expect(queue.current?.message == "task")
@@ -209,7 +209,7 @@ struct AlertKindTests {
 
     @Test func droppingNothingChangesNothing() {
         var queue = AlertQueue()
-        queue.enqueue(alert(.charging), now: start)
+        queue.enqueue(alert(.airDropSent), now: start)
         let before = queue
         queue.drop([], now: at(100))
         #expect(queue == before)

@@ -6,8 +6,9 @@ public enum AlertKind: String, CaseIterable, Codable, Sendable {
     /// How long it shows.
     public var duration: TimeInterval {
         switch self {
-        case .charging, .lowBattery, .timerFinished, .airDropSent: 3
-        case .linkCleaned: 5
+        case .lowBattery, .timerFinished, .airDropSent: 3
+        // Charging: as long as its text may still change from "Plugged in".
+        case .charging, .linkCleaned: 5
         case .taskStarted: 8
         case .prayerTime: 10
         }
