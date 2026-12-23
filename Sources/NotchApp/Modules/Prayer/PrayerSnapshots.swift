@@ -77,6 +77,9 @@ extension PrayerModule: SnapshotProviding {
                 id: "stockholm", country: "SE", latitude: 78.2, longitude: 15.6, timeZoneID: "Arctic/Longyearbyen")
         }
         let always = choosing { $0.prayerPill = .always }
+        /// A sound still playing on such a day. The player is silent: it opens no file.
+        let sounding = module(north, at: time(12, 27))
+        sounding.player.play(.standard)
         /// The widest names the list and the countdown have.
         let far = choosing { $0.prayerCity = PrayerCity.city(id: "sharm-el-sheikh") ?? .cairo }
 
@@ -101,6 +104,7 @@ extension PrayerModule: SnapshotProviding {
             ("prayer-elsewhere", tab(module(far, at: time(12, 27), macZone: london), far)),
             ("prayer-playing", tab(due, catching)),
             ("prayer-no-times", tab(module(north, at: time(12, 27)), north)),
+            ("prayer-no-times-playing", tab(sounding, north)),
             ("prayer-note", home(module(context, at: time(12, 27)), context, cards: false)),
             ("prayer-note-cards", home(module(context, at: time(12, 27)), context, cards: true)),
             ("prayer-note-seconds", home(module(context, at: time(16, 45, 12)), context, cards: true)),
