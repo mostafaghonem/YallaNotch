@@ -74,6 +74,7 @@ struct LinkWatchTests {
         "public.tiff",
         "public.png",
         "public.jpeg",
+        "public.heic",
     ])
     func aBlockedTypeBesideTextIsRefused(blocked: String) {
         var watch = LinkWatch(changeCount: 0)

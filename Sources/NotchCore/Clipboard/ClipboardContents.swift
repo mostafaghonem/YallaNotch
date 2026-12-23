@@ -62,8 +62,8 @@ enum ClipboardContents {
     }
 
     /// The entry made of what was read, off the main thread: a TIFF becomes a PNG, and what does
-    /// not fit is left out. Text decides what the copy is, unless `pictureDecides`. Nil when there is nothing to keep, or
-    /// the text, or the picture of a copy without text, is too large.
+    /// not fit is left out. Text decides what the copy is, unless `pictureDecides`. Nil when there
+    /// is nothing to keep, or the text, or the picture of a copy without text, is too large.
     @concurrent
     static func entry(of read: ClipboardItem, at date: Date) async -> ClipboardEntry? {
         ClipboardEntry(content: kept(of: read), copiedAt: date)
