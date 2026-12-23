@@ -36,6 +36,20 @@ public struct ClipboardEntry: Identifiable, Equatable, Sendable {
         size = content.size
     }
 
+    /// A link as a card shows it: the host, which says where it goes, and what follows it. A user
+    /// name before the host is left out, as it can be made to look like one. Nil for no link.
+    public var linkParts: (host: String, rest: String)? {
+        guard kind == .link, let preview, let scheme = preview.range(of: "://") else { return nil }
+        let address = preview[scheme.upperBound...]
+        let authorityEnd = address.firstIndex { "/?#".contains($0) } ?? address.endIndex
+        let authority = address[..<authorityEnd].split(separator: "@").last ?? ""
+        // A port is not part of the host. An address in brackets has colons of its own.
+        let bracket = authority.firstIndex(of: "]")
+        let port = authority[(bracket ?? authority.startIndex)...].firstIndex(of: ":") ?? authority.endIndex
+        let rest = authority[port...] + address[authorityEnd...]
+        return (String(authority[..<port]), rest == "/" ? "" : String(rest))
+    }
+
     /// The picture types the history takes. Shared with `CopyFilter`.
     static let pictureTypes: Set<String> = ["public.png", "public.tiff", "public.jpeg", "public.heic"]
 
