@@ -19,14 +19,15 @@ Turn the unused notch area into a glanceable, controllable surface. It succeeds 
 Always running above every app, Space and fullscreen window. Opens on hover, click or file drag; closes when the pointer leaves. macOS 27.3 shows its own Live Activities in the menu bar, so ours can be switched off one by one.
 
 ## Capabilities and Constraints
-- Version 1: music, calendar, timer/Pomodoro, camera mirror, file tray + AirDrop, battery alerts, tasks with times, prayer times with a countdown, alerts for tasks, prayer, AirDrop and cleaned links, running AI coding sessions, settings, black/white/glass themes, launch at login.
-- Later: habits, clipboard history, system monitor, clock styles; then adhkar, Quran radio, YouTube, companion.
+- Version 1: music, calendar, timer/Pomodoro, camera mirror, file tray + AirDrop, battery alerts, tasks with times, prayer times with a countdown, alerts for tasks, prayer, AirDrop and cleaned links, running AI coding sessions with a way to stop one, Quran radio, clipboard history, sticky notes, quick Mac settings, settings, black/white/glass themes, launch at login.
+- Later: habits, system monitor, clock styles; then adhkar, YouTube, companion.
+- The internet is used by the Quran radio only, while it plays.
 - Must never block the menu bar, steal keyboard focus, or delete a user's original file.
 - Notch size is read from the screen. Displays without a notch get a floating pill.
 - Undecided: final app name (working name "Notch"), icon, whether it will be sold.
 
 ## Brand Commitments
-Own name, icon and visuals. NotchAR is the behavioural reference only: no assets, name or copy from it.
+Own name, icon and visuals. NotchAR is the reference for behaviour, layout and colour (the owner's choice on 2026-12-23): no assets, name or copy from it. Main accent `#FFFF39`, chosen by the owner.
 
 ## Evidence on Hand
 No users, testimonials or metrics exist. Do not invent any.

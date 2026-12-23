@@ -2,6 +2,8 @@
 
 2026-12-22. **Status: approved by the owner on 2026-12-22, including the Adhan library.** It moves tasks (from version 2) and prayer times (from version 3) into version 1, and adds alerts and a section for running AI sessions.
 
+> Changed on 2026-12-23 by `2026-12-23-round-2-design.md`: the prayer countdown on Home, days for tasks, stopping an AI session, clipboard history and Quran radio.
+
 ## Asked for by the owner
 1. Tasks with a start and end time. The one whose time is now is green.
 2. An alert when a task's time starts, saying what to do now.
