@@ -10,8 +10,9 @@ struct TaskHomeCard: View {
 
     private static let width: CGFloat = 236
     private static let minimumWidth: CGFloat = 170
-    /// Under this inner width the times go, so that the titles keep some room.
-    private static let timesWidth: CGFloat = 200
+    /// Under this inner width the times and the ring go, so that the titles and the heading keep
+    /// their room.
+    private static let roomyWidth: CGFloat = 180
     private static let headingHeight: CGFloat = 24
     /// Four of these and the heading fill the card.
     private static let rowHeight: CGFloat = 28
@@ -21,14 +22,15 @@ struct TaskHomeCard: View {
         let list = module.homeList
         Card {
             GeometryReader { area in
+                let isRoomy = area.size.width >= Self.roomyWidth
                 VStack(spacing: 0) {
-                    heading(list)
+                    heading(list, isRoomy: isRoomy)
                         .frame(height: Self.headingHeight)
                     if list.total == 0 {
                         empty
                     } else {
                         ForEach(list.tasks) { task in
-                            row(task, showsTimes: area.size.width >= Self.timesWidth)
+                            row(task, showsTimes: isRoomy)
                                 .frame(height: Self.rowHeight)
                         }
                     }
@@ -47,7 +49,7 @@ struct TaskHomeCard: View {
 
     // MARK: - Heading
 
-    private func heading(_ list: TaskPlan.HomeList) -> some View {
+    private func heading(_ list: TaskPlan.HomeList, isRoomy: Bool) -> some View {
         HStack(spacing: 6) {
             Button(action: module.openFromHome) {
                 HStack(spacing: 6) {
@@ -64,7 +66,9 @@ struct TaskHomeCard: View {
                             .font(Theme.Fonts.detailEmphasis.monospacedDigit())
                             .foregroundStyle(theme.textSecondary)
                             .fixedSize()
-                        ring(Double(list.done) / Double(list.total))
+                        if isRoomy {
+                            ring(Double(list.done) / Double(list.total))
+                        }
                     }
                 }
                 .frame(height: Self.headingHeight)
@@ -163,13 +167,14 @@ struct TaskHomeCard: View {
         .accessibilityAction(named: module.text("card.hint")) { module.openFromHome() }
     }
 
-    /// Start and end, sharing what they have in common, such as AM. A task over midnight would
-    /// bring the dates in, so it says both times whole.
+    /// Start and end without AM or PM: the list is one day in order, and the titles need the room.
+    /// VoiceOver and the tab say them whole.
     private func times(_ task: TaskItem) -> String {
-        guard task.from < task.to else { return wholeTimes(task) }
-        var style = Date.IntervalFormatStyle(date: .omitted, time: .shortened, locale: locale)
-        style.timeZone = .gmt
-        return (task.from.pickerDate..<task.to.pickerDate).formatted(style)
+        var style = Date.FormatStyle(locale: locale, timeZone: .gmt)
+            .hour(.defaultDigits(amPM: .omitted)).minute()
+        style.calendar = Calendar(identifier: .gregorian)
+        return module.context.l10n(
+            "card.times", table: "Tasks", task.from.pickerDate.formatted(style), task.to.pickerDate.formatted(style))
     }
 
     private func wholeTimes(_ task: TaskItem) -> String {

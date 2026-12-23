@@ -40,13 +40,12 @@ struct DayChoices: View {
 
     private func choice(_ day: TaskDay) -> some View {
         let isChosen = module.shownDay == day
-        let shape = Capsule()
         return Button {
             module.pick(day)
         } label: {
             label(module.dayName(day), symbol: isChosen ? "checkmark" : nil)
-                .background(isChosen ? theme.selection : theme.card, in: shape)
-                .overlay(shape.strokeBorder(theme.cardStroke, lineWidth: 1))
+                .background(isChosen ? theme.selection : theme.card, in: Capsule())
+                .overlay(Ring(width: 1).fill(theme.cardStroke, style: FillStyle(eoFill: true)))
         }
         .buttonStyle(.notch)
         .accessibilityAddTraits(isChosen ? .isSelected : [])
@@ -72,7 +71,7 @@ struct MonthGrid: View {
     @Environment(\.theme) private var theme
     @Environment(\.locale) private var locale
 
-    private static let cell = CGSize(width: 36, height: 24)
+    private static let cell = CGSize(width: 32, height: 24)
     /// Six rows of days and this fill the content's height.
     private static let headerHeight: CGFloat = 16
 
@@ -126,8 +125,9 @@ struct MonthGrid: View {
                 }
                 .overlay {
                     if isToday {
-                        Capsule()
-                            .strokeBorder(isChosen ? theme.onAccent : theme.textPrimary, lineWidth: 1)
+                        // Filled between two outlines: a stroked capsule had spurs at its ends.
+                        Ring(width: 1)
+                            .fill(isChosen ? theme.onAccent : theme.textPrimary, style: FillStyle(eoFill: true))
                             .padding(isChosen ? 2 : 0.5)
                     }
                 }

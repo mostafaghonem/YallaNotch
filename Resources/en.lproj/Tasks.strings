@@ -29,6 +29,7 @@
 "action.back" = "Back";
 
 "card.title" = "Today’s tasks";
+"card.times" = "%1$@–%2$@";
 "card.count" = "Today’s tasks, %1$@ of %2$@ done";
 "card.fraction" = "%1$@/%2$@";
 "card.more" = "+%@";

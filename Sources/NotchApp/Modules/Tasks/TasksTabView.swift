@@ -119,7 +119,7 @@ struct TasksTabView: View {
             .padding(.horizontal, 10)
             .frame(minWidth: 104)
             .frame(height: Self.inputHeight)
-            .background(module.isPickingDay ? theme.selection : theme.card, in: shape)
+            .background(theme.card, in: shape)
             .overlay(shape.strokeBorder(theme.cardStroke, lineWidth: 1))
         }
         .buttonStyle(.notch)
