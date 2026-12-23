@@ -60,51 +60,42 @@ struct AlertQueueTests {
         #expect(queue.current?.kind == .timerFinished)
     }
 
-    @Test func suspendingHidesCurrentAndResumingShowsItFirstForAFreshThreeSeconds() {
-        var queue = queue([alert(.airDropSent), alert(.lowBattery)])
-        queue.setSuspended(true, now: at(1))
-        #expect(queue.current == nil)
-        #expect(queue.deadline == nil)
-        queue.setSuspended(false, now: at(4))
-        #expect(queue.current?.kind == .airDropSent)
-        #expect(queue.deadline == at(7))
-        queue.deadlineReached(now: at(7))
-        #expect(queue.current?.kind == .lowBattery)
-    }
-
-    @Test func nothingShowsWhileSuspended() {
+    @Test func anAlertComesOnAtOnceWhenNothingElseShows() {
         var queue = AlertQueue()
-        queue.setSuspended(true, now: start)
-        queue.enqueue(alert(.airDropSent, "old"), now: start)
-        queue.enqueue(alert(.airDropSent, "new"), now: start)
-        queue.deadlineReached(now: at(5))
-        #expect(queue.current == nil)
-        #expect(queue.deadline == nil)
-        queue.setSuspended(false, now: at(5))
-        #expect(queue.current?.message == "new")
-        queue.deadlineReached(now: at(8))
-        #expect(queue.current == nil)
+        queue.enqueue(alert(.airDropSent), now: start)
+        #expect(queue.current?.kind == .airDropSent)
+        #expect(queue.deadline == at(3))
     }
 
-    @Test func repeatedSuspensionCallsChangeNothing() {
-        var showing = queue([alert(.airDropSent)])
-        showing.setSuspended(false, now: at(1))
-        #expect(showing.deadline == at(3))
-
-        showing.setSuspended(true, now: at(1))
-        let suspended = showing
-        showing.setSuspended(true, now: at(2))
-        #expect(showing == suspended)
+    @Test func anAlertWaitsOnlyBehindAnotherAlert() {
+        var queue = queue([alert(.lowBattery), alert(.airDropSent, "old")])
+        queue.enqueue(alert(.airDropSent, "new"), now: at(1))
+        #expect(queue.current?.kind == .lowBattery)
+        queue.deadlineReached(now: at(3))
+        #expect(queue.current?.message == "new")
+        #expect(queue.deadline == at(6))
     }
 
     @Test(arguments: [(TimeInterval(10), true), (10.001, false)])
     func alertsOlderThanTenSecondsAreDroppedAtTheirTurn(age: TimeInterval, shown: Bool) {
-        var queue = AlertQueue()
-        queue.setSuspended(true, now: start)
-        queue.enqueue(alert(.airDropSent), now: start)
-        queue.setSuspended(false, now: at(age))
+        let blocker = alert(.lowBattery)
+        var queue = queue([blocker, alert(.airDropSent)])
+        queue.dismiss(blocker.id, now: at(age))
         #expect((queue.current != nil) == shown)
         #expect((queue.deadline != nil) == shown)
+        #expect(queue.takeStale() == (shown ? [] : [.airDropSent]))
+    }
+
+    @Test func alertsDroppedAsStaleAreReportedOnce() {
+        var queue = AlertQueue()
+        queue.enqueue(alert(.airDropSent), now: at(11))
+        #expect(queue.takeStale() == [.airDropSent])
+        #expect(queue.takeStale() == [])
+
+        queue = self.queue([alert(.lowBattery), alert(.airDropSent), alert(.timerFinished)])
+        queue.deadlineReached(now: at(11))
+        #expect(queue.current == nil)
+        #expect(queue.takeStale() == [.airDropSent, .timerFinished])
     }
 
     @Test func staleAlertsAreSkippedForTheNextFreshOne() {
@@ -139,26 +130,22 @@ struct AlertQueueTests {
         #expect(queue.deadline == at(4))
     }
 
-    @Test func withdrawingAnAlertSetAsideByTheOpenPanelKeepsItAway() {
+    @Test func withdrawingTheOnlyAlertLeavesNothing() {
         let gone = alert(.taskStarted, "gone")
         var queue = queue([gone])
-        queue.setSuspended(true, now: at(1))
-        queue.withdraw(gone.id, now: at(2))
-        queue.setSuspended(false, now: at(3))
-        #expect(queue.current == nil)
-        #expect(queue.deadline == nil)
-    }
-
-    @Test func withdrawingWhileSuspendedShowsNothing() {
-        let gone = alert(.taskStarted, "gone")
-        var queue = AlertQueue()
-        queue.setSuspended(true, now: start)
-        queue.enqueue(gone, now: start)
-        queue.enqueue(alert(.airDropSent), now: start)
         queue.withdraw(gone.id, now: at(1))
         #expect(queue.current == nil)
-        queue.setSuspended(false, now: at(2))
-        #expect(queue.current?.kind == .airDropSent)
+        #expect(queue.deadline == nil)
+        #expect(queue.takeStale() == [])
+    }
+
+    @Test func aWithdrawnWaitingAlertNeverComesOn() {
+        let gone = alert(.taskStarted, "gone")
+        var queue = queue([alert(.airDropSent), gone])
+        queue.withdraw(gone.id, now: at(1))
+        queue.deadlineReached(now: at(3))
+        #expect(queue.current == nil)
+        #expect(queue.deadline == nil)
     }
 
     @Test func withdrawingAnUnknownAlertChangesNothing() {

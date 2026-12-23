@@ -56,8 +56,9 @@ protocol NotchModule: AnyObject {
     /// Something the tab has open over itself, which Escape closes before it closes the panel.
     /// Asked only of the tab on screen, and only when nothing is being typed into. nil: nothing.
     var escapeAction: (() -> Void)? { get }
-    /// An alert was clicked, of any module. True means this module dealt with it: the alert goes and
-    /// the surface stays closed. Answer true only for your own alerts.
+    /// An alert was clicked, of any module, closed or in the open surface. True means this module
+    /// dealt with it: the alert goes, and a closed surface stays closed. Answer true only for your
+    /// own alerts.
     func alertClicked(_ alert: NotchAlert) -> Bool
     func makeTabView() -> AnyView           // fills Theme.Metrics.contentSize
     func start()

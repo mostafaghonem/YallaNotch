@@ -6,8 +6,8 @@ public struct AlertAnnouncer: Equatable, Sendable {
 
     public init() {}
 
-    /// The text for `current` if it is new, else nil. A suspended queue resumes the same alert,
-    /// so the last one is remembered while nothing shows.
+    /// The text for `current` if it is new, else nil. It is asked after every change, such as the
+    /// panel opening or closing over the alert.
     public mutating func announcement(for current: NotchAlert?) -> String? {
         guard let current, current.id != announced else { return nil }
         announced = current.id
