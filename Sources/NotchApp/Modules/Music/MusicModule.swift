@@ -29,7 +29,11 @@ final class MusicModule: NotchModule {
     /// Apart from `track`, so that Home is only rebuilt when the card comes or goes.
     private var hasCard = false
 
+    /// The Quran radio, the tab's second page.
+    let radio: RadioController
+
     @ObservationIgnored private let context: ModuleContext
+    @ObservationIgnored private var otherSound = OtherSound()
     @ObservationIgnored private var client: NowPlayingClient?
     @ObservationIgnored private var pillState = MusicPill()
     @ObservationIgnored private var artworkData: Data?
@@ -49,6 +53,7 @@ final class MusicModule: NotchModule {
 
     init(context: ModuleContext) {
         self.context = context
+        radio = RadioController(settings: context.settings)
     }
 
     var homeCard: AnyView? {
@@ -72,9 +77,11 @@ final class MusicModule: NotchModule {
         }
         self.client = client
         client.start()
+        radio.start()
     }
 
     func stop() {
+        radio.shutDown()
         client?.stop()
         client = nil
         artworkDeadline.cancel()
@@ -97,6 +104,14 @@ final class MusicModule: NotchModule {
     func previous() { client?.send(.previous) }
     func retry() { client?.retry() }
     func openTab() { context.openTab(.music) }
+
+    /// Pauses what the Mac is playing, only when something is, and starts the radio.
+    func playRadio() {
+        if otherSound.radioStarted(at: Date()) { client?.send(.pause) }
+        radio.send(.play)
+    }
+
+    func stopRadio() { radio.send(.stop) }
 
     /// The position to show at `date`.
     func position(at date: Date) -> TimeInterval {
@@ -162,7 +177,13 @@ final class MusicModule: NotchModule {
         }
     }
 
-    private func apply(track new: NowPlayingState?) {
+    private func apply(track reported: NowPlayingState?) {
+        // The radio must not show as another app's track, and says nothing about other apps.
+        let isOwn = OtherSound.isOwn(reported?.bundleIdentifier, own: Bundle.main.bundleIdentifier)
+        let new = isOwn ? nil : reported
+        if !isOwn, otherSound.report(isPlaying: new?.isPlaying ?? false, source: new?.bundleIdentifier, at: Date()) {
+            radio.send(.otherAudioBegan)
+        }
         if scrubPosition != nil {
             let isOtherTrack = new.map { new in !(track?.isSameTrack(as: new) ?? false) } ?? true
             let hasMoved = releasedTimestamp.map { $0 != new?.timestamp } ?? false
