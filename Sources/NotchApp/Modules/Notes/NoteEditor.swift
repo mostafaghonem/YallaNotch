@@ -300,7 +300,7 @@ struct NoteEditor: NSViewRepresentable {
         private func trim(_ textView: TextView) {
             // No text has more characters than UTF-16 units, which are counted at once.
             guard !textView.hasMarkedText(), (textView.textStorage?.length ?? 0) > Note.longestText else { return }
-            let excess = textView.string.count - Note.longestText
+            let excess = native(textView.string).count - Note.longestText
             guard excess > 0 else { return }
             let text = textView.string
             let caret = Range(textView.selectedRange(), in: text)?.lowerBound ?? text.endIndex

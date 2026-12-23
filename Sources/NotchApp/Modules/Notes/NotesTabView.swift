@@ -64,11 +64,21 @@ struct NotesTabView: View {
             ScrollView(.horizontal) {
                 HStack(spacing: 6) {
                     ForEach(module.store.notes) { note in
-                        chip(note).id(note.id)
+                        chip(note)
+                            // A name grows as it is typed, past the end of the row.
+                            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { _ in
+                                if note.id == module.chosen { scroll.scrollTo(note.id) }
+                            }
+                            .id(note.id)
                     }
                 }
             }
             .scrollIndicators(.never)
+            // The row narrows when more is said beside it. The width only, so that the user's own
+            // scrolling is left alone.
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { _ in
+                if let chosen = module.chosen { scroll.scrollTo(chosen) }
+            }
             .onAppear {
                 if let chosen = module.chosen { scroll.scrollTo(chosen) }
             }
