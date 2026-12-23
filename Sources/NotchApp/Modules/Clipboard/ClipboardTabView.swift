@@ -97,7 +97,7 @@ struct ClipboardTabView: View {
             Spacer(minLength: 8)
             if let notice = module.notice {
                 Label {
-                    Text(noticeText(notice))
+                    Text(module.text(of: notice))
                 } icon: {
                     Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(theme.warning)
                 }
@@ -137,13 +137,6 @@ struct ClipboardTabView: View {
         .frame(height: Self.barHeight)
         .background(theme.control, in: Capsule())
         .overlay { edge }
-    }
-
-    private func noticeText(_ notice: ClipboardNotice) -> String {
-        switch notice {
-        case .pinLimit: module.context.l10n("notice.pinLimit", table: "Clipboard", ClipboardHistory.mostPinned)
-        case .copyFailed: text("notice.copyFailed")
-        }
     }
 
     // MARK: - Cards

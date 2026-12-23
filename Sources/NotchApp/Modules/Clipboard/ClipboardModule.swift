@@ -143,6 +143,7 @@ final class ClipboardModule: NotchModule {
     func turnOff() {
         notice = nil
         guard history.entries.isEmpty && !canUndo else {
+            releaseFromCards()
             isAskingToTurnOff = true
             return
         }
@@ -151,6 +152,7 @@ final class ClipboardModule: NotchModule {
 
     /// The watcher forgets the history when the setting changes.
     func confirmTurnOff() {
+        releaseFromCards()
         leaveTab()
         context.settings.keepsClipboard = false
         forget(allBut: [])
@@ -179,10 +181,10 @@ final class ClipboardModule: NotchModule {
         let order = cards.map(\.id)
         guard clipboard.watcher.copy(id) else {
             notice = .copyFailed
-            announce("notice.copyFailed")
+            announce(text(of: .copyFailed))
             return
         }
-        announce("copied")
+        announce(context.l10n("copied", table: "Clipboard"))
         heldOrder = order
         copied = id
         settling?.cancel()
@@ -194,11 +196,11 @@ final class ClipboardModule: NotchModule {
     }
 
     /// VoiceOver does not otherwise say what only shows on the card or in the bar.
-    private func announce(_ key: String) {
+    private func announce(_ words: String) {
         NSAccessibility.post(
             element: NSApplication.shared, notification: .announcementRequested,
             userInfo: [
-                .announcement: context.l10n(key, table: "Clipboard"),
+                .announcement: words,
                 .priority: NSAccessibilityPriorityLevel.high.rawValue,
             ])
     }
@@ -206,7 +208,16 @@ final class ClipboardModule: NotchModule {
     func togglePin(_ entry: ClipboardEntry) {
         notice = nil
         heldOrder = nil
-        if !clipboard.watcher.setPinned(entry.id, !entry.isPinned) { notice = .pinLimit }
+        guard !clipboard.watcher.setPinned(entry.id, !entry.isPinned) else { return }
+        notice = .pinLimit
+        announce(text(of: .pinLimit))
+    }
+
+    func text(of notice: ClipboardNotice) -> String {
+        switch notice {
+        case .pinLimit: context.l10n("notice.pinLimit", table: "Clipboard", ClipboardHistory.mostPinned)
+        case .copyFailed: context.l10n("notice.copyFailed", table: "Clipboard")
+        }
     }
 
     func delete(_ id: UUID) {
@@ -214,7 +225,7 @@ final class ClipboardModule: NotchModule {
         hovered = nil
         if focused == id { focused = TrayFocus.after(removing: id, from: cards.map(\.id)) }
         clipboard.watcher.remove(id)
-        if cards.isEmpty { releaseKeyboard(of: keyView?.window) }
+        if cards.isEmpty { releaseFromCards() }
     }
 
     func clear() {
@@ -222,6 +233,7 @@ final class ClipboardModule: NotchModule {
         heldOrder = nil
         focused = nil
         clipboard.watcher.clearHistory()
+        if cards.isEmpty { releaseFromCards() }
     }
 
     func undo() {
@@ -247,6 +259,14 @@ final class ClipboardModule: NotchModule {
     }
 
     // MARK: - Keyboard
+
+    /// With no card to be on, the keys have nothing to do. The search field, if it has the
+    /// keyboard, keeps it.
+    private func releaseFromCards() {
+        focused = nil
+        guard let panel = keyView?.window as? NotchPanel, panel.firstResponder === keyView else { return }
+        panel.releaseKeyboard()
+    }
 
     func moveFocus(backwards: Bool) {
         focused = TrayFocus.step(from: focused, in: cards.map(\.id), backwards: backwards)
