@@ -172,6 +172,12 @@ struct PanelTimeField: NSViewRepresentable {
         picker.isBordered = false
         picker.drawsBackground = false
         picker.font = .preferredFont(forTextStyle: .body)
+        // A fixed day in GMT, so that no clock change can move or swallow a time. Only here: giving a
+        // picker its calendar again takes the selection from the minutes back to the hour.
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        picker.calendar = calendar
+        picker.timeZone = .gmt
         picker.target = context.coordinator
         picker.action = #selector(Coordinator.changed(_:))
         return picker
@@ -179,11 +185,6 @@ struct PanelTimeField: NSViewRepresentable {
 
     func updateNSView(_ picker: Picker, context: Context) {
         context.coordinator.parent = self
-        // A fixed day in GMT, so that no clock change can move or swallow a time.
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = .gmt
-        picker.calendar = calendar
-        picker.timeZone = .gmt
         picker.locale = locale
         picker.userInterfaceLayoutDirection = layoutDirection == .rightToLeft ? .rightToLeft : .leftToRight
         picker.appearance = NSAppearance(named: colorScheme == .light ? .aqua : .darkAqua)
