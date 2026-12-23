@@ -19,7 +19,8 @@ extension PrayerModule: SnapshotProviding {
             settings.language = context.settings.language
             choose(settings)
             return ModuleContext(
-                settings: settings, l10n: context.l10n, postAlert: post, openTab: context.openTab,
+                settings: settings, l10n: context.l10n, postAlert: post,
+                retractAlert: context.retractAlert, openTab: context.openTab,
                 setPinned: context.setPinned)
         }
         /// Never started, silent, and on a clock that stands still.

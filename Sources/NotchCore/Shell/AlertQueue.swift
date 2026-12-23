@@ -123,6 +123,13 @@ public struct AlertQueue: Equatable, Sendable {
         clear(now: now)
     }
 
+    /// Forgets the alert `id`, as when its news is no longer true: waiting, set aside by the open
+    /// panel, or on screen.
+    public mutating func withdraw(_ id: NotchAlert.ID, now: Date) {
+        waiting.removeAll { $0.alert.id == id }
+        dismiss(id, now: now)
+    }
+
     /// Forgets every alert of `kinds`, as when its switch is turned off: waiting, set aside by the
     /// open panel, or on screen.
     public mutating func drop(_ kinds: Set<AlertKind>, now: Date) {

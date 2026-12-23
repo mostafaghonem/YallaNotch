@@ -18,6 +18,8 @@ struct ModuleContext {
     let settings: AppSettings
     let l10n: L10n
     let postAlert: (NotchAlert) -> Void
+    /// Takes back an alert that is waiting or showing, when its news is no longer true.
+    let retractAlert: (NotchAlert.ID) -> Void
     /// Selects a tab. It does not open a closed surface.
     let openTab: (ModuleID) -> Void
     /// Keeps the surface open. A module that has two reasons to must combine them itself.

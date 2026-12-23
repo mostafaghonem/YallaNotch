@@ -107,4 +107,22 @@ struct TaskAnnouncerTests {
         let late = start.addingTimeInterval(121)
         #expect(TaskAnnouncer.alertDate(start: start, noticed: late) == late)
     }
+
+    /// Whether an alert posted at 10:00 for `task` is still true after `change`.
+    private func stillNews(_ task: TaskItem, after change: (inout TaskPlan) -> Void, at minute: Int = 1) -> Bool {
+        var plan = TaskPlan(items: [task])
+        change(&plan)
+        return plan.stillStarted(task, at: cairoAt(22, 10, minute), calendar: taskCairo) != nil
+    }
+
+    @Test func aStartStaysNewsUntilItsTaskIsTickedDeletedOrMoved() {
+        let task = makeTask("walk", day: 22, from: (10, 0), to: (11, 0))
+        #expect(stillNews(task) { _ in })
+        #expect(stillNews(task) { $0.items[0].title = "run" })
+        #expect(!stillNews(task) { $0.items[0].isDone = true })
+        #expect(!stillNews(task) { $0.items = [] })
+        #expect(!stillNews(task) { $0.items[0].from = taskClock(10, 1) })
+        #expect(!stillNews(task) { $0.items[0].day = taskDay(2026, 12, 23) })
+        #expect(!stillNews(task) { $0.items[0].to = taskClock(10, 1) })
+    }
 }

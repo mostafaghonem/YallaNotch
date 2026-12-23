@@ -24,6 +24,7 @@ final class AppModel {
         host.install(ModuleRegistry.makeModules(context: ModuleContext(
             settings: settings, l10n: l10n,
             postAlert: { [weak displays] in displays?.post($0) },
+            retractAlert: { [weak displays] in displays?.retract($0) },
             openTab: { [weak host] in host?.select($0) },
             setPinned: { [weak host] in host?.setPinned($0) })))
     }

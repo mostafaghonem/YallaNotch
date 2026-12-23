@@ -52,7 +52,7 @@ extension TimerModule: SnapshotProviding {
             var posted: NotchAlert?
             let catching = ModuleContext(
                 settings: context.settings, l10n: context.l10n, postAlert: { posted = $0 },
-                openTab: context.openTab, setPinned: context.setPinned)
+                retractAlert: context.retractAlert, openTab: context.openTab, setPinned: context.setPinned)
             _ = module(catching) { module, wait in
                 if let skipped {
                     module.perform { engine, _ in

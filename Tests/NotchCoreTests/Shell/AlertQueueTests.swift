@@ -119,4 +119,52 @@ struct AlertQueueTests {
         queue.deadlineReached(now: start)
         #expect(queue == AlertQueue())
     }
+
+    @Test func withdrawingAWaitingAlertLeavesTheOneShowing() {
+        let gone = alert(.taskStarted, "gone")
+        let shown = alert(.charging)
+        var queue = queue([shown, gone, alert(.taskStarted, "stays")])
+        queue.withdraw(gone.id, now: at(1))
+        #expect(queue.current == shown)
+        #expect(queue.deadline == at(3))
+        queue.deadlineReached(now: at(3))
+        #expect(queue.current?.message == "stays")
+    }
+
+    @Test func withdrawingTheAlertOnScreenBringsOnTheNext() {
+        let gone = alert(.taskStarted, "gone")
+        var queue = queue([gone, alert(.charging)])
+        queue.withdraw(gone.id, now: at(1))
+        #expect(queue.current?.kind == .charging)
+        #expect(queue.deadline == at(4))
+    }
+
+    @Test func withdrawingAnAlertSetAsideByTheOpenPanelKeepsItAway() {
+        let gone = alert(.taskStarted, "gone")
+        var queue = queue([gone])
+        queue.setSuspended(true, now: at(1))
+        queue.withdraw(gone.id, now: at(2))
+        queue.setSuspended(false, now: at(3))
+        #expect(queue.current == nil)
+        #expect(queue.deadline == nil)
+    }
+
+    @Test func withdrawingWhileSuspendedShowsNothing() {
+        let gone = alert(.taskStarted, "gone")
+        var queue = AlertQueue()
+        queue.setSuspended(true, now: start)
+        queue.enqueue(gone, now: start)
+        queue.enqueue(alert(.charging), now: start)
+        queue.withdraw(gone.id, now: at(1))
+        #expect(queue.current == nil)
+        queue.setSuspended(false, now: at(2))
+        #expect(queue.current?.kind == .charging)
+    }
+
+    @Test func withdrawingAnUnknownAlertChangesNothing() {
+        var queue = queue([alert(.charging), alert(.lowBattery)])
+        let before = queue
+        queue.withdraw(UUID(), now: at(1))
+        #expect(queue == before)
+    }
 }
