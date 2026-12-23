@@ -123,11 +123,9 @@ struct TasksTabView: View {
         let tomorrow = module.tomorrow
         let earlier = module.earlier
         if today.isEmpty && tomorrow.isEmpty && earlier.isEmpty {
-            Text(module.text("list.empty"))
-                .font(Theme.Fonts.body)
-                .foregroundStyle(theme.textSecondary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            EmptyState(
+                symbol: "checklist", message: module.text("list.empty"),
+                detail: module.text("list.empty.detail"))
         } else {
             ScrollViewReader { scroll in
                 HStack(spacing: 4) {

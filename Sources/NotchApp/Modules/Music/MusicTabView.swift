@@ -60,33 +60,15 @@ struct MusicTabView: View {
     }
 
     private var nothingPlaying: some View {
-        VStack(spacing: 6) {
-            Image(systemName: "music.note")
-                .font(Theme.Fonts.number)
-                .accessibilityHidden(true)
-            Text(music.l10n("empty.title", table: "Music"))
-                .font(Theme.Fonts.emphasis)
-        }
-        .foregroundStyle(theme.textSecondary)
-        .accessibilityElement(children: .combine)
+        EmptyState(symbol: "music.note", message: music.l10n("empty.title", table: "Music"))
     }
 
     private var unavailable: some View {
-        VStack(spacing: 4) {
-            Text(music.l10n("unavailable.title", table: "Music"))
-                .font(Theme.Fonts.emphasis)
-            Text(music.l10n("unavailable.detail", table: "Music"))
-                .font(Theme.Fonts.detail)
-                .foregroundStyle(theme.textSecondary)
-            Button(action: music.retry) {
-                Text(music.l10n("unavailable.retry", table: "Music"))
-                    .font(Theme.Fonts.emphasis)
-                    .padding(.horizontal, 14)
-                    .frame(height: 28)
-            }
-            .buttonStyle(.notch(.prominent))
-            .padding(.top, 8)
+        EmptyState(
+            symbol: "exclamationmark.triangle", message: music.l10n("unavailable.title", table: "Music"),
+            detail: music.l10n("unavailable.detail", table: "Music")
+        ) {
+            EmptyStateButton(title: music.l10n("unavailable.retry", table: "Music"), action: music.retry)
         }
-        .multilineTextAlignment(.center)
     }
 }

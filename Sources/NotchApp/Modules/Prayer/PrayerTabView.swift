@@ -110,15 +110,11 @@ struct PrayerTabView: View {
     }
 
     private var noTimes: some View {
-        VStack(spacing: 6) {
-            Text(module.text("none.title", module.cityName))
-                .font(Theme.Fonts.title)
-            Text(module.text("none.detail"))
-                .font(Theme.Fonts.body)
-                .foregroundStyle(theme.textSecondary)
+        EmptyState(
+            symbol: "moon.stars", message: module.text("none.title", module.cityName),
+            detail: module.text("none.detail")
+        ) {
             if module.player.isPlaying { stopButton }
         }
-        .multilineTextAlignment(.center)
-        .accessibilityElement(children: .contain)
     }
 }

@@ -27,23 +27,17 @@ struct SessionsTabView: View {
         .background(PointerWatcher(changed: module.hold))
     }
 
+    @ViewBuilder
     private var empty: some View {
-        VStack(spacing: 6) {
-            if module.unreadable.isEmpty {
-                Text(module.text("empty.title"))
-                    .font(Theme.Fonts.body)
-            }
-            ForEach(module.unreadable, id: \.self) { tool in
-                Text(module.unreadableText(tool))
-                    .font(Theme.Fonts.body)
-            }
-            // The advice is about the `claude` command, so not for Codex's log folder alone.
-            Text(module.text(module.unreadable.contains(.claude) ? "unreadable.help" : "empty.covers"))
-                .font(Theme.Fonts.detail)
-                .foregroundStyle(theme.textSecondary)
+        if module.unreadable.isEmpty {
+            EmptyState(symbol: "terminal", message: module.text("empty.title"), detail: module.text("empty.covers"))
+        } else {
+            EmptyState(
+                symbol: "exclamationmark.triangle",
+                message: module.unreadable.map(module.unreadableText).joined(separator: "\n"),
+                // The advice is about the `claude` command, so not for Codex's log folder alone.
+                detail: module.text(module.unreadable.contains(.claude) ? "unreadable.help" : "empty.covers"))
         }
-        .multilineTextAlignment(.center)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private var list: some View {
