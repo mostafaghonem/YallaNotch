@@ -67,7 +67,7 @@ final class TrayModule: NotchModule {
         guard let identifier = Bundle.main.bundleIdentifier,
             let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
         else { return nil }
-        return TrayFolder(root: support.appending(path: identifier).appending(path: "Tray"))
+        return TrayFolder(root: support.appending(path: identifier).appending(path: "Tray"), usesTrash: true)
     }
 
     var badge: Int? { store.items.isEmpty ? nil : store.items.count }

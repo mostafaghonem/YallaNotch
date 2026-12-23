@@ -2,13 +2,17 @@ import Foundation
 
 /// The tray's own folder, and the only code of the tray that moves or deletes a file.
 ///
-/// The rule: a file is deleted only when, with links and `..` resolved, it sits directly in the
-/// folder of copies or in the staging folder, and neither of those nor the root is a link.
+/// The rule: a file is deleted, or moved to the Trash, only when, with links and `..` resolved, it
+/// sits directly in the folder of copies or in the staging folder, and neither of those nor the root
+/// is a link.
 public struct TrayFolder: Equatable, Sendable {
     public let root: URL
+    /// Owned copies go to the user's Trash instead of being deleted. Off for tests, which must not touch the Trash.
+    private let usesTrash: Bool
 
-    public init(root: URL) {
+    public init(root: URL, usesTrash: Bool = false) {
         self.root = root
+        self.usesTrash = usesTrash
     }
 
     var files: URL { root.appending(path: "Files", directoryHint: .isDirectory) }
@@ -16,10 +20,11 @@ public struct TrayFolder: Equatable, Sendable {
     var manifest: URL { root.appending(path: "tray.json") }
     var damagedManifest: URL { root.appending(path: "tray-damaged.json") }
 
-    /// Deletes an owned copy. False, and nothing happens, for anything else.
+    /// Deletes an owned copy, or moves it to the Trash when `usesTrash`. False, and the file stays where
+    /// it is, for anything else, and when the Trash refuses: nothing is deleted instead.
     @discardableResult
     public func delete(_ url: URL) -> Bool {
-        remove(url, directlyIn: files)
+        remove(url, directlyIn: files, toTrash: usesTrash)
     }
 
     /// A new empty folder for one drop's promised files.
@@ -103,10 +108,13 @@ public struct TrayFolder: Equatable, Sendable {
     }
 
     @discardableResult
-    private func remove(_ url: URL, directlyIn folder: URL) -> Bool {
+    private func remove(_ url: URL, directlyIn folder: URL, toTrash: Bool = false) -> Bool {
         guard !Self.isLink(url), let path = Self.canonicalPath(url), let own = ownPath(folder),
             Self.parent(path) == own
         else { return false }
+        if toTrash {
+            return (try? FileManager.default.trashItem(at: URL(fileURLWithPath: path), resultingItemURL: nil)) != nil
+        }
         return (try? FileManager.default.removeItem(atPath: path)) != nil
     }
 }
