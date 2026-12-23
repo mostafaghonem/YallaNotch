@@ -35,7 +35,7 @@ final class TrayKeyView: NSView {
 
     /// Its tab is going: the keyboard goes back. Later, as this comes in the middle of a view update.
     override func viewWillMove(toWindow newWindow: NSWindow?) {
-        if newWindow == nil, let panel = window as? NotchPanel, panel.firstResponder === self {
+        if newWindow == nil, let panel = window as? NotchPanel {
             Task { panel.releaseKeyboard() }
         }
         super.viewWillMove(toWindow: newWindow)

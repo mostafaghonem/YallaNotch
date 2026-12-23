@@ -93,16 +93,20 @@ final class TrayHandleView: NSView {
         }
     }
 
-    /// Not after a drag out, which has taken the mouse down.
+    /// A click only: not the end of a drag, also of a missing file's item, which cannot be dragged.
     override func mouseUp(with event: NSEvent) {
-        if mouseDownEvent != nil { clicked?() }
+        if let down = mouseDownEvent, !hasMoved(from: down, to: event),
+            bounds.contains(convert(event.locationInWindow, from: nil))
+        {
+            clicked?()
+        }
         mouseDownEvent = nil
     }
 
     override func mouseDragged(with event: NSEvent) {
         guard let down = mouseDownEvent, let path, let module else { return }
         let start = down.locationInWindow
-        guard hypot(event.locationInWindow.x - start.x, event.locationInWindow.y - start.y) > 3 else { return }
+        guard hasMoved(from: down, to: event) else { return }
         mouseDownEvent = nil
 
         let item = NSDraggingItem(pasteboardWriter: URL(fileURLWithPath: path) as NSURL)
@@ -113,6 +117,12 @@ final class TrayHandleView: NSView {
             contents: image ?? NSWorkspace.shared.icon(forFile: path))
         module.dragOutBegan()
         beginDraggingSession(with: [item], event: down, source: module.dragSource)
+    }
+
+    /// Far enough to be a drag.
+    private func hasMoved(from down: NSEvent, to event: NSEvent) -> Bool {
+        let start = down.locationInWindow
+        return hypot(event.locationInWindow.x - start.x, event.locationInWindow.y - start.y) > 3
     }
 
     override func rightMouseDown(with event: NSEvent) {

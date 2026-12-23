@@ -113,7 +113,7 @@ final class TrayModule: NotchModule {
         dragZone = nil
         notice = nil
         hoveredItem = nil
-        focusedItem = nil
+        focus(nil)
         store.commitRemovals(keeping: Array(shared.keys))
         // What is gone for good takes its picture with it.
         let paths = Set(store.items.map(\.path))
@@ -133,7 +133,7 @@ final class TrayModule: NotchModule {
     func remove(_ id: UUID) {
         notice = nil
         hoveredItem = nil
-        if focusedItem == id { focusedItem = TrayFocus.after(removing: id, from: store.items.map(\.id)) }
+        if focusedItem == id { focus(TrayFocus.after(removing: id, from: store.items.map(\.id))) }
         store.remove(id)
         if store.items.isEmpty { releaseKeyboard() }
     }
@@ -155,7 +155,11 @@ final class TrayModule: NotchModule {
     }
 
     func focus(_ id: UUID?) {
+        guard id != focusedItem else { return }
         focusedItem = id
+        // The new item's view says which it is when it updates. Until then Return opens no menu,
+        // rather than the old item's.
+        focusedHandle = nil
     }
 
     func moveFocus(backwards: Bool) {
@@ -172,7 +176,7 @@ final class TrayModule: NotchModule {
 
     /// With nothing on the tray there is nothing for the keys to do.
     private func releaseKeyboard() {
-        focusedItem = nil
+        focus(nil)
         guard let panel = keyView?.window as? NotchPanel, panel.firstResponder === keyView else { return }
         panel.releaseKeyboard()
     }
