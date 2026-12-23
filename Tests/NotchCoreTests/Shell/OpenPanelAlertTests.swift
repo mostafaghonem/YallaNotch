@@ -38,6 +38,14 @@ struct OpenPanelAlertTests {
         #expect(OpenAlertClick(alert(.charging), moduleDealtWithIt: false) == .ignored)
     }
 
+    @Test func thePressThatOpensThePanelDoesNotPressItsAlert() {
+        var gate = AlertPressGate()
+        gate.pressBegan(surfaceWasExpanded: false)
+        #expect(!gate.lets)
+        gate.pressBegan(surfaceWasExpanded: true)
+        #expect(gate.lets)
+    }
+
     // MARK: - The top row
 
     private func layout(notch: CGFloat?, screen: CGFloat = 1470) -> SurfaceLayout {

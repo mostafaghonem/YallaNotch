@@ -139,6 +139,15 @@ struct AlertQueueTests {
         #expect(queue.takeStale() == [])
     }
 
+    @Test func aWithdrawnWaitingAlertNeverComesOn() {
+        let gone = alert(.taskStarted, "gone")
+        var queue = queue([alert(.airDropSent), gone])
+        queue.withdraw(gone.id, now: at(1))
+        queue.deadlineReached(now: at(3))
+        #expect(queue.current == nil)
+        #expect(queue.deadline == nil)
+    }
+
     @Test func withdrawingAnUnknownAlertChangesNothing() {
         var queue = queue([alert(.airDropSent), alert(.lowBattery)])
         let before = queue

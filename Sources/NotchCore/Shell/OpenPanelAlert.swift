@@ -16,3 +16,16 @@ public enum OpenAlertClick: Equatable, Sendable {
         self = moduleDealtWithIt ? .dealtWith : alert.tab.map(Self.selectTab) ?? .ignored
     }
 }
+
+/// Whether a press on the open alert's button counts. The press that opened the panel does not: it
+/// is heard before the button can be there, and may come up over it.
+public struct AlertPressGate: Equatable, Sendable {
+    public private(set) var lets = true
+
+    public init() {}
+
+    /// Call for every press, with the surface as it was when the button went down.
+    public mutating func pressBegan(surfaceWasExpanded: Bool) {
+        lets = surfaceWasExpanded
+    }
+}

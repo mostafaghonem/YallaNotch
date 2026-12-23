@@ -99,6 +99,50 @@ struct AlertKindTests {
         #expect(queue.deadline == at(12))
     }
 
+    @Test(arguments: AlertKind.allCases)
+    func nothingInterruptsAnAlertBeforeItsOwnTimeIsUp(kind: AlertKind) {
+        var queue = AlertQueue()
+        let first = alert(kind)
+        queue.enqueue(first, now: start)
+        queue.deadlineReached(now: at(kind.duration - 0.001))
+        #expect(queue.current == first)
+        #expect(queue.deadline == at(kind.duration))
+        queue.deadlineReached(now: at(kind.duration))
+        #expect(queue.current == nil)
+    }
+
+    /// However long it waited, once on screen it has its whole time.
+    @Test(arguments: [AlertKind.taskStarted, .prayerTime])
+    func anAlertThatWaitedLongStillShowsForItsWholeTime(kind: AlertKind) {
+        var queue = AlertQueue()
+        let blocker = alert(.charging)
+        queue.enqueue(blocker, now: start)
+        queue.enqueue(alert(kind), now: start)
+        queue.dismiss(blocker.id, now: at(60))
+        #expect(queue.current?.kind == kind)
+        #expect(queue.deadline == at(60 + kind.duration))
+    }
+
+    @Test func tasksThatWaitedAMinuteStillShowInOrder() {
+        var queue = AlertQueue()
+        let blocker = alert(.charging, "blocker")
+        queue.enqueue(blocker, now: start)
+        queue.enqueue(alert(.taskStarted, "first"), now: start)
+        queue.enqueue(alert(.taskStarted, "second"), now: start)
+        queue.dismiss(blocker.id, now: at(60))
+        #expect(drain(&queue, from: 60) == ["first@60", "second@68"])
+    }
+
+    @Test func aNewerAlertThatReplacesAWaitingOneWaitsItsOwnTime() {
+        var queue = AlertQueue()
+        let blocker = alert(.charging)
+        queue.enqueue(blocker, now: start)
+        queue.enqueue(alert(.prayerTime, "old"), now: start)
+        queue.enqueue(alert(.prayerTime, "new", created: 100), now: at(100))
+        queue.dismiss(blocker.id, now: at(650))
+        #expect(queue.current?.message == "new")
+    }
+
     @Test func dismissingTheAlertOnScreenShowsTheNext() {
         var queue = AlertQueue()
         let first = alert(.prayerTime, "first")

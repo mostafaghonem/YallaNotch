@@ -72,16 +72,20 @@ struct SurfaceView: View {
 
     private func surface(_ state: SurfaceState, theme: Theme) -> some View {
         let size = model.surfaceSize(for: state)
-        let radius = Theme.Metrics.surfaceTopRadius
-        let shape = NotchShape(
-            topRadius: state == .expanded ? radius.expanded : radius.closed,
-            bottomRadius: state == .expanded ? theme.surfaceRadius : Theme.Metrics.closedBottomRadius)
+        let shape = outline(state, theme: theme)
         return Color.clear
             .modifier(SurfaceFill(shape: shape))
             // Grouped before the clip: without it, a mirrored symbol under the custom shape can lose its tint.
             .overlay(alignment: .top) { content(state).compositingGroup() }
             .clipShape(shape)
             .frame(width: size.width, height: size.height)
+    }
+
+    private func outline(_ state: SurfaceState, theme: Theme) -> NotchShape {
+        let radius = Theme.Metrics.surfaceTopRadius
+        return NotchShape(
+            topRadius: state == .expanded ? radius.expanded : radius.closed,
+            bottomRadius: state == .expanded ? theme.surfaceRadius : Theme.Metrics.closedBottomRadius)
     }
 
     /// Each state is laid out at its final size, so nothing reflows while the surface grows.
@@ -117,6 +121,7 @@ struct SurfaceView: View {
     /// it, so that it stays where it is while the panel opens or closes under it, and fades without
     /// moving anything.
     private func alertStrip(_ state: SurfaceState) -> some View {
+        let surface = model.surfaceSize(for: state)
         let shown = state == .alert || state == .expanded ? model.alert : nil
         return ZStack(alignment: .top) {
             if let alert = shown {
@@ -129,6 +134,10 @@ struct SurfaceView: View {
         }
         // `look` does not change while the panel is open.
         .animation(.easeOut(duration: 0.2), value: shown?.id)
+        // Cut to the surface, so that nothing shows over the menu bar while it grows or shrinks.
+        // After the animation above: the frame moves with the surface.
+        .frame(width: surface.width, height: surface.height, alignment: .top)
+        .clipShape(outline(state, theme: theme(state == .expanded ? host.settings.theme : .black)))
     }
 
     private func strip(_ alert: NotchAlert, isOpen: Bool) -> some View {
@@ -142,15 +151,13 @@ struct SurfaceView: View {
             fitsOneLine: model.alertFitsOneLine)
             // Grouped before the clip: without it, a mirrored symbol under the custom shape can lose its tint.
             .compositingGroup()
-            .clipShape(NotchShape(
-                topRadius: Theme.Metrics.surfaceTopRadius.closed, bottomRadius: Theme.Metrics.closedBottomRadius))
             .modifier(AlertActs(
                 isButton: !isOpen || takesClick, hint: hint,
                 action: isOpen ? model.clickOpenAlert : open))
             // Closed, the mouse is `HitRegion`'s business. A button never takes the keyboard.
             .overlay {
                 if takesClick {
-                    Button(action: model.clickOpenAlert) {
+                    Button(action: model.pressOpenAlert) {
                         Color.clear.frame(width: size.width, height: size.height)
                     }
                     .buttonStyle(.notch)

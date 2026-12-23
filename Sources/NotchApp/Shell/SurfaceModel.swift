@@ -7,6 +7,7 @@ import Observation
 final class SurfaceModel {
     let layout: SurfaceLayout
     private var machine: PresentationMachine
+    @ObservationIgnored private var pressGate = AlertPressGate()
     var alert: NotchAlert? {
         didSet {
             // Once for each alert, or change of one. The last width stays while it goes.
@@ -35,7 +36,7 @@ final class SurfaceModel {
     @ObservationIgnored private let labelDeadline = DeadlineTask()
     /// Called after events are handled. The flag says that they opened the surface.
     @ObservationIgnored var didHandleEvents: ((SurfaceModel, [PresentationMachine.Event], _ didOpen: Bool) -> Void)?
-    /// A click on the closed surface while an alert shows. True means it was dealt with.
+    /// A click on an alert, closed or in the open surface. True means a module dealt with it.
     @ObservationIgnored var alertClicked: ((NotchAlert) -> Bool)?
     /// Selects the tab an alert names, on a click in the open surface.
     @ObservationIgnored var selectAlertTab: ((ModuleID) -> Void)?
@@ -79,6 +80,7 @@ final class SurfaceModel {
         let onScreen = alert
         var dealtWith: NotchAlert.ID?
         for event in events {
+            if event == .clicked { pressGate.pressBegan(surfaceWasExpanded: isExpanded) }
             if event == .clicked, !isExpanded, let onScreen, alertClicked?(onScreen) == true {
                 dealtWith = onScreen.id
                 // Stays closed: this drops a hover that the same pointer sample started.
@@ -90,6 +92,11 @@ final class SurfaceModel {
         didHandleEvents?(self, events, !wasExpanded && isExpanded)
         // Last, so that the alert holds hover off until every event is handled.
         if let dealtWith { dismissAlert?(dealtWith) }
+    }
+
+    /// The mouse on the open alert's button.
+    func pressOpenAlert() {
+        if pressGate.lets { clickOpenAlert() }
     }
 
     /// A click on the alert that stands in the open surface. Not through `send`: a click event does
