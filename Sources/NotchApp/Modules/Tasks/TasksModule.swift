@@ -295,6 +295,7 @@ final class TasksModule: NotchModule {
         isTabVisible = false
         resetDraft()
         store.commitRemovals()
+        store.retrySave()
         store.forgetSetAside()
         ticked = []
         savedForTomorrow = false
