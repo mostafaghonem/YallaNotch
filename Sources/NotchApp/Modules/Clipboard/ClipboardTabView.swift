@@ -81,7 +81,7 @@ struct ClipboardTabView: View {
 
     /// These lie on the surface, not on a card, and on white their fill alone does not show.
     private var edge: some View {
-        Capsule().strokeBorder(theme.cardStroke, lineWidth: 1).allowsHitTesting(false)
+        Ring(width: 1).fill(theme.cardStroke, style: FillStyle(eoFill: true)).allowsHitTesting(false)
     }
 
     // MARK: - Bar
