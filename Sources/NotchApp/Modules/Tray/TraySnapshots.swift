@@ -22,7 +22,8 @@ extension TrayModule: SnapshotProviding {
         }
         func tray(
             _ names: [String], missing: [Int] = [], cleared: Bool = false, dragZone: TrayDropZone? = nil,
-            notice: TrayNotice? = nil, airDrop: Bool = true, hovered: Int? = nil, removed: Int? = nil
+            notice: TrayNotice? = nil, airDrop: Bool = true, hovered: Int? = nil, removed: Int? = nil,
+            focused: Int? = nil
         ) -> AnyView {
             let module = TrayModule(context: context, folder: nil, sharing: NoAirDrop())
             let items = items(names)
@@ -30,7 +31,7 @@ extension TrayModule: SnapshotProviding {
                 items: items, missing: Set(missing.map { items[$0].id }), cleared: cleared,
                 thumbnails: Dictionary(uniqueKeysWithValues: items.map { ($0.path, picture($0.name)) }),
                 dragZone: dragZone, notice: notice, airDrop: airDrop, hovered: hovered.map { items[$0].id },
-                removed: removed.map { items[$0].id })
+                removed: removed.map { items[$0].id }, focused: focused.map { items[$0].id })
             let home = HomeModule(context: context, features: [], fixedDate: SnapshotScene.date)
             return SnapshotScene.expanded(context: context, modules: [home, module], tab: .tray)
         }
@@ -61,6 +62,8 @@ extension TrayModule: SnapshotProviding {
             ("tray-empty", tray([])),
             ("tray-items", tray(some)),
             ("tray-long-names", tray(long)),
+            ("tray-focus", tray(some, focused: 1)),
+            ("tray-focus-missing", tray(some, missing: [1], focused: 1)),
             ("tray-missing", tray(some, missing: [0, 2])),
             ("tray-hover", tray(some, hovered: 1)),
             ("tray-hover-missing", tray(some, missing: [1], hovered: 1)),

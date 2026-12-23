@@ -32,7 +32,13 @@ struct TrayItemView: View {
                 toolTip: isMissing
                     ? module.context.l10n("item.missing.help", table: "Tray", TrayName.display(item.name))
                     : TrayName.display(item.name),
-                actions: actions(isMissing: isMissing), hovered: { module.hover(item.id, $0) })
+                actions: actions(isMissing: isMissing), hovered: { module.hover(item.id, $0) },
+                clicked: { module.clicked(item.id) }, isFocused: module.focusedItem == item.id)
+        }
+        .overlay {
+            if module.focusedItem == item.id {
+                shape.strokeBorder(theme.accent, lineWidth: 2).allowsHitTesting(false)
+            }
         }
         // Over the handle, where the name was, so that a click reaches them.
         .overlay(alignment: .bottom) {
@@ -42,6 +48,7 @@ struct TrayItemView: View {
         .accessibilityAddTraits(.isImage)
         .accessibilityLabel(TrayName.display(item.name))
         .accessibilityValue(isMissing ? text("item.missing") : "")
+        .accessibilityAddTraits(module.focusedItem == item.id ? .isSelected : [])
         .accessibilityActions {
             ForEach(Array(actions(isMissing: isMissing).enumerated()), id: \.offset) { _, action in
                 if action.isEnabled {

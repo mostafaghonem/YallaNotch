@@ -26,6 +26,7 @@ struct TrayTabView: View {
         }
         .padding(.horizontal, Theme.Metrics.contentInset)
         .padding(.vertical, 2)
+        .background(TrayKeyArea(module: module))
     }
 
     private func text(_ key: String) -> String {
@@ -49,14 +50,20 @@ struct TrayTabView: View {
         } else if module.store.items.isEmpty {
             EmptyState(symbol: "tray.and.arrow.down", message: text("empty"))
         } else {
-            ScrollView(.horizontal) {
-                LazyHStack(spacing: 4) {
-                    ForEach(module.store.items) { item in
-                        TrayItemView(module: module, item: item)
+            ScrollViewReader { scroll in
+                ScrollView(.horizontal) {
+                    LazyHStack(spacing: 4) {
+                        ForEach(module.store.items) { item in
+                            TrayItemView(module: module, item: item)
+                        }
                     }
                 }
+                .scrollIndicators(.never)
+                // Only as far as brings it into view.
+                .onChange(of: module.focusedItem) { _, focused in
+                    if let focused { scroll.scrollTo(focused) }
+                }
             }
-            .scrollIndicators(.never)
             .accessibilityElement(children: .contain)
             .accessibilityLabel(text("list.label"))
         }
