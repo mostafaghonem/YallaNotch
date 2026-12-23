@@ -48,6 +48,16 @@ public struct SurfaceLayout: Equatable, Sendable {
         return min(max(wing.rounded(.up), Self.alertWings.lowerBound), Self.alertWings.upperBound)
     }
 
+    /// In the open panel an alert stands in the top row, over the middle of it, at the size of the
+    /// closed strip. True when the row's accessories, `width` wide and starting `inset` from its
+    /// leading end, would touch it. The row is as wide as the content, whatever the screen.
+    public func headerAccessoriesGiveWay(width: CGFloat, inset: CGFloat, alertWing: CGFloat) -> Bool {
+        // The strip's corners flare out to its very edge, so it takes some air.
+        let air: CGFloat = 8
+        let strip = surfaceSize(for: .alert, alertWing: alertWing).width
+        return width > 0 && inset + width + air > (Self.contentSize.width - strip) / 2
+    }
+
     /// False when even the widest strip this screen takes has no room for both sides.
     public func alertFitsOneLine(_ needs: AlertNeeds) -> Bool {
         let width = surfaceSize(for: .alert, alertWing: Self.alertWings.upperBound).width

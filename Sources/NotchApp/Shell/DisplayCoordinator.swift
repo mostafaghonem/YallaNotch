@@ -10,6 +10,8 @@ final class DisplayCoordinator: NSObject {
     private var controllers: [(display: CGDirectDisplayID, controller: PanelController)] = []
     private var queue = AlertQueue()
     private var announcer = AlertAnnouncer()
+    /// The alert last logged as on screen.
+    private var loggedAlert: NotchAlert.ID?
     private let alertDeadline = DeadlineTask()
     private var observers: [Task<Void, Never>] = []
     private lazy var tracker = MouseTracker(
@@ -59,7 +61,11 @@ final class DisplayCoordinator: NSObject {
     }
 
     func post(_ alert: NotchAlert) {
-        guard !settings.disabledAlerts.contains(alert.kind) else { return }
+        log("posted", alert.kind)
+        guard !settings.disabledAlerts.contains(alert.kind) else {
+            log("dropped, switched off", alert.kind)
+            return
+        }
         queue.enqueue(alert, now: Date())
         refresh()
     }
@@ -106,7 +112,7 @@ final class DisplayCoordinator: NSObject {
                 guard let self else { return }
                 for entry in controllers { entry.controller.model.opensOnHover = settings.opensOnHover }
                 // A switched-off alert goes at once, showing or waiting.
-                queue.drop(settings.disabledAlerts, now: Date())
+                for kind in queue.drop(settings.disabledAlerts, now: Date()) { log("dropped, switched off", kind) }
                 // Ends in `refresh`, which also tells a module whose tab was just hidden.
                 rebuild()
             }
@@ -179,8 +185,7 @@ final class DisplayCoordinator: NSObject {
     }
 
     private func surfaceChanged(_ model: SurfaceModel, events: [PresentationMachine.Event], didOpen: Bool) {
-        // By hover, click or VoiceOver. Before `refresh`, so no other tab shows first. The queue
-        // still holds the alert that was on screen: `refresh` is what suspends it.
+        // By hover, click or VoiceOver. Before `refresh`, so no other tab shows first.
         if didOpen, let tab = queue.current?.tab { host.selectForAlert(tab) }
         // Also when already open on another tab, and over an alert's. Ignored without a tray tab.
         if events.contains(.fileDragEntered) { host.select(.tray) }
@@ -208,7 +213,6 @@ final class DisplayCoordinator: NSObject {
     private func refresh() {
         let isExpanded = controllers.contains { $0.controller.model.isExpanded }
         host.setSurfaceExpanded(isExpanded)
-        queue.setSuspended(isExpanded, now: Date())
         for (display, controller) in controllers {
             controller.model.alert = queue.current
             controller.panel.allowsKey = controller.model.isExpanded
@@ -220,12 +224,26 @@ final class DisplayCoordinator: NSObject {
             }
             #endif
         }
+        logAlerts()
         // Here, not in a view, so that it is said once however many displays show it.
         if let text = announcer.announcement(for: queue.current) { announce(text) }
         alertDeadline.schedule(queue.deadline) { [weak self] in
             self?.alertDeadlineReached()
         }
         tracker.sync()
+    }
+
+    private func logAlerts() {
+        for kind in queue.takeStale() { log("dropped, stale", kind) }
+        guard let current = queue.current, current.id != loggedAlert else { return }
+        loggedAlert = current.id
+        log("on screen", current.kind)
+    }
+
+    /// The kind only: what an alert says is the user's own. Kept in release builds, as an alert
+    /// that never showed cannot be looked into otherwise.
+    private func log(_ event: String, _ kind: AlertKind) {
+        alertLog.notice("\(event, privacy: .public): \(kind.rawValue, privacy: .public)")
     }
 
     private func announce(_ text: String) {

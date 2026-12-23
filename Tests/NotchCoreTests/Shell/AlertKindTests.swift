@@ -46,9 +46,11 @@ struct AlertKindTests {
     func aKindMayWaitExactlyItsLongestWaitFromCreation(kind: AlertKind) {
         for (age, shown) in [(kind.longestWait, true), (kind.longestWait + 0.001, false)] {
             var queue = AlertQueue()
-            queue.setSuspended(true, now: start)
+            // Another kind than the one tried, so that it waits rather than replaces.
+            let blocker = alert(kind == .charging ? .airDropSent : .charging, "blocker")
+            queue.enqueue(blocker, now: start)
             queue.enqueue(alert(kind), now: start)
-            queue.setSuspended(false, now: at(age))
+            queue.dismiss(blocker.id, now: at(age))
             #expect((queue.current != nil) == shown)
         }
     }
@@ -62,11 +64,12 @@ struct AlertKindTests {
     }
 
     @Test(arguments: [(AlertKind.taskStarted, false), (.prayerTime, true)])
-    func threeMinutesOfOpenPanelDropsATaskButNotAPrayer(kind: AlertKind, shown: Bool) {
+    func threeMinutesBehindAnotherAlertDropsATaskButNotAPrayer(kind: AlertKind, shown: Bool) {
         var queue = AlertQueue()
-        queue.setSuspended(true, now: start)
+        let blocker = alert(.charging)
+        queue.enqueue(blocker, now: start)
         queue.enqueue(alert(kind), now: start)
-        queue.setSuspended(false, now: at(180))
+        queue.dismiss(blocker.id, now: at(180))
         #expect((queue.current != nil) == shown)
     }
 
@@ -94,57 +97,6 @@ struct AlertKindTests {
         queue.enqueue(alert(.prayerTime, "new", created: 2), now: at(2))
         #expect(queue.current?.message == "new")
         #expect(queue.deadline == at(12))
-    }
-
-    @Test(arguments: AlertKind.allCases)
-    func anInterruptedAlertReturnsFiveSecondsLaterForItsWholeTime(kind: AlertKind) {
-        var queue = AlertQueue()
-        queue.enqueue(alert(kind), now: start)
-        queue.setSuspended(true, now: start)
-        queue.setSuspended(false, now: at(5))
-        #expect(queue.current?.kind == kind)
-        #expect(queue.deadline == at(5 + kind.duration))
-    }
-
-    @Test(arguments: AlertKind.allCases)
-    func anInterruptedAlertDoesNotReturnThirtySecondsLater(kind: AlertKind) {
-        var queue = AlertQueue()
-        queue.enqueue(alert(kind), now: start)
-        queue.setSuspended(true, now: at(1))
-        queue.setSuspended(false, now: at(31))
-        #expect(queue.current == nil)
-        #expect(queue.deadline == nil)
-    }
-
-    @Test(arguments: [(10.0, true), (10.001, false)])
-    func anInterruptedAlertHasTenSecondsFromCreation(age: TimeInterval, returns: Bool) {
-        var queue = AlertQueue()
-        queue.enqueue(alert(.prayerTime), now: start)
-        queue.setSuspended(true, now: at(1))
-        queue.setSuspended(false, now: at(age))
-        #expect((queue.current != nil) == returns)
-    }
-
-    /// The ten seconds count from creation, not from when it came on.
-    @Test func aTaskThatWaitedThenWasInterruptedIsDroppedWhileAWaitingOneStays() {
-        var queue = AlertQueue()
-        queue.setSuspended(true, now: start)
-        queue.enqueue(alert(.taskStarted, "shown"), now: start)
-        queue.enqueue(alert(.taskStarted, "waiting"), now: start)
-        queue.setSuspended(false, now: at(60))
-        #expect(queue.current?.message == "shown")
-        queue.setSuspended(true, now: at(61))
-        queue.setSuspended(false, now: at(62))
-        #expect(queue.current?.message == "waiting")
-    }
-
-    @Test func aNewAlertThatReplacesAnInterruptedOneWaitsItsOwnTime() {
-        var queue = AlertQueue()
-        queue.enqueue(alert(.prayerTime, "old"), now: start)
-        queue.setSuspended(true, now: at(1))
-        queue.enqueue(alert(.prayerTime, "new", created: 5), now: at(5))
-        queue.setSuspended(false, now: at(100))
-        #expect(queue.current?.message == "new")
     }
 
     @Test func dismissingTheAlertOnScreenShowsTheNext() {
@@ -197,14 +149,16 @@ struct AlertKindTests {
         #expect(queue.current?.message == "task")
     }
 
-    @Test func anAlertSetAsideByTheOpenPanelIsDroppedToo() {
+    /// Only what was really there is reported, for the log.
+    @Test func droppingReportsTheAlertsItRemoved() {
         var queue = AlertQueue()
-        queue.enqueue(alert(.prayerTime, "prayer"), now: start)
-        queue.setSuspended(true, now: at(1))
-        queue.drop([.prayerTime], now: at(2))
-        #expect(queue.current == nil)
-        queue.setSuspended(false, now: at(3))
-        #expect(queue.current == nil)
+        queue.enqueue(alert(.prayerTime), now: start)
+        queue.enqueue(alert(.taskStarted), now: start)
+        queue.enqueue(alert(.airDropSent), now: start)
+        #expect(queue.drop([.prayerTime, .taskStarted, .charging], now: at(1)) == [.prayerTime, .taskStarted])
+        #expect(queue.drop([.prayerTime], now: at(1)) == [])
+        #expect(queue.current?.kind == .airDropSent)
+        #expect(queue.takeStale() == [])
     }
 
     @Test func droppingNothingChangesNothing() {

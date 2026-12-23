@@ -43,10 +43,11 @@ public struct NotchAlert: Equatable, Identifiable, Sendable {
     /// A check mark follows `trailing`: what the alert reports is done.
     public let marksDone: Bool
     public let createdAt: Date
-    /// Opening the surface while this alert shows selects this tab.
+    /// Opening the surface while this alert shows selects this tab, and so does a click on the
+    /// alert in the open surface when no module deals with it.
     public let tab: ModuleID?
     /// A module does something when this alert is clicked, so hovering must not open the surface
-    /// while it shows, or the click could never be made.
+    /// while it shows: the pointer on its way to click would move on to a panel.
     public let handlesClick: Bool
     /// `trailing` names what a click does, and is drawn as an action rather than a value.
     public let trailingIsAction: Bool
@@ -72,41 +73,35 @@ public struct NotchAlert: Equatable, Identifiable, Sendable {
 }
 
 /// Shows one alert at a time. One waits per kind, except that started tasks queue up in order.
-/// The caller schedules `deadlineReached` for `deadline`. An alert that has waited too long is
-/// dropped, never shown late.
+/// An alert waits only behind another alert. The caller schedules `deadlineReached` for `deadline`.
+/// An alert that has waited too long is dropped, never shown late.
 public struct AlertQueue: Equatable, Sendable {
-    private struct Waiting: Equatable, Sendable {
-        let alert: NotchAlert
-        /// It was on screen when the panel opened, so it returns only if it is still news.
-        var wasShown = false
-
-        func isStale(at now: Date) -> Bool {
-            now.timeIntervalSince(alert.createdAt) > (wasShown ? 10 : alert.kind.longestWait)
-        }
-    }
-
     public private(set) var current: NotchAlert?
     public private(set) var deadline: Date?
-    private var waiting: [Waiting] = []
-    private var isSuspended = false
+    private var waiting: [NotchAlert] = []
+    /// The kinds of the alerts dropped as stale since `takeStale`, for the log.
+    private var stale: [AlertKind] = []
 
     public init() {}
 
     public mutating func enqueue(_ a: NotchAlert, now: Date) {
-        guard !Waiting(alert: a).isStale(at: now) else { return }
+        guard !isStale(a, at: now) else {
+            stale.append(a.kind)
+            return
+        }
         // Each task is news of its own; of any other kind only the latest is.
         if a.kind != .taskStarted {
             if current?.kind == a.kind {
                 show(a, now: now)
                 return
             }
-            if let index = waiting.firstIndex(where: { $0.alert.kind == a.kind }) {
-                waiting[index] = Waiting(alert: a)
+            if let index = waiting.firstIndex(where: { $0.kind == a.kind }) {
+                waiting[index] = a
                 advance(now: now)
                 return
             }
         }
-        waiting.append(Waiting(alert: a))
+        waiting.append(a)
         advance(now: now)
     }
 
@@ -115,22 +110,8 @@ public struct AlertQueue: Equatable, Sendable {
     public mutating func update(_ a: NotchAlert) {
         if current?.id == a.id {
             current = a
-        } else if let index = waiting.firstIndex(where: { $0.alert.id == a.id }) {
-            waiting[index] = Waiting(alert: a, wasShown: waiting[index].wasShown)
-        }
-    }
-
-    public mutating func setSuspended(_ s: Bool, now: Date) {
-        guard s != isSuspended else { return }
-        isSuspended = s
-        guard s else {
-            advance(now: now)
-            return
-        }
-        if let current {
-            waiting.insert(Waiting(alert: current, wasShown: true), at: 0)
-            self.current = nil
-            deadline = nil
+        } else if let index = waiting.firstIndex(where: { $0.id == a.id }) {
+            waiting[index] = a
         }
     }
 
@@ -145,18 +126,31 @@ public struct AlertQueue: Equatable, Sendable {
         clear(now: now)
     }
 
-    /// Forgets the alert `id`, as when its news is no longer true: waiting, set aside by the open
-    /// panel, or on screen.
+    /// Forgets the alert `id`, as when its news is no longer true: waiting or on screen.
     public mutating func withdraw(_ id: NotchAlert.ID, now: Date) {
-        waiting.removeAll { $0.alert.id == id }
+        waiting.removeAll { $0.id == id }
         dismiss(id, now: now)
     }
 
-    /// Forgets every alert of `kinds`, as when its switch is turned off: waiting, set aside by the
-    /// open panel, or on screen.
-    public mutating func drop(_ kinds: Set<AlertKind>, now: Date) {
-        waiting.removeAll { kinds.contains($0.alert.kind) }
-        if let current, kinds.contains(current.kind) { clear(now: now) }
+    /// Forgets every alert of `kinds`, as when its switch is turned off: waiting or on screen.
+    /// Returns the kinds of the alerts it removed, one for each.
+    @discardableResult
+    public mutating func drop(_ kinds: Set<AlertKind>, now: Date) -> [AlertKind] {
+        let shown = current.flatMap { kinds.contains($0.kind) ? $0.kind : nil }
+        let removed = [shown].compactMap(\.self) + waiting.map(\.kind).filter(kinds.contains)
+        waiting.removeAll { kinds.contains($0.kind) }
+        if shown != nil { clear(now: now) }
+        return removed
+    }
+
+    /// The kinds of the alerts dropped as stale since the last call, one for each.
+    public mutating func takeStale() -> [AlertKind] {
+        defer { stale = [] }
+        return stale
+    }
+
+    private func isStale(_ alert: NotchAlert, at now: Date) -> Bool {
+        now.timeIntervalSince(alert.createdAt) > alert.kind.longestWait
     }
 
     private mutating func clear(now: Date) {
@@ -172,13 +166,15 @@ public struct AlertQueue: Equatable, Sendable {
 
     /// Shows the next waiting alert that is not stale, if nothing is showing.
     private mutating func advance(now: Date) {
-        guard !isSuspended, current == nil else { return }
+        guard current == nil else { return }
         while !waiting.isEmpty {
             let next = waiting.removeFirst()
-            if !next.isStale(at: now) {
-                show(next.alert, now: now)
-                return
+            guard !isStale(next, at: now) else {
+                stale.append(next.kind)
+                continue
             }
+            show(next, now: now)
+            return
         }
     }
 }

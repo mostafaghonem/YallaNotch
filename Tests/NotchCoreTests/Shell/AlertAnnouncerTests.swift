@@ -17,17 +17,17 @@ struct AlertAnnouncerTests {
         #expect(spoken == ["Charging, 80%", nil])
     }
 
-    @Test func staysSilentWhenASuspendedQueueResumesTheSameAlert() {
+    /// The coordinator asks after every change, such as the panel opening or closing over it.
+    @Test func saysAnAlertOnceWhenItComesOnHoweverOftenItIsAsked() {
         var announcer = AlertAnnouncer()
         var queue = AlertQueue()
         var spoken: [String?] = []
         queue.enqueue(alert(.charging, "Charging"), now: now)
-        spoken.append(announcer.announcement(for: queue.current))
-        queue.setSuspended(true, now: now)
-        spoken.append(announcer.announcement(for: queue.current))
-        queue.setSuspended(false, now: now)
-        spoken.append(announcer.announcement(for: queue.current))
-        #expect(spoken == ["Charging", nil, nil])
+        queue.enqueue(alert(.airDropSent, "Sent"), now: now)
+        for _ in 0..<3 { spoken.append(announcer.announcement(for: queue.current)) }
+        queue.deadlineReached(now: now.addingTimeInterval(AlertKind.charging.duration))
+        for _ in 0..<2 { spoken.append(announcer.announcement(for: queue.current)) }
+        #expect(spoken == ["Charging", nil, nil, "Sent", nil])
     }
 
     @Test func announcesEachNewAlertIncludingAReplacementOfItsKind() {
