@@ -21,7 +21,8 @@ The pictures are drawn by the app's own snapshot command, with made-up data.
 - **Tray:** drag files to the notch to keep them at hand, drag them out again, or send them by AirDrop.
 - **Camera:** a mirror to check yourself before a call. Nothing is recorded.
 - **Battery:** a short note when you plug in and when the charge runs low.
-- **AI sessions:** which Claude Code and Codex sessions are running on this Mac.
+- **AI sessions:** which Claude Code and Codex sessions are running on this Mac, and a way to stop
+  a Claude Code one.
 - **Cleaned links:** removes tracking parts from a web link you copy. Off until you turn it on.
 
 Right-click the notch for **Settings** and **Quit Notch**. In Settings you can change the language
@@ -75,6 +76,9 @@ AirDrop.
 - **AI sessions:** Notch reads the session files that Claude Code and Codex keep on this Mac, and
   asks `claude` for its list of sessions. `claude` runs in a system sandbox that lets it write no
   file and use no network. Notch changes none of these files.
+  The one thing it can do to a session is stop it, and only after you press **Stop** and confirm: a
+  background session with `claude stop`, a session in a terminal or an app by asking its process to
+  end. The conversation is kept. Codex sessions cannot be stopped from Notch.
 - **Prayer sound:** a sound file you choose stays where it is. Notch only remembers where.
 
 City coordinates for prayer times are public geographic facts, checked against Open-Meteo.

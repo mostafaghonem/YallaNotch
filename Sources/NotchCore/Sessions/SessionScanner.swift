@@ -66,7 +66,7 @@ public actor SessionScanner: SessionReader {
             return AgentSession(
                 id: "\(AgentTool.claude.rawValue):\(agent.id)", tool: .claude, title: agent.title,
                 folder: agent.folder, state: agent.state, step: step,
-                changedAt: transcript?.changed ?? agent.startedAt ?? .distantPast, pid: agent.pid)
+                changedAt: transcript?.changed ?? agent.startedAt ?? .distantPast, pid: agent.pid, stop: agent.stop)
         }
     }
 

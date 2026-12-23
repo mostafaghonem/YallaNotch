@@ -6,7 +6,8 @@ extension SessionsModule {
     /// The module on made-up sessions. It reads no disk and runs no command.
     static func fixture(context: ModuleContext, scan: SessionScan) -> SessionsModule {
         let module = SessionsModule(
-            context: context, makeReader: { FixtureReader() },
+            context: context, makeReader: { FixtureReader() }, stopper: FixtureStopper(),
+            now: { SnapshotScene.date },
             // Sessions with a process, and Codex's, are the clickable ones.
             appURL: { $0.pid == nil && $0.tool == .claude ? nil : URL(filePath: "/nowhere") }, open: { _ in })
         module.show(scan)
@@ -21,11 +22,12 @@ extension SessionsModule: SnapshotProviding {
         }
         func session(
             _ id: Int, _ title: String?, _ state: SessionState?, _ step: SessionStep? = nil,
-            tool: AgentTool = .claude, folder: String = "garden", pid: Int32? = 1
+            tool: AgentTool = .claude, folder: String = "garden", pid: Int32? = 1, stop: SessionStop? = nil
         ) -> AgentSession {
             AgentSession(
                 id: "\(id)", tool: tool, title: title, folder: folder, state: state, step: step,
-                changedAt: SnapshotScene.date.addingTimeInterval(TimeInterval(-id)), pid: pid)
+                changedAt: SnapshotScene.date.addingTimeInterval(TimeInterval(-id)), pid: pid,
+                stop: stop ?? (tool == .claude ? pid.map { _ in .process(pid: 500) } : nil))
         }
         func tab(_ sessions: [AgentSession], unreadable: [AgentTool] = []) -> AnyView {
             let module = SessionsModule.fixture(
@@ -78,7 +80,59 @@ extension SessionsModule: SnapshotProviding {
         let untitled = [
             session(1, nil, .working, .searching), session(2, nil, nil, tool: .codex, folder: "kitchen"),
         ]
-        return [
+        /// Three rows, with one of them put into a state of stopping.
+        func stopping(_ sessions: [AgentSession], _ edit: (SessionsModule) -> Void) -> AnyView {
+            let module = SessionsModule.fixture(context: context, scan: SessionScan(sessions: sessions, unreadable: []))
+            edit(module)
+            let home = HomeModule(context: context, features: [], fixedDate: SnapshotScene.date)
+            return SnapshotScene.expanded(context: context, modules: [home, module], tab: .sessions)
+        }
+        func confirm(_ module: SessionsModule, _ result: SessionStopResult?) {
+            module.ask("1")
+            module.change {
+                _ = $0.confirm(now: SnapshotScene.date)
+                if let result { $0.finished("1", result, now: SnapshotScene.date) }
+            }
+        }
+
+        let waiting = session(
+            3, text("Choose paint for the hallway", "اختيار طلاء الممر"), .waiting, folder: "house",
+            stop: .background(id: "3fa94c1e"))
+        let three = [planner, recipes, waiting]
+        let longTitle = [longEnglish, recipes, waiting]
+        let stops: [(name: String, view: AnyView)] = [
+            ("sessions-stop-hover", stopping(three) { $0.hover("1", true) }),
+            ("sessions-stop-asked-working", stopping(three) { $0.ask("1") }),
+            ("sessions-stop-asked-waiting", stopping(three) { $0.ask("3") }),
+            ("sessions-stop-asked-long", stopping(longTitle) { $0.ask("2") }),
+            ("sessions-stop-asked-long-arabic", stopping([long, recipes]) { $0.ask("1") }),
+            ("sessions-stop-stopping", stopping(three) { confirm($0, .requested) }),
+            (
+                "sessions-stop-still-running",
+                stopping(three) { module in
+                    confirm(module, .requested)
+                    module.change {
+                        $0.tick(now: SnapshotScene.date.addingTimeInterval(SessionStopRows.stoppingLimit))
+                    }
+                }
+            ),
+            ("sessions-stop-failed", stopping(three) { confirm($0, .failed) }),
+            ("sessions-stop-changed", stopping(three) { confirm($0, .changed) }),
+            (
+                "sessions-stop-ended",
+                stopping(three) { module in
+                    module.ask("1")
+                    module.show(SessionScan(sessions: [recipes, waiting], unreadable: []))
+                }
+            ),
+        ]
+        let contrasted = stops.map { scene in
+            (
+                name: scene.name.replacingOccurrences(of: "sessions-", with: "sessions-contrast-"),
+                view: AnyView(scene.view.environment(\.forcedAccessibility, ForcedAccessibility(increasedContrast: true)))
+            )
+        }
+        return stops + contrasted + [
             ("sessions-none", tab([])),
             ("sessions-one", tab([planner])),
             ("sessions-eight", tab(eight)),
@@ -92,6 +146,10 @@ extension SessionsModule: SnapshotProviding {
             ("sessions-unreadable-both", tab([], unreadable: [.claude, .codex])),
         ]
     }
+}
+
+private nonisolated struct FixtureStopper: SessionStopping {
+    func stop(_ session: AgentSession) async -> SessionStopResult { .failed }
 }
 
 private nonisolated struct FixtureReader: SessionReader {

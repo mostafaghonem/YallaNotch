@@ -17,3 +17,13 @@
 "step.tool" = "Using a tool";
 "row.where" = "%1$@ · %2$@";
 "row.hint" = "Brings its app to the front";
+"stop.button" = "Stop %@";
+"stop.question" = "Stop “%@”?";
+"stop.working" = "It is working now.";
+"stop.consequence" = "The session stops and its conversation is kept. Resume it with %@";
+"stop.keep" = "Keep";
+"stop.confirm" = "Stop";
+"note.stopping" = "Stopping…";
+"note.stillRunning" = "It is still running.";
+"note.failed" = "It could not be stopped.";
+"note.changed" = "It changed, so it was not stopped.";

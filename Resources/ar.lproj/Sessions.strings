@@ -17,3 +17,13 @@
 "step.tool" = "تستخدم أداة";
 "row.where" = "%1$@ · %2$@";
 "row.hint" = "يُظهر تطبيقها في المقدمة";
+"stop.button" = "إيقاف %@";
+"stop.question" = "إيقاف «%@»؟";
+"stop.working" = "إنها تعمل الآن.";
+"stop.consequence" = "ستتوقف الجلسة وتبقى محادثتها محفوظة، وتتابعها بالأمر %@";
+"stop.keep" = "أبقِها";
+"stop.confirm" = "أوقفها";
+"note.stopping" = "جارٍ الإيقاف…";
+"note.stillRunning" = "لا تزال تعمل.";
+"note.failed" = "تعذّر إيقافها.";
+"note.changed" = "تغيّرت، فلم تُوقَف.";

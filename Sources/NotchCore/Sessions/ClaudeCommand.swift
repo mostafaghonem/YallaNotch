@@ -47,8 +47,13 @@ public enum ClaudeLocator {
     }
 }
 
+/// The list, and the program that gave it, which is the one to stop its sessions with.
+public protocol ClaudeStopListing: Sendable {
+    func listing() async -> (answer: ClaudeListingAnswer, program: URL?)
+}
+
 /// `claude agents --json`, the tool's own list of its sessions.
-public actor ClaudeCommand: ClaudeListing {
+public actor ClaudeCommand: ClaudeListing, ClaudeStopListing {
     /// The system refuses the command every write outside `/dev` and every connection to the
     /// network, so asking it changes nothing: no file, no token, no update. It answers the same.
     static let sandbox = """
@@ -67,6 +72,8 @@ public actor ClaudeCommand: ClaudeListing {
     private var choice: URL?
     private var hasAnswered = false
     private var failures = 0
+    private var isListing = false
+    private var waiting: [CheckedContinuation<Void, Never>] = []
 
     public init(home: URL, candidates: [URL]? = nil, limit: Duration = .seconds(3)) {
         self.home = home
@@ -74,37 +81,56 @@ public actor ClaudeCommand: ClaudeListing {
         self.limit = limit
     }
 
-    /// The caller must not ask again before the answer: then there are never two at a time.
     public func agents() async -> ClaudeListingAnswer {
+        await listing().answer
+    }
+
+    /// Never two at a time: one asked for while another runs waits for it, and then runs itself,
+    /// so that a stop reads a list no older than the click. Cancelling the caller still stops the
+    /// command, as the wait is in the caller's own task.
+    public func listing() async -> (answer: ClaudeListingAnswer, program: URL?) {
+        while isListing {
+            await withCheckedContinuation { waiting.append($0) }
+        }
+        isListing = true
+        defer {
+            isListing = false
+            waiting.forEach { $0.resume() }
+            waiting = []
+        }
+        return await ask()
+    }
+
+    private func ask() async -> (answer: ClaudeListingAnswer, program: URL?) {
         let found = (fixedCandidates ?? ClaudeLocator.candidates(home: home)).filter(ClaudeLocator.isProgram)
         guard let first = found.first else {
             // Sessions without the program: it is installed somewhere that is not looked in.
             let projects = home.appending(path: ".claude/projects").path(percentEncoded: false)
-            return FileManager.default.fileExists(atPath: projects) ? .unreadable : .notInstalled
+            return (FileManager.default.fileExists(atPath: projects) ? .unreadable : .notInstalled, nil)
         }
         let program = choice.flatMap { found.contains($0) ? $0 : nil } ?? first
         choice = program
         let output = await TimedCommand.run(
             ["/usr/bin/sandbox-exec", "-p", Self.sandbox, program.path(percentEncoded: false), "agents", "--json"],
-            environment: environment(for: program), limit: limit)
+            environment: Self.environment(for: program, home: home), limit: limit)
         // Also when stopped: a whole array is an answer, even if something it started holds on.
         if let agents = ClaudeAgents.parse(output.data) {
             hasAnswered = true
             failures = 0
-            return .agents(agents)
+            return (.agents(agents), program)
         }
-        guard !Task.isCancelled else { return .unreadable }
+        guard !Task.isCancelled else { return (.unreadable, nil) }
         failures += 1
         // One failure can be an update in progress. A program that never worked gets no second try.
         if !hasAnswered || failures > 1, let index = found.firstIndex(of: program) {
             choice = found[(index + 1) % found.count]
             hasAnswered = false
         }
-        return .unreadable
+        return (.unreadable, nil)
     }
 
     /// Only what it needs. Its own folder is on the path for an install that runs on `node`.
-    private func environment(for program: URL) -> [String: String] {
+    static func environment(for program: URL, home: URL) -> [String: String] {
         var home = home.path(percentEncoded: false)
         if home.count > 1 && home.hasSuffix("/") { home.removeLast() }
         let folder = program.deletingLastPathComponent().path(percentEncoded: false)
