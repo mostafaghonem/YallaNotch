@@ -60,12 +60,19 @@ public struct TaskPlan: Equatable, Sendable {
 
     /// When all fit, all are shown. Otherwise the window starts at the running task, else the next one,
     /// else it is the last ones, and it is always full, so a window at the end moves back.
-    public func homeList(at moment: Date, calendar: Calendar, limit: Int) -> HomeList {
+    ///
+    /// `keeping` names the tasks that were shown before one of them was ticked: they stay, so that the
+    /// tick can be taken back. When none of them is left in today's list, the window is chosen afresh.
+    public func homeList(at moment: Date, calendar: Calendar, limit: Int, keeping: [UUID] = []) -> HomeList {
         let all = today(at: moment, calendar: calendar)
         let total = all.count
         let done = all.filter(\.isDone).count
         guard limit >= 1 else {
             return HomeList(tasks: [], hidden: total, done: done, total: total)
+        }
+        let kept = Array(all.filter { keeping.contains($0.id) }.prefix(limit))
+        if !kept.isEmpty {
+            return HomeList(tasks: kept, hidden: total - kept.count, done: done, total: total)
         }
         guard total > limit else {
             return HomeList(tasks: all, hidden: 0, done: done, total: total)
@@ -88,20 +95,6 @@ public struct TaskPlan: Equatable, Sendable {
             a.item.day == b.item.day ? precedes(a, b) : b.item.day < a.item.day
         }
         return newestFirst.map(\.item)
-    }
-
-    /// The task to show at home: a running one (the latest started), else the one that starts soonest
-    /// within the next 60 minutes. Looks at all items, so a task of tomorrow counts before midnight.
-    public func forHome(at moment: Date, calendar: Calendar) -> TaskItem? {
-        let undone = placed(calendar).filter { !$0.item.isDone }
-        let running = undone.filter { isRunning($0, at: moment) }
-        let latestStarted = running.sorted { a, b in
-            a.start == b.start ? precedes(a, b) : a.start > b.start
-        }
-        if let current = latestStarted.first { return current.item }
-        let limit = moment.addingTimeInterval(60 * 60)
-        let soon = undone.filter { $0.start > moment && $0.start <= limit }
-        return ordered(soon).first?.item
     }
 
     /// Undone tasks that started after `after`, up to and including `upTo`, and still run at `upTo`.
@@ -130,9 +123,10 @@ public struct TaskPlan: Equatable, Sendable {
         return task.title == announced.title && task.to == announced.to
     }
 
-    /// The first moment after `moment` at which an answer above can change: a start, an end, an hour before
-    /// a start of an undone task, or midnight. Of the done ones only the end of a task that ran past
-    /// midnight counts, because it is in today's list until then.
+    /// The first moment after `moment` at which an answer above can change: a start, an end, or midnight.
+    /// The hour before a start of an undone task counts too, so that the app can stay awake for it. Of
+    /// the done ones only the end of a task that ran past midnight counts, because it is in today's
+    /// list until then.
     public func nextChange(after moment: Date, calendar: Calendar) -> Date? {
         var changes: [Date] = []
         if let midnight = gregorian(in: calendar).dateInterval(of: .day, for: moment)?.end {

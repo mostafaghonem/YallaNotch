@@ -11,7 +11,8 @@ struct PanelTimeField: NSViewRepresentable {
     let colour: Color
     let colorScheme: ColorScheme
     let submit: () -> Void
-    let cancel: () -> Void
+    /// False when Escape was spent on something else, and the field keeps the keyboard.
+    let cancel: () -> Bool
 
     func makeCoordinator() -> Coordinator {
         Coordinator(self)
@@ -53,7 +54,7 @@ struct PanelTimeField: NSViewRepresentable {
 
     final class Picker: NSDatePicker, PanelKeyboardInput {
         var submit: () -> Void = {}
-        var cancel: () -> Void = {}
+        var cancel: () -> Bool = { true }
 
         override var needsPanelToBecomeKey: Bool { true }
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
@@ -68,7 +69,7 @@ struct PanelTimeField: NSViewRepresentable {
         }
 
         override func cancelOperation(_ sender: Any?) {
-            cancel()
+            guard cancel() else { return }
             (window as? NotchPanel)?.cancelEditing()
         }
 

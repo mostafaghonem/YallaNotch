@@ -14,8 +14,15 @@ final class TasksModule: NotchModule {
     private(set) var draft: TaskDraft
     /// Grows each time a task is picked to be edited.
     private(set) var focusRequest = 0
-    /// The task saved last, for the list to show.
+    /// The task saved last, for the list to show, and a count that also tells of saving it again.
     private(set) var lastSaved: UUID?
+    private(set) var saveCount = 0
+    /// Saved for another day: its row stands out for a moment.
+    private(set) var flashed: UUID?
+    /// The month shown while a day is being picked. Nil while the list shows.
+    private(set) var pickerMonth: TaskMonth?
+    /// What the card on Home showed before a tick there, so that the ticked task keeps its place.
+    private var homeKept: [UUID] = []
     private(set) var savedForTomorrow = false
     private(set) var hoveredTask: UUID?
     /// Tasks of earlier days ticked while the tab shows. They stay listed until it goes, so that a
@@ -38,6 +45,10 @@ final class TasksModule: NotchModule {
     @ObservationIgnored private var activity: (any NSObjectProtocol)?
     @ObservationIgnored private var isStarted = false
     @ObservationIgnored private var isTabVisible = false
+    @ObservationIgnored private var flash: Task<Void, Never>?
+    /// Home asked for a new task: the tab takes the keyboard once it is there.
+    @ObservationIgnored private var wantsKeyboard = false
+    @ObservationIgnored private var homeCards = 0
 
     /// Nothing is read from disk until `start()`.
     init(
@@ -69,11 +80,7 @@ final class TasksModule: NotchModule {
 
     var today: [TaskItem] { store.plan.today(at: moment, calendar: calendar) }
 
-    /// Only tomorrow for now; the later days are shown once the list groups them by day.
-    var tomorrow: [TaskItem] {
-        let next = TaskDay(moment, calendar: calendar).adding(days: 1)
-        return store.plan.later(at: moment, calendar: calendar).first { $0.day == next }?.tasks ?? []
-    }
+    var later: [TaskPlan.DayGroup] { store.plan.later(at: moment, calendar: calendar) }
 
     var earlier: [TaskItem] {
         var plan = store.plan
@@ -88,11 +95,7 @@ final class TasksModule: NotchModule {
         store.plan.state(of: task, at: moment, calendar: calendar)
     }
 
-    var homeCard: AnyView? {
-        store.plan.forHome(at: moment, calendar: calendar).map {
-            AnyView(TaskHomeCard(module: self, task: $0))
-        }
-    }
+    var homeCard: AnyView? { AnyView(TaskHomeCard(module: self)) }
 
     func makeTabView() -> AnyView {
         AnyView(TasksTabView(module: self))
@@ -107,6 +110,137 @@ final class TasksModule: NotchModule {
         var style = Date.FormatStyle(date: .omitted, time: .shortened, locale: context.l10n.locale)
         style.timeZone = .gmt
         return time.pickerDate.formatted(style)
+    }
+
+    // MARK: - Days
+
+    var todayDay: TaskDay { TaskDay(moment, calendar: calendar) }
+
+    /// The day the row will save for. A task left from earlier that is given new times moves, so
+    /// what it will be saved as is asked rather than the day it has.
+    var shownDay: TaskDay {
+        if draft.pickedDay == nil, let id = draft.editing, earlier.contains(where: { $0.id == id }),
+            let saving = draft.saving(now: moment, calendar: calendar, isEarlier: true) {
+            return saving.task.day
+        }
+        return draft.shownDay(now: moment, calendar: calendar)
+    }
+
+    /// The day the task being edited already has, which may be picked again although it has passed.
+    var ownDay: TaskDay? {
+        draft.editing.flatMap { id in store.plan.items.first { $0.id == id }?.day }
+    }
+
+    /// The days that have tasks.
+    var busyDays: Set<TaskDay> { Set(store.plan.items.map(\.day)) }
+
+    /// Days are read and written on a Gregorian calendar at a fixed zone, as they are stored.
+    private func format(_ day: TaskDay, _ style: (Date.FormatStyle) -> Date.FormatStyle) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .gmt
+        let parts = DateComponents(year: day.year, month: day.month, day: day.day, hour: 12)
+        guard let date = calendar.date(from: parts) else { return "" }
+        return date.formatted(style(Date.FormatStyle(locale: context.l10n.locale, calendar: calendar, timeZone: .gmt)))
+    }
+
+    /// Today, Tomorrow, or the date with its weekday.
+    func dayName(_ day: TaskDay, wide: Bool = false) -> String {
+        if day == todayDay { return text("day.today") }
+        if day == todayDay.adding(days: 1) { return text("day.tomorrow") }
+        return format(day) { style in
+            let dated = style.weekday(wide ? .wide : .abbreviated).day().month(.abbreviated)
+            return day.year == todayDay.year ? dated : dated.year()
+        }
+    }
+
+    func shortDate(_ day: TaskDay) -> String {
+        format(day) { $0.day().month(.abbreviated) }
+    }
+
+    func fullDate(_ day: TaskDay) -> String {
+        format(day) { $0.weekday(.wide).day().month(.wide).year() }
+    }
+
+    func monthName(_ month: TaskMonth) -> String {
+        format(month.first) { $0.month(.wide).year() }
+    }
+
+    func dayNumber(_ day: TaskDay) -> String {
+        day.day.formatted(.number.locale(context.l10n.locale))
+    }
+
+    var isPickingDay: Bool { pickerMonth != nil }
+
+    func toggleDayPicker() {
+        pickerMonth = isPickingDay ? nil : TaskMonth(containing: shownDay)
+    }
+
+    func closeDayPicker() {
+        pickerMonth = nil
+    }
+
+    /// The first month with a day that can be chosen.
+    var firstMonth: TaskMonth {
+        TaskMonth(containing: min(todayDay, ownDay ?? todayDay))
+    }
+
+    func showMonth(_ offset: Int) {
+        guard let month = pickerMonth?.adding(months: offset), month >= firstMonth else { return }
+        pickerMonth = month
+    }
+
+    func pick(_ day: TaskDay) {
+        draft.pick(day)
+        savedForTomorrow = false
+        closeDayPicker()
+    }
+
+    /// Escape in the title while a day is being picked: back to the row, and the caret stays in it.
+    func leaveDayPicker() {
+        closeDayPicker()
+        focusRequest += 1
+    }
+
+    // MARK: - Home
+
+    static let homeRows = 4
+
+    var homeList: TaskPlan.HomeList {
+        store.plan.homeList(at: moment, calendar: calendar, limit: Self.homeRows, keeping: homeKept)
+    }
+
+    func tickFromHome(_ task: TaskItem) {
+        if homeKept.isEmpty { homeKept = homeList.tasks.map(\.id) }
+        toggleDone(task)
+    }
+
+    func homeCardAppeared() {
+        homeCards += 1
+    }
+
+    /// The card is gone with the panel, or another tab: what was kept in place can move on. Later,
+    /// as one copy of the card can go while another comes.
+    func homeCardDisappeared() {
+        homeCards -= 1
+        Task {
+            if homeCards <= 0 { homeKept = [] }
+        }
+    }
+
+    func openFromHome() {
+        context.openTab(.tasks)
+    }
+
+    func addFromHome() {
+        wantsKeyboard = true
+        context.openTab(.tasks)
+    }
+
+    /// Called once the tab is on screen: a field made after the request would not see it.
+    func takeKeyboardRequest() {
+        guard wantsKeyboard else { return }
+        wantsKeyboard = false
+        focusRequest += 1
     }
 
     // MARK: - Life
@@ -156,6 +290,8 @@ final class TasksModule: NotchModule {
         ticked = []
         savedForTomorrow = false
         hoveredTask = nil
+        wantsKeyboard = false
+        standOut(nil)
         postHeld()
     }
 
@@ -282,10 +418,23 @@ final class TasksModule: NotchModule {
         let task = saving.task
         store.put(task)
         lastSaved = task.id
+        saveCount += 1
+        standOut(task.day == todayDay ? nil : task.id)
         savedForTomorrow = saving.isMovedToTomorrow
         resetDraft()
         retractStale()
         schedule(moment)
+    }
+
+    private func standOut(_ id: UUID?) {
+        flash?.cancel()
+        flashed = id
+        guard id != nil else { return }
+        flash = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled else { return }
+            self?.flashed = nil
+        }
     }
 
     /// Return in a time field saves too, and the row is then ready for the next title.
@@ -305,10 +454,12 @@ final class TasksModule: NotchModule {
     /// Gives up what is in the row.
     func resetDraft() {
         draft = TaskDraft(now: clock(), calendar: calendar)
+        closeDayPicker()
     }
 
     func edit(_ task: TaskItem) {
         draft = TaskDraft(editing: task)
+        closeDayPicker()
         savedForTomorrow = false
         focusRequest += 1
     }
@@ -356,7 +507,8 @@ final class TasksModule: NotchModule {
 
     /// Puts a fixed state on the module, for snapshots.
     func preview(
-        _ items: [TaskItem], title: String = "", editing: UUID? = nil, deleted: UUID? = nil, hovered: UUID? = nil
+        _ items: [TaskItem], title: String = "", editing: UUID? = nil, deleted: UUID? = nil, hovered: UUID? = nil,
+        picked: TaskDay? = nil, month: TaskMonth? = nil, isPicking: Bool = false, flashed: UUID? = nil
     ) {
         items.forEach { store.put($0) }
         if let deleted { store.remove(deleted) }
@@ -366,6 +518,10 @@ final class TasksModule: NotchModule {
             draft.title = title
         }
         hoveredTask = hovered
+        if let picked { draft.pick(picked) }
+        if isPicking { toggleDayPicker() }
+        if let month { pickerMonth = month }
+        self.flashed = flashed
     }
     #endif
 }
