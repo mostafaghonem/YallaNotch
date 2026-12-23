@@ -10,11 +10,22 @@ enum ModuleRegistry {
         (.tasks, { TasksModule(context: $0) }),
         (.prayer, { PrayerModule(context: $0) }),
         (.tray, { TrayModule(context: $0) }),
+        (.clipboard, { ClipboardModule(context: $0, clipboard: sharedClipboard($0)) }),
         (.camera, { CameraModule(context: $0) }),
         (.sessions, { SessionsModule(context: $0) }),
         (.battery, { BatteryModule(context: $0) }),
-        (.links, { LinksModule(context: $0) }),
+        (.links, { LinksModule(context: $0, clipboard: sharedClipboard($0)) }),
     ]
+
+    /// Held by the modules that use it, so that they get the same one.
+    private static weak var clipboard: SharedClipboard?
+
+    private static func sharedClipboard(_ context: ModuleContext) -> SharedClipboard {
+        if let clipboard { return clipboard }
+        let new = SharedClipboard(settings: context.settings)
+        clipboard = new
+        return new
+    }
 
     /// What is installed, for those who offer a choice per feature without building any.
     static var installed: Set<ModuleID> {

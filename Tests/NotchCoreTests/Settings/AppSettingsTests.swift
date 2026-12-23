@@ -19,7 +19,7 @@ struct AppSettingsTests {
     private let keys = [
         "settings.theme", "settings.language", "settings.opensOnHover",
         "settings.showsOnAllDisplays", "settings.disabledPills", "settings.disabledAlerts",
-        "settings.hiddenTabs", "settings.linkCleaned",
+        "settings.hiddenTabs", "settings.linkCleaned", "settings.keepsClipboard",
     ]
 
     private func expectDefaultValues(_ settings: AppSettings) {
@@ -32,6 +32,7 @@ struct AppSettingsTests {
         #expect(settings.disabledAlerts == [.linkCleaned])
         #expect(!settings.isOn(.linkCleaned))
         #expect(!settings.clipboardAccessRefused)
+        #expect(!settings.keepsClipboard)
         #expect(settings.hiddenTabs == [])
     }
 
@@ -52,6 +53,7 @@ struct AppSettingsTests {
             settings.disabledPills = [.music]
             settings.disabledAlerts = [.lowBattery, .charging]
             settings.hiddenTabs = [.tray, .camera]
+            settings.keepsClipboard = true
 
             #expect(defaults.string(forKey: "settings.theme") == "glass")
             #expect(defaults.string(forKey: "settings.language") == "arabic")
@@ -62,6 +64,7 @@ struct AppSettingsTests {
             #expect(defaults.stringArray(forKey: "settings.hiddenTabs") == ["camera", "tray"])
 
             let reloaded = AppSettings(defaults: defaults)
+            #expect(reloaded.keepsClipboard)
             #expect(reloaded.theme == .glass)
             #expect(reloaded.language == .arabic)
             #expect(!reloaded.opensOnHover)

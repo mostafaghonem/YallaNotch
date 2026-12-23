@@ -1,12 +1,13 @@
 import Foundation
 
-/// Something that was copied, with everything needed to copy it again. Held in memory only.
+/// Something that was copied, with what is kept to copy it again. Held in memory only.
 public struct ClipboardEntry: Identifiable, Equatable, Sendable {
     public enum Kind: Equatable, Sendable { case text, link, image }
 
     public let id: UUID
     public let kind: Kind
-    /// The whole content, as `Clipboard` gives and takes it.
+    /// What is written when it is copied again: everything for a link read to be cleaned, else
+    /// what `ClipboardContents` keeps of a copy.
     public let content: ClipboardItem
     /// What the row shows and search looks in: the text, at most 500 characters, line breaks and runs
     /// of spaces as one space, none around it. Nil for a picture.
@@ -18,9 +19,9 @@ public struct ClipboardEntry: Identifiable, Equatable, Sendable {
 
     /// Nil when there is nothing to show: no text and no picture, or text with nothing to see in it.
     public init?(id: UUID = UUID(), content: ClipboardItem, copiedAt: Date) {
-        let text = Self.decodedText(in: content)
+        let text = Self.text(in: content)
         let preview = text.map(Self.preview(of:))
-        if let text, let preview, !preview.isEmpty {
+        if let text, let preview, !preview.isEmpty, !Self.pictureDecides(in: content) {
             kind = Self.isLink(text) ? .link : .text
             self.preview = preview
         } else if content.entries.contains(where: { Self.pictureTypes.contains($0.type) }) {
@@ -33,14 +34,42 @@ public struct ClipboardEntry: Identifiable, Equatable, Sendable {
         self.content = content
         self.copiedAt = copiedAt
         isPinned = false
-        size = content.entries.reduce(0) { $0 + $1.data.count }
+        size = content.size
+    }
+
+    /// A link as a card shows it: the host, which says where it goes, and what follows it. A user
+    /// name before the host is left out, as it can be made to look like one. Nil for no link.
+    public var linkParts: (host: String, rest: String)? {
+        guard kind == .link, let preview, let scheme = preview.range(of: "://") else { return nil }
+        let address = preview[scheme.upperBound...]
+        let authorityEnd = address.firstIndex { "/?#".contains($0) } ?? address.endIndex
+        let authority = address[..<authorityEnd].split(separator: "@").last ?? ""
+        // A port is not part of the host. An address in brackets has colons of its own.
+        let bracket = authority.firstIndex(of: "]")
+        let port = authority[(bracket ?? authority.startIndex)...].firstIndex(of: ":") ?? authority.endIndex
+        let rest = authority[port...] + address[authorityEnd...]
+        return (String(authority[..<port]), rest == "/" ? "" : String(rest))
     }
 
     /// The picture types the history takes. Shared with `CopyFilter`.
-    static let pictureTypes: Set<String> = ["public.png", "public.tiff", "public.jpeg", "public.heic"]
+    static let pictureTypes = Set(ClipboardContents.pictureTypes)
+
+    /// Whether there is text with something to see in it.
+    static func hasText(in item: ClipboardItem) -> Bool {
+        text(in: item).map(preview(of:))?.isEmpty == false
+    }
+
+    /// A copied picture comes with its address, which WebKit also gives as plain text: then it is
+    /// a picture, not a link. Only an item with `public.url` counts, as office apps add a picture to
+    /// ordinary text, also when that text is an address.
+    static func pictureDecides(in item: ClipboardItem) -> Bool {
+        item.entries.contains { pictureTypes.contains($0.type) }
+            && item.entries.contains { $0.type == "public.url" }
+            && text(in: item).map(isLink) == true
+    }
 
     /// The whole text, not the preview, which is cut.
-    var fullText: String? { Self.decodedText(in: content) }
+    var fullText: String? { Self.text(in: content) }
 
     /// Two copies are the same when they have the same kind and text, or for pictures the same bytes
     /// of the same types. The preview is compared first, so that large texts are rarely decoded.
@@ -58,8 +87,8 @@ public struct ClipboardEntry: Identifiable, Equatable, Sendable {
     }
 
     /// The first type that decodes wins. Data that does not decode falls through to the next type.
-    private static func decodedText(in item: ClipboardItem) -> String? {
-        for type in ["public.utf8-plain-text", "NSStringPboardType", "public.utf16-plain-text", "public.url"] {
+    static func text(in item: ClipboardItem) -> String? {
+        for type in ClipboardContents.textTypes {
             guard let data = item.entries.first(where: { $0.type == type })?.data else { continue }
             if let text = decode(data, type: type) { return text }
         }
