@@ -48,19 +48,16 @@ struct TimerTabView: View {
         }
     }
 
-    /// One group of tabs for each, as a timer under way disables the other two and not its own.
+    /// A timer under way disables the other two.
     private var kinds: some View {
-        HStack(spacing: 6) {
-            ForEach(TimerModule.Kind.allCases, id: \.self) { item in
-                let isOff = !isIdle && item != kind
-                InnerTabs(
-                    items: [.init(id: item, title: module.text(item.titleKey))],
-                    selection: Binding(get: { kind }, set: { module.choose($0) }),
-                    label: module.text("mode.label"))
-                    .disabled(isOff)
-                    .help(isOff ? module.text("mode.busy") : "")
-            }
-        }
+        InnerTabs(
+            items: TimerModule.Kind.allCases.map {
+                .init(
+                    id: $0, title: module.text($0.titleKey),
+                    disabledHelp: isIdle || $0 == kind ? nil : module.text("mode.busy"))
+            },
+            selection: Binding(get: { kind }, set: { module.choose($0) }),
+            label: module.text("mode.label"))
     }
 
     /// The phase, and the place in the cycle as marks that differ by shape: a finished session is a
