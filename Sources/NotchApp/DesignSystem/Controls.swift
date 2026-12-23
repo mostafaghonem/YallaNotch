@@ -9,6 +9,8 @@ struct NotchButtonStyle: ButtonStyle {
         case plain
         /// The chosen one of a set: filled.
         case selected
+        /// Always visible: a button or field on a card, or one not chosen in a set.
+        case control
         /// The one main action of a view: filled with the accent.
         case prominent
         /// The label is a whole `Card`, which only needs the feedback on top.
@@ -68,6 +70,7 @@ private struct NotchButtonBody: View {
         switch kind {
         case .plain, .card: .clear
         case .selected: theme.selection
+        case .control: theme.control
         case .prominent: theme.accent
         }
     }

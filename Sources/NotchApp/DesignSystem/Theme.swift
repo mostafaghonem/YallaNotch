@@ -6,6 +6,8 @@ nonisolated struct Theme: Sendable {
     let surface: Color
     let card: Color
     let cardStroke: Color
+    /// The fill of a button or field on a card, and of the others beside a chosen one.
+    let control: Color
     /// The fill of the chosen one of a set, and the ring Increase Contrast draws around it.
     let selection: Color
     let selectionStroke: Color?
@@ -28,6 +30,7 @@ nonisolated struct Theme: Sendable {
         let glass = palette.surfaceOpacity < 1 && !reduceTransparency
         surface = Color(palette.surface)
         card = glass ? Color(palette.textPrimary).opacity(palette.cardWash) : Color(palette.card)
+        control = glass ? Color(palette.textPrimary).opacity(palette.controlWash) : Color(palette.control)
         selection = glass ? Color(palette.textPrimary).opacity(palette.selectionWash) : Color(palette.selection)
         cardStroke = Color(palette.cardStroke)
         selectionStroke = palette.selectionStroke.map(Color.init)

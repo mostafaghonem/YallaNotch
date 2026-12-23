@@ -47,7 +47,26 @@ enum ShellSnapshots: SnapshotProviding {
             SnapshotScene.expanded(context: context, modules: tabs, tab: .tasks, geometry: geometry, labelled: id)
         }
 
+        // The shared tabs inside a tab, with two and three choices, on the surface and on a card.
+        let shared = SampleModule(.timer, tab: ModuleTab(symbol: "timer", titleKey: "tab.title", table: "Timer"))
+        let two: [InnerTabs<Int>.Item] = [
+            .init(id: 0, title: text("Music", "الموسيقى"), symbol: "music.note"),
+            .init(id: 1, title: text("Quran Radio", "إذاعة القرآن الكريم")),
+        ]
+        let three: [InnerTabs<Int>.Item] = [
+            .init(id: 0, title: text("Timer", "المؤقّت"), symbol: "timer"),
+            .init(id: 1, title: text("Pomodoro", "بومودورو"), symbol: "brain.head.profile"),
+            .init(id: 2, title: text("Stopwatch", "ساعة الإيقاف"), symbol: "stopwatch"),
+        ]
+        shared.tabView = AnyView(VStack(spacing: 10) {
+            InnerTabs(items: two, selection: .constant(1), label: text("Music", "الموسيقى"))
+            InnerTabs(items: three, selection: .constant(0), label: text("Timer", "المؤقّت"))
+            Card { InnerTabs(items: three, selection: .constant(1), label: text("Timer", "المؤقّت")) }
+                .fixedSize()
+        })
+
         return [
+            ("inner-tabs", SnapshotScene.expanded(context: context, modules: [shared], tab: .timer)),
             ("tab-label-first", labelled(.home)),
             ("tab-label-middle", labelled(.tasks)),
             ("tab-label-prayer", labelled(.prayer)),
