@@ -23,17 +23,19 @@ enum SnapshotScene {
         context.l10n.layoutDirection == .rightToLeft ? arabic : english
     }
 
-    /// The open surface on `tab`. The first module should normally be Home.
+    /// The open surface on `tab`, with `alert` in its top row. The first module should normally be Home.
     static func expanded(
         context: ModuleContext, modules: [any NotchModule], tab: ModuleID, geometry: NotchGeometry = notched,
-        labelled: ModuleID? = nil
+        labelled: ModuleID? = nil, alert: NotchAlert? = nil
     ) -> AnyView {
         let (model, host) = surface(context, modules: modules, geometry: geometry)
         host.select(tab)
+        model.alert = alert
         model.apply(.clicked)
         if let labelled { model.focusTab(labelled) }
         let size = model.layout.panelFrame.size
-        return AnyView(SurfaceView(model: model, host: host).frame(width: size.width, height: size.height))
+        let surface = SurfaceView(model: model, host: host).frame(width: size.width, height: size.height)
+        return outliningCamera(surface, geometry: alert == nil ? nil : geometry)
     }
 
     /// The closed surface with the pill of `modules`, if any.
@@ -46,8 +48,12 @@ enum SnapshotScene {
         model.alert = alert
         // Wide enough for the widest alert.
         let surface = SurfaceView(model: model, host: host).frame(width: alert == nil ? 520 : 600, height: 64)
-        guard alert != nil, geometry.hasHardwareNotch else { return AnyView(surface) }
-        // The camera is as black as the strip: its outline shows what must stay clear of it.
+        return outliningCamera(surface, geometry: alert == nil ? nil : geometry)
+    }
+
+    /// The camera is as black as the strip: its outline shows what must stay clear of it.
+    private static func outliningCamera(_ surface: some View, geometry: NotchGeometry?) -> AnyView {
+        guard let geometry, geometry.hasHardwareNotch else { return AnyView(surface) }
         return AnyView(surface.overlay(alignment: .top) {
             UnevenRoundedRectangle(bottomLeadingRadius: 8, bottomTrailingRadius: 8)
                 .strokeBorder(Color.white.opacity(0.25), lineWidth: 1)
