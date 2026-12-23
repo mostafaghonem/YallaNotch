@@ -21,7 +21,7 @@ public struct ClipboardEntry: Identifiable, Equatable, Sendable {
     public init?(id: UUID = UUID(), content: ClipboardItem, copiedAt: Date) {
         let text = Self.text(in: content)
         let preview = text.map(Self.preview(of:))
-        if let text, let preview, !preview.isEmpty {
+        if let text, let preview, !preview.isEmpty, !Self.pictureDecides(in: content) {
             kind = Self.isLink(text) ? .link : .text
             self.preview = preview
         } else if content.entries.contains(where: { Self.pictureTypes.contains($0.type) }) {
@@ -57,6 +57,15 @@ public struct ClipboardEntry: Identifiable, Equatable, Sendable {
     /// Whether there is text with something to see in it.
     static func hasText(in item: ClipboardItem) -> Bool {
         text(in: item).map(preview(of:))?.isEmpty == false
+    }
+
+    /// A copied picture comes with its address, which WebKit also gives as plain text: then it is
+    /// a picture, not a link. Only an item with `public.url` counts, as office apps add a picture to
+    /// ordinary text, also when that text is an address.
+    static func pictureDecides(in item: ClipboardItem) -> Bool {
+        item.entries.contains { pictureTypes.contains($0.type) }
+            && item.entries.contains { $0.type == "public.url" }
+            && text(in: item).map(isLink) == true
     }
 
     /// The whole text, not the preview, which is cut.

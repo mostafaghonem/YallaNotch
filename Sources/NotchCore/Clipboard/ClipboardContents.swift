@@ -62,7 +62,7 @@ enum ClipboardContents {
     }
 
     /// The entry made of what was read, off the main thread: a TIFF becomes a PNG, and what does
-    /// not fit is left out. Text decides what the copy is. Nil when there is nothing to keep, or
+    /// not fit is left out. Text decides what the copy is, unless `pictureDecides`. Nil when there is nothing to keep, or
     /// the text, or the picture of a copy without text, is too large.
     @concurrent
     static func entry(of read: ClipboardItem, at date: Date) async -> ClipboardEntry? {
@@ -78,9 +78,14 @@ enum ClipboardContents {
             entries[index] = .init(type: png, data: smaller)
         }
 
-        let texts = textTypes.compactMap { type in entries.firstIndex { $0.type == type } }
+        var texts = textTypes.compactMap { type in entries.firstIndex { $0.type == type } }
         let others = entries.indices.filter { !texts.contains($0) && $0 != picture }
-        let hasText = ClipboardEntry.hasText(in: read)
+        let hasText = ClipboardEntry.hasText(in: read) && !ClipboardEntry.pictureDecides(in: read)
+        // Beside a picture that decides, the address goes before its other forms: without it the
+        // copy would be read as a link again.
+        if !hasText, let url = texts.firstIndex(where: { entries[$0].type == "public.url" }) {
+            texts.insert(texts.remove(at: url), at: 0)
+        }
         // What makes the copy what it is goes first, and must fit.
         guard let essential = hasText ? texts.first : picture,
             entries[essential].data.count <= CopyFilter.longestEntry

@@ -10,7 +10,7 @@ private let tiff = "public.tiff"
 private let html = "public.html"
 
 /// A made-up TIFF, uncompressed, in Display P3 at 144 dots an inch.
-func madeUpTIFF(width: Int, height: Int, pages: Int = 1) throws -> Data {
+func madeUpTIFF(width: Int, height: Int, pages: Int = 1, noisy: Bool = false) throws -> Data {
     let space = try #require(CGColorSpace(name: CGColorSpace.displayP3))
     let context = try #require(
         CGContext(
@@ -18,6 +18,11 @@ func madeUpTIFF(width: Int, height: Int, pages: Int = 1) throws -> Data {
             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
     context.setFillColor(CGColor(colorSpace: space, components: [0.9, 0.2, 0.1, 1])!)
     context.fill(CGRect(x: 0, y: 0, width: width / 2, height: height))
+    if noisy {
+        // Random pixels, which no compression makes small.
+        let bytes = try #require(context.data).bindMemory(to: UInt8.self, capacity: context.bytesPerRow * height)
+        for index in 0..<context.bytesPerRow * height { bytes[index] = index % 4 == 3 ? 255 : .random(in: 0...255) }
+    }
     let image = try #require(context.makeImage())
     let data = NSMutableData()
     let destination = try #require(CGImageDestinationCreateWithData(data, tiff as CFString, pages, nil))
@@ -104,6 +109,41 @@ struct ClipboardContentsTests {
         #expect(await kept([(png, Data(count: 10 * megabyte + 1)), (html, Data([1]))]) == nil)
         // Text with nothing to see in it does not decide.
         #expect(await kept([(text, Data(" ".utf8)), (png, Data(count: 2 * megabyte))]) == [text, png])
+    }
+
+    private func entry(_ entries: [(String, Data)]) async -> ClipboardEntry? {
+        await ClipboardContents.entry(of: item(entries), at: .distantPast)
+    }
+
+    private let address = Data("https://example.com/photo".utf8)
+
+    /// What WebKit writes for "Copy Image": the picture and where it came from.
+    @Test func aPictureCopiedWithItsAddressIsAPicture() async throws {
+        let original = try madeUpTIFF(width: 800, height: 600, noisy: true)
+        let entry = try #require(
+            await entry([
+                (tiff, original), ("public.url", address), ("public.url-name", address), (text, address),
+            ]))
+        #expect(entry.kind == .image)
+        #expect(entry.preview == nil)
+        #expect(entry.linkParts == nil)
+        #expect(entry.content.entries.map(\.type) == [png, "public.url", "public.url-name", text])
+        #expect(entry.content.entries[0].data.count > megabyte)
+    }
+
+    @Test func aPictureWithItsAddressGetsTheRoomFirst() async {
+        let picture = Data(count: 10 * megabyte - address.count)
+        #expect(await kept([(text, address), (png, picture), ("public.url", address)]) == [png, "public.url"])
+        #expect(await kept([(png, Data(count: 10 * megabyte + 1)), ("public.url", address)]) == nil)
+    }
+
+    @Test func whatElseDecidesBetweenATextAndAPicture() async {
+        let picture = Data([1, 2, 3])
+        #expect(await entry([(png, picture), (html, Data("<img>".utf8))])?.kind == .image)
+        #expect(await entry([(text, address), (png, picture)])?.kind == .link)
+        let words = Data("see this".utf8)
+        #expect(await entry([(text, words), ("public.url", address), (png, picture)])?.kind == .text)
+        #expect(await entry([(text, address), ("public.url", address)])?.kind == .link)
     }
 
     private func properties(_ data: Data) throws -> [CFString: Any] {
