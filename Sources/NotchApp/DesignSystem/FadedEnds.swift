@@ -22,9 +22,12 @@ private struct FadedEnds: ViewModifier {
     func body(content: Content) -> some View {
         content
             .onScrollGeometryChange(for: Cut.self) { geometry in
-                Cut(
-                    before: geometry.visibleRect.minX > 1,
-                    after: geometry.visibleRect.maxX < geometry.contentSize.width - 1)
+                // A row that fits has nothing to scroll to, wherever it rests: right to left, it
+                // rests away from zero.
+                let scrolls = geometry.contentSize.width > geometry.containerSize.width + 1
+                return Cut(
+                    before: scrolls && geometry.visibleRect.minX > 1,
+                    after: scrolls && geometry.visibleRect.maxX < geometry.contentSize.width - 1)
             } action: { _, new in
                 cut = new
             }
