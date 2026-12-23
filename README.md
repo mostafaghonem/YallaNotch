@@ -4,7 +4,12 @@ A Mac app that puts the space around the screen's notch to use. Rest the pointer
 or click it, and a panel opens. Move away and it closes. On a screen without a notch the panel
 opens from a small floating shape instead. In English and Arabic.
 
-<!-- SCREENSHOTS: to be added here, made with the snapshot command (see "For developers"). -->
+| ![The Home tab, with the clock, music, timer and next event](docs/images/home.png) | ![The Tasks tab, with the current task in green](docs/images/tasks.png) |
+| --- | --- |
+| ![The Prayer tab in Arabic, with the next prayer highlighted](docs/images/prayer.png) | ![The AI sessions tab, with several sessions and their status](docs/images/ai-sessions.png) |
+| ![The Music tab, with a song playing](docs/images/music.png) | ![The Tray tab, with files kept at hand](docs/images/tray.png) |
+
+The pictures are drawn by the app's own snapshot command, with made-up data.
 
 ## What it does
 
