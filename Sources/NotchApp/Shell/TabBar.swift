@@ -4,7 +4,10 @@ import SwiftUI
 /// The tabs below the surface. The selected one is filled and heavier, not only coloured.
 struct TabBar: View {
     let host: ModuleHost
+    let hovered: (ModuleID, Bool) -> Void
+    let focused: (ModuleID?) -> Void
     @Environment(\.theme) private var theme
+    @FocusState private var focus: ModuleID?
 
     var body: some View {
         let selected = host.currentTab
@@ -15,6 +18,7 @@ struct TabBar: View {
         }
         // Keeps the end buttons inside the round ends of the bar, as `tabBarFrame(tabs:)` counts.
         .padding(.horizontal, 5)
+        .onChange(of: focus) { _, tab in focused(tab) }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(host.l10n("tabs.label", table: "Shell"))
     }
@@ -35,7 +39,8 @@ struct TabBar: View {
                 .overlay(alignment: .top) { badge(item.badge) }
         }
         .buttonStyle(.notch(isSelected ? .selected : .plain))
-        .help(title)
+        .focused($focus, equals: item.id)
+        .background(HoverTracker(isHovered: Binding { false } set: { hovered(item.id, $0) }))
         .accessibilityLabel(title)
         .accessibilityValue(item.badge.map { $0.formatted(.number.locale(host.l10n.locale)) } ?? "")
         .accessibilityAddTraits(isSelected ? .isSelected : [])

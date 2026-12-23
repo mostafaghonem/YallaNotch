@@ -80,7 +80,7 @@ City coordinates for prayer times are public geographic facts, checked against O
 `~/Library/Application Support/com.mostafaghonem.notch/`. Its `Tray` folder may hold the **only
 copy** of files you received from Mail or another app. Open it (in Finder: **Go**, **Go to
 Folder**, paste the path) and move anything you want to keep somewhere else. Removing such a file
-from the tray inside the app deletes that copy too.
+from the tray inside the app moves that copy to the Trash.
 
 1. In Notch's Settings, under General, switch **Open Notch at login** off.
 2. Right-click the notch and choose **Quit Notch**.

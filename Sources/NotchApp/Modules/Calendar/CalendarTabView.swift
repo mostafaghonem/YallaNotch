@@ -10,15 +10,14 @@ struct CalendarTabView: View {
         Group {
             switch module.access {
             case .notAsked:
-                AccessPrompt(
-                    message: module.text("access.ask"), action: module.text("access.allow"),
-                    run: module.requestAccess
-                )
-                .disabled(module.isRequesting)
+                prompt("access.ask", detail: "access.ask.detail") {
+                    EmptyStateButton(title: module.text("access.allow"), action: module.requestAccess)
+                        .disabled(module.isRequesting)
+                }
             case .denied:
-                AccessPrompt(
-                    message: module.text("access.denied"), action: module.text("access.openSettings"),
-                    run: module.openPrivacySettings)
+                prompt("access.denied", detail: "access.denied.detail") {
+                    EmptyStateButton(title: module.text("access.openSettings"), action: module.openPrivacySettings)
+                }
             case .granted:
                 if let agenda = module.agenda {
                     AgendaView(module: module, agenda: agenda)
@@ -31,29 +30,9 @@ struct CalendarTabView: View {
         .padding(.horizontal, Theme.Metrics.contentInset)
         .frame(width: Theme.Metrics.contentSize.width, height: Theme.Metrics.contentSize.height)
     }
-}
 
-private struct AccessPrompt: View {
-    let message: String
-    let action: String
-    let run: () -> Void
-
-    var body: some View {
-        VStack(spacing: 12) {
-            Text(message)
-                .font(Theme.Fonts.body)
-                .multilineTextAlignment(.center)
-                .lineLimit(3)
-                .frame(maxWidth: 420)
-                .fixedSize(horizontal: false, vertical: true)
-            Button(action: run) {
-                Text(action)
-                    .font(Theme.Fonts.emphasis)
-                    .padding(.horizontal, 18)
-                    .frame(height: 28)
-            }
-            .buttonStyle(.notch(.prominent))
-        }
+    private func prompt(_ key: String, detail: String, @ViewBuilder action: () -> some View) -> some View {
+        EmptyState(symbol: "calendar", message: module.text(key), detail: module.text(detail), action: action)
     }
 }
 

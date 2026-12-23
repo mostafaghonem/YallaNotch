@@ -41,6 +41,9 @@ struct TrayItemHandle: NSViewRepresentable {
     let toolTip: String
     let actions: [TrayAction]
     let hovered: (Bool) -> Void
+    let clicked: () -> Void
+    /// The keyboard is on this item, so its menu is the one Return opens.
+    let isFocused: Bool
 
     func makeNSView(context: Context) -> TrayHandleView {
         TrayHandleView()
@@ -53,6 +56,8 @@ struct TrayItemHandle: NSViewRepresentable {
         view.toolTip = toolTip
         view.actions = actions
         view.hovered = hovered
+        view.clicked = clicked
+        if isFocused { module.focusedHandle = view }
         view.rightToLeft = context.environment.layoutDirection == .rightToLeft
     }
 }
@@ -63,6 +68,7 @@ final class TrayHandleView: NSView {
     var image: NSImage?
     var actions: [TrayAction] = []
     var hovered: ((Bool) -> Void)?
+    var clicked: (() -> Void)?
     var rightToLeft = false
     private var mouseDownEvent: NSEvent?
 
@@ -87,14 +93,20 @@ final class TrayHandleView: NSView {
         }
     }
 
+    /// A click only: not the end of a drag, also of a missing file's item, which cannot be dragged.
     override func mouseUp(with event: NSEvent) {
+        if let down = mouseDownEvent, !hasMoved(from: down, to: event),
+            bounds.contains(convert(event.locationInWindow, from: nil))
+        {
+            clicked?()
+        }
         mouseDownEvent = nil
     }
 
     override func mouseDragged(with event: NSEvent) {
         guard let down = mouseDownEvent, let path, let module else { return }
         let start = down.locationInWindow
-        guard hypot(event.locationInWindow.x - start.x, event.locationInWindow.y - start.y) > 3 else { return }
+        guard hasMoved(from: down, to: event) else { return }
         mouseDownEvent = nil
 
         let item = NSDraggingItem(pasteboardWriter: URL(fileURLWithPath: path) as NSURL)
@@ -107,7 +119,22 @@ final class TrayHandleView: NSView {
         beginDraggingSession(with: [item], event: down, source: module.dragSource)
     }
 
+    /// Far enough to be a drag.
+    private func hasMoved(from down: NSEvent, to event: NSEvent) -> Bool {
+        let start = down.locationInWindow
+        return hypot(event.locationInWindow.x - start.x, event.locationInWindow.y - start.y) > 3
+    }
+
     override func rightMouseDown(with event: NSEvent) {
+        NSMenu.popUpContextMenu(contextMenu(), with: event, for: self)
+    }
+
+    /// The same menu, asked for by the keyboard: it hangs from the middle of the item.
+    func showMenu() {
+        contextMenu().popUp(positioning: nil, at: NSPoint(x: bounds.midX, y: bounds.midY), in: self)
+    }
+
+    private func contextMenu() -> NSMenu {
         let menu = NSMenu()
         menu.autoenablesItems = false
         menu.userInterfaceLayoutDirection = rightToLeft ? .rightToLeft : .leftToRight
@@ -117,7 +144,7 @@ final class TrayHandleView: NSView {
             item.tag = index
             item.isEnabled = action.isEnabled
         }
-        NSMenu.popUpContextMenu(menu, with: event, for: self)
+        return menu
     }
 
     @objc private func choose(_ item: NSMenuItem) {

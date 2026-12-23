@@ -14,7 +14,8 @@
 "list.label" = "Tasks";
 "list.tomorrow" = "Tomorrow";
 "list.earlier" = "Earlier";
-"list.empty" = "Nothing for today. Write a task above and press Return.";
+"list.empty" = "Nothing for today.";
+"list.empty.detail" = "Write a task above and press Return.";
 "list.times" = "%@ – %@";
 "state.now" = "Now";
 "state.done" = "Done";

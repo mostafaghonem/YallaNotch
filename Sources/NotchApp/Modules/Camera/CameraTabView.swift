@@ -30,16 +30,16 @@ struct CameraTabView: View {
     private func content(_ state: CameraState) -> some View {
         switch state {
         case .needsAccess:
-            explanation("access.message") {
-                action("access.allow") { module.allowAccess() }
+            explanation("access.message", detail: "access.message.detail") {
+                EmptyStateButton(title: text("access.allow")) { module.allowAccess() }
                     .disabled(module.isRequestingAccess)
             }
         case .denied:
-            explanation("denied.message") { settingsButton }
+            explanation("denied.message", detail: "denied.message.detail") { settingsButton }
         case .restricted:
-            explanation("restricted.message") { settingsButton }
+            explanation("restricted.message", detail: "restricted.message.detail") { settingsButton }
         case .noCamera:
-            explanation("none.message") { EmptyView() }
+            explanation("none.message", detail: "none.message.detail", symbol: "video.slash") { EmptyView() }
         case .off:
             placeholder("mirror.off")
         case .looking, .starting:
@@ -55,7 +55,7 @@ struct CameraTabView: View {
             slot {
                 VStack(spacing: Theme.Metrics.cardSpacing) {
                     sentence(Self.key(trouble))
-                    action("retry") { module.retry() }
+                    EmptyStateButton(title: text("retry")) { module.retry() }
                 }
             }
         }
@@ -87,12 +87,10 @@ struct CameraTabView: View {
     }
 
     /// For a state with no picture to come until the user does something.
-    private func explanation(_ key: String, @ViewBuilder action: () -> some View) -> some View {
-        VStack(spacing: 12) {
-            sentence(key)
-            action()
-        }
-        .frame(maxWidth: 420)
+    private func explanation(
+        _ key: String, detail: String, symbol: String = "web.camera", @ViewBuilder action: () -> some View
+    ) -> some View {
+        EmptyState(symbol: symbol, message: text(key), detail: text(detail), action: action)
     }
 
     private func sentence(_ key: String) -> some View {
@@ -104,17 +102,7 @@ struct CameraTabView: View {
     }
 
     private var settingsButton: some View {
-        action("settings.open") { module.openPrivacySettings() }
-    }
-
-    private func action(_ key: String, perform: @escaping () -> Void) -> some View {
-        Button(action: perform) {
-            Text(text(key))
-                .font(Theme.Fonts.emphasis)
-                .padding(.horizontal, 14)
-                .frame(height: 28)
-        }
-        .buttonStyle(.notch(.prominent))
+        EmptyStateButton(title: text("settings.open")) { module.openPrivacySettings() }
     }
 
     private func picker(_ camera: CameraSwitch) -> some View {

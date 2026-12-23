@@ -47,6 +47,27 @@ public struct SurfaceLayout: Equatable, Sendable {
             width: size.width, height: size.height)
     }
 
+    /// The button of the tab at `index` in the bar, which counts from the leading end.
+    public func tabFrame(_ index: Int, of tabs: Int, isRightToLeft: Bool) -> CGRect {
+        let bar = tabBarFrame(tabs: tabs)
+        let width = min(50, (bar.width - 10 - 2 * CGFloat(tabs - 1)) / CGFloat(tabs))
+        let column = CGFloat(isRightToLeft ? tabs - 1 - index : index)
+        return CGRect(x: bar.minX + 5 + column * (width + 2), y: bar.minY + 3, width: width, height: 28)
+    }
+
+    /// Where the name of the tab at `index` shows: centred under it, moved only as far as keeps it
+    /// inside the panel's window. More than the hit region's 10 points below the bar, so that it
+    /// blocks no click.
+    public func tabLabelFrame(size: CGSize, index: Int, of tabs: Int, isRightToLeft: Bool) -> CGRect {
+        let window = panelFrame.insetBy(dx: 4, dy: 0)
+        let width = min(size.width, window.width)
+        let centred = tabFrame(index, of: tabs, isRightToLeft: isRightToLeft).midX - width / 2
+        return CGRect(
+            x: min(max(centred, window.minX), window.maxX - width),
+            y: tabBarFrame(tabs: tabs).minY - 12 - size.height,
+            width: width, height: size.height)
+    }
+
     public var panelFrame: CGRect {
         topCentred(CGSize(width: capped(760), height: surfaceSize(for: .expanded).height + 90))
     }

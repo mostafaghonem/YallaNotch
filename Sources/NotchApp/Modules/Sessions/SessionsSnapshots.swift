@@ -88,6 +88,8 @@ extension SessionsModule: SnapshotProviding {
             ("sessions-untitled", tab(untitled)),
             ("sessions-unreadable", tab([], unreadable: [.claude])),
             ("sessions-unreadable-one", tab([recipes], unreadable: [.claude])),
+            ("sessions-unreadable-codex", tab([], unreadable: [.codex])),
+            ("sessions-unreadable-both", tab([], unreadable: [.claude, .codex])),
         ]
     }
 }

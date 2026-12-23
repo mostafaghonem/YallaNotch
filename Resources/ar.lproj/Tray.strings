@@ -17,7 +17,7 @@
 "item.missing.help" = "الملف %@ مفقود";
 "footer.undo" = "تراجع";
 "footer.clear" = "إفراغ الدرج";
-"footer.clear.help" = "يزيل كل ما في الدرج. تبقى ملفاتك في أماكنها.";
+"footer.clear.help" = "يُفرغ الدرج. الملفات المحفوظة هنا فقط تُنقل إلى سلة المهملات.";
 "notice.full" = "امتلأ الدرج (الحد %lld)";
 "notice.receiveFailed" = "تعذّرت إضافة ملف";
 "notice.airDropFailed" = "تعذّر الإرسال عبر AirDrop";

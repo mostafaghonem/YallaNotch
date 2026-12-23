@@ -27,6 +27,8 @@ final class TrayModule: NotchModule {
     private(set) var notice: TrayNotice?
     private(set) var isAirDropAvailable = false
     private(set) var hoveredItem: UUID?
+    /// The item the keyboard is on. Nil while the tray does not have the keyboard.
+    private(set) var focusedItem: UUID?
     /// By path.
     private(set) var thumbnails: [String: NSImage] = [:]
 
@@ -35,6 +37,10 @@ final class TrayModule: NotchModule {
     @ObservationIgnored private let sharing: any AirDropSharing
     /// The AirDrop target's own view, which says where drops on it land.
     @ObservationIgnored weak var airDropArea: NSView?
+    /// Takes the keys while the tray has the keyboard.
+    @ObservationIgnored weak var keyView: TrayKeyView?
+    /// The focused item's own view, which shows its menu.
+    @ObservationIgnored weak var focusedHandle: TrayHandleView?
     @ObservationIgnored private(set) lazy var dragSource = TrayDragSource { [weak self] in
         self?.end(.outgoingDrag)
     }
@@ -61,7 +67,7 @@ final class TrayModule: NotchModule {
         guard let identifier = Bundle.main.bundleIdentifier,
             let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
         else { return nil }
-        return TrayFolder(root: support.appending(path: identifier).appending(path: "Tray"))
+        return TrayFolder(root: support.appending(path: identifier).appending(path: "Tray"), usesTrash: true)
     }
 
     var badge: Int? { store.items.isEmpty ? nil : store.items.count }
@@ -107,6 +113,7 @@ final class TrayModule: NotchModule {
         dragZone = nil
         notice = nil
         hoveredItem = nil
+        focus(nil)
         store.commitRemovals(keeping: Array(shared.keys))
         // What is gone for good takes its picture with it.
         let paths = Set(store.items.map(\.path))
@@ -126,12 +133,52 @@ final class TrayModule: NotchModule {
     func remove(_ id: UUID) {
         notice = nil
         hoveredItem = nil
+        if focusedItem == id { focus(TrayFocus.after(removing: id, from: store.items.map(\.id))) }
         store.remove(id)
+        if store.items.isEmpty { releaseKeyboard() }
     }
 
     func clearAll() {
         notice = nil
         store.clear()
+        releaseKeyboard()
+    }
+
+    // MARK: - Keyboard
+
+    /// A click on an item, which is the only way the tray takes the keyboard from the user's app.
+    /// The panel gives it back when it closes.
+    func clicked(_ id: UUID) {
+        guard dragZone == nil, let keyView, let panel = keyView.window as? NotchPanel, panel.allowsKey else { return }
+        panel.makeKey()
+        if panel.makeFirstResponder(keyView) { focus(id) }
+    }
+
+    func focus(_ id: UUID?) {
+        guard id != focusedItem else { return }
+        focusedItem = id
+        // The new item's view says which it is when it updates. Until then Return opens no menu,
+        // rather than the old item's.
+        focusedHandle = nil
+    }
+
+    func moveFocus(backwards: Bool) {
+        focus(TrayFocus.step(from: focusedItem, in: store.items.map(\.id), backwards: backwards))
+    }
+
+    func removeFocused() {
+        if let focusedItem { remove(focusedItem) }
+    }
+
+    func showFocusedMenu() {
+        focusedHandle?.showMenu()
+    }
+
+    /// With nothing on the tray there is nothing for the keys to do.
+    private func releaseKeyboard() {
+        focus(nil)
+        guard let panel = keyView?.window as? NotchPanel, panel.firstResponder === keyView else { return }
+        panel.releaseKeyboard()
     }
 
     func undo() {
@@ -370,7 +417,7 @@ final class TrayModule: NotchModule {
     func preview(
         items: [TrayItem], missing: Set<UUID> = [], cleared: Bool = false, thumbnails: [String: NSImage] = [:],
         dragZone: TrayDropZone? = nil, notice: TrayNotice? = nil, airDrop: Bool = true, hovered: UUID? = nil,
-        removed: UUID? = nil
+        removed: UUID? = nil, focused: UUID? = nil
     ) {
         store.add(items)
         store.apply(items.filter { missing.contains($0.id) }.map {
@@ -383,6 +430,7 @@ final class TrayModule: NotchModule {
         self.notice = notice
         isAirDropAvailable = airDrop
         hoveredItem = hovered
+        focusedItem = focused
     }
     #endif
 }

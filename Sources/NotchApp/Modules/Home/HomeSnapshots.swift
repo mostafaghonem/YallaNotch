@@ -103,7 +103,8 @@ extension HomeModule: SnapshotProviding {
             settings.language = context.settings.language
             settings.hiddenTabs = hidden
             let hiding = ModuleContext(
-                settings: settings, l10n: context.l10n, postAlert: { _ in }, openTab: { _ in },
+                settings: settings, l10n: context.l10n, postAlert: { _ in },
+                retractAlert: { _ in }, openTab: { _ in },
                 setPinned: { _ in })
             let home = HomeModule(context: hiding, features: features, fixedDate: date)
             return SnapshotScene.expanded(context: hiding, modules: [home] + features, tab: .home)

@@ -1,11 +1,15 @@
 "tab.title" = "Camera";
 
-"access.message" = "See yourself before a call. Nothing is recorded.";
+"access.message" = "See yourself before a call.";
+"access.message.detail" = "Nothing is recorded.";
 "access.allow" = "Allow Camera";
-"denied.message" = "Camera access is off. Turn it on for Notch in Privacy & Security.";
-"restricted.message" = "This Mac restricts camera access. Check Screen Time or ask whoever manages this Mac.";
+"denied.message" = "Camera access is off.";
+"denied.message.detail" = "Turn it on for Notch in Privacy & Security.";
+"restricted.message" = "This Mac restricts camera access.";
+"restricted.message.detail" = "Check Screen Time or ask whoever manages this Mac.";
 "settings.open" = "Open Camera Settings";
-"none.message" = "No camera found. Connect one to use the mirror.";
+"none.message" = "No camera found.";
+"none.message.detail" = "Connect one to use the mirror.";
 
 "choose.message" = "No built-in camera. Choose which camera to use.";
 "suspended.message" = "The camera is blocked. Open the lid or the camera cover.";

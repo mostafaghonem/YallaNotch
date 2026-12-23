@@ -72,6 +72,15 @@ public struct TaskPlan: Equatable, Sendable {
         return ordered(found).map(\.item)
     }
 
+    /// `noticed` as it is now, if the news that it started is still true: it has not been ticked,
+    /// deleted or moved since, and still runs.
+    public func stillStarted(_ noticed: TaskItem, at moment: Date, calendar: Calendar) -> TaskItem? {
+        items.first { task in
+            task.id == noticed.id && task.day == noticed.day && task.from == noticed.from
+                && state(of: task, at: moment, calendar: calendar) == .now
+        }
+    }
+
     /// The first moment after `moment` at which an answer above can change: a start, an end, an hour before
     /// a start of an undone task, or midnight. Of the done ones only the end of a task that ran past
     /// midnight counts, because it is in today's list until then.

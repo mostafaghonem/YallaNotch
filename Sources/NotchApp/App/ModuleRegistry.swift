@@ -23,7 +23,8 @@ enum ModuleRegistry {
     private static func pinningSeparately(_ context: ModuleContext) -> ModuleContext {
         var isPinned = false
         return ModuleContext(
-            settings: context.settings, l10n: context.l10n, postAlert: context.postAlert, openTab: context.openTab,
+            settings: context.settings, l10n: context.l10n, postAlert: context.postAlert,
+            retractAlert: context.retractAlert, openTab: context.openTab,
             setPinned: { pinned in
                 guard pinned != isPinned else { return }
                 isPinned = pinned

@@ -2,6 +2,7 @@
 "empty.title" = "No sessions running";
 "empty.covers" = "Claude Code and Codex sessions show here.";
 "unreadable" = "%@ could not be read";
+"unreadable.help" = "Check that Claude Code is installed and opens in Terminal.";
 "tool.claude" = "Claude Code";
 "tool.codex" = "Codex";
 "title.untitled" = "Untitled session";

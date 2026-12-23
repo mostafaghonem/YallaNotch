@@ -72,7 +72,7 @@ final class LinksModule: NotchModule {
         NotchAlert(
             id: id, kind: .linkCleaned, symbol: "link", message: context.l10n("alert.cleaned", table: "Links"),
             trailing: context.l10n("alert.undo", table: "Links"), tint: .neutral, createdAt: now,
-            handlesClick: true)
+            handlesClick: true, trailingIsAction: true)
     }
 
     private func announce(_ id: UUID) {

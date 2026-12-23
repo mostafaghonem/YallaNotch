@@ -31,6 +31,8 @@ final class TasksModule: NotchModule {
     /// Starts noticed while the tab showed, with the date of their alert. Posted when it goes, so
     /// that one ticked meanwhile is not announced.
     @ObservationIgnored private var held: [(task: TaskItem, date: Date)] = []
+    /// Alerts posted that may still be waiting or showing, so that they can be taken back.
+    @ObservationIgnored private var posted: [(task: TaskItem, alert: NotchAlert.ID)] = []
     @ObservationIgnored private let deadline = DeadlineTask()
     @ObservationIgnored private var observers: [Task<Void, Never>] = []
     @ObservationIgnored private var activity: (any NSObjectProtocol)?
@@ -128,6 +130,7 @@ final class TasksModule: NotchModule {
         // Nothing is left to show them.
         held = []
         leaveTab()
+        posted = []
     }
 
     func tabVisibilityChanged(_ visible: Bool) {
@@ -216,10 +219,19 @@ final class TasksModule: NotchModule {
         held = []
         for (noticed, date) in waiting {
             // As it is now: it may have been ticked, deleted or moved since.
-            guard let task = store.plan.items.first(where: { $0.id == noticed.id }),
-                task.day == noticed.day, task.from == noticed.from, state(of: task) == .now
-            else { continue }
-            context.postAlert(alert(for: task, date: date))
+            guard let task = store.plan.stillStarted(noticed, at: moment, calendar: calendar) else { continue }
+            let alert = alert(for: task, date: date)
+            posted.append((task, alert.id))
+            context.postAlert(alert)
+        }
+    }
+
+    /// An alert can wait behind the open panel, or for another one. Call after every change.
+    private func retractStale() {
+        posted.removeAll { entry in
+            guard store.plan.stillStarted(entry.task, at: moment, calendar: calendar) == nil else { return false }
+            context.retractAlert(entry.alert)
+            return true
         }
     }
 
@@ -266,6 +278,7 @@ final class TasksModule: NotchModule {
         lastSaved = task.id
         savedForTomorrow = saving.isMovedToTomorrow
         resetDraft()
+        retractStale()
         schedule(moment)
     }
 
@@ -322,6 +335,7 @@ final class TasksModule: NotchModule {
     private func change(_ apply: (inout TaskStore) -> Void) {
         refresh()
         apply(&store)
+        retractStale()
         schedule(moment)
     }
 

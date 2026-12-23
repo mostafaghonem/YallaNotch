@@ -25,6 +25,7 @@ struct SurfaceView: View {
                 .transition(.opacity)
             if state == .expanded {
                 tabBar.transition(contentTransition)
+                tabLabel.transition(.opacity)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -125,14 +126,66 @@ struct SurfaceView: View {
         model.send(.clicked)
     }
 
+    /// The name of the tab under the pointer or with keyboard focus. It takes no clicks, and
+    /// VoiceOver already reads the name on the tab. It fades and never moves.
+    private var tabLabel: some View {
+        let modules = host.tabModules
+        let shown = model.tabLabel.shown
+        let isRightToLeft = host.l10n.layoutDirection == .rightToLeft
+        return ZStack {
+            if let index = modules.firstIndex(where: { $0.id == shown }), let tab = modules[index].tab {
+                TabLabelPosition(
+                    layout: model.layout, index: index, tabs: modules.count, isRightToLeft: isRightToLeft
+                ) {
+                    Text(host.l10n(tab.titleKey, table: tab.table))
+                        .font(Theme.Fonts.detailEmphasis)
+                        .lineLimit(1)
+                        .padding(.horizontal, 10)
+                        .frame(height: 22)
+                        .modifier(SurfaceFill(shape: Capsule()))
+                        .environment(\.layoutDirection, host.l10n.layoutDirection)
+                }
+                // The position is worked out in screen coordinates, which nothing mirrors.
+                .environment(\.layoutDirection, .leftToRight)
+                .id(shown)
+                .transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.12), value: shown)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
     /// Drawn so that the tab bar's part of the hit region is never invisible.
     private var tabBar: some View {
         let layout = model.layout
         let frame = layout.tabBarFrame(tabs: host.tabModules.count)
-        return TabBar(host: host)
+        return TabBar(host: host, hovered: model.hoverTab, focused: model.focusTab)
             .frame(width: frame.width, height: frame.height)
             .modifier(SurfaceFill(shape: Capsule()))
             .padding(.top, layout.surfaceFrame(for: .expanded).maxY - frame.maxY)
+    }
+}
+
+/// Puts the one view where `SurfaceLayout.tabLabelFrame` says, in a view that fills the panel.
+private struct TabLabelPosition: Layout {
+    let layout: SurfaceLayout
+    let index: Int
+    let tabs: Int
+    let isRightToLeft: Bool
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Void) -> CGSize {
+        proposal.replacingUnspecifiedDimensions()
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Void) {
+        guard let label = subviews.first else { return }
+        let frame = layout.tabLabelFrame(
+            size: label.sizeThatFits(.unspecified), index: index, of: tabs, isRightToLeft: isRightToLeft)
+        let panel = layout.panelFrame
+        label.place(
+            at: CGPoint(x: bounds.minX + frame.minX - panel.minX, y: bounds.minY + panel.maxY - frame.maxY),
+            proposal: ProposedViewSize(frame.size))
     }
 }
 

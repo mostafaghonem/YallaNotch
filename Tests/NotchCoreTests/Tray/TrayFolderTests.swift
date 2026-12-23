@@ -114,6 +114,20 @@ struct TrayFolderTests {
         }
     }
 
+    /// Only refusals: each returns before the Trash is reached, so nothing leaves the sandbox.
+    @Test func trashModeRefusesWhatTheDefaultRefuses() throws {
+        let box = try TraySandbox()
+        defer { box.remove() }
+        let trashing = TrayFolder(root: box.root, usesTrash: true)
+        let original = try box.write("home/a.txt")
+        #expect(!trashing.delete(original))
+        #expect(box.exists(original))
+        let link = try box.link("Tray/Files/a.txt", to: original)
+        #expect(!trashing.delete(link))
+        #expect(box.exists(original))
+        #expect(box.exists(link))
+    }
+
     @Test func adoptsAReceivedFileUnderAUniqueName() throws {
         let box = try TraySandbox()
         defer { box.remove() }

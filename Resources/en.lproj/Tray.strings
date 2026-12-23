@@ -17,7 +17,7 @@
 "item.missing.help" = "%@ is missing";
 "footer.undo" = "Undo";
 "footer.clear" = "Clear tray";
-"footer.clear.help" = "Takes everything off the tray. Your files stay where they are.";
+"footer.clear.help" = "Takes everything off the tray. Files kept only here go to the Trash.";
 "notice.full" = "The tray is full (%lld items)";
 "notice.receiveFailed" = "A file couldn’t be added";
 "notice.airDropFailed" = "AirDrop couldn’t send the files";

@@ -34,7 +34,25 @@ enum ShellSnapshots: SnapshotProviding {
                 .fill(Theme(.black).textSecondary).frame(width: 20, height: 20)),
             trailing: AnyView(Image(systemName: "waveform").font(Theme.Fonts.icon))))
 
+        // Nine tabs, named as the real ones are.
+        let nine: [(ModuleID, String, String)] = [
+            (.home, "house", "Home"), (.music, "music.note", "Music"), (.timer, "timer", "Timer"),
+            (.calendar, "calendar", "Calendar"), (.tasks, "checklist", "Tasks"), (.prayer, "moon.stars", "Prayer"),
+            (.tray, "tray", "Tray"), (.camera, "web.camera", "Camera"), (.sessions, "terminal", "Sessions"),
+        ]
+        let tabs = nine.map { id, symbol, table in
+            SampleModule(id, tab: ModuleTab(symbol: symbol, titleKey: "tab.title", table: table))
+        }
+        func labelled(_ id: ModuleID, geometry: NotchGeometry = SnapshotScene.notched) -> AnyView {
+            SnapshotScene.expanded(context: context, modules: tabs, tab: .tasks, geometry: geometry, labelled: id)
+        }
+
         return [
+            ("tab-label-first", labelled(.home)),
+            ("tab-label-middle", labelled(.tasks)),
+            ("tab-label-prayer", labelled(.prayer)),
+            ("tab-label-last", labelled(.sessions)),
+            ("tab-label-last-no-notch", labelled(.sessions, geometry: SnapshotScene.plain)),
             ("idle", SnapshotScene.closed(context: context)),
             ("pill-timer", SnapshotScene.closed(context: context, modules: [timer])),
             ("pill-music", SnapshotScene.closed(context: context, modules: [music])),

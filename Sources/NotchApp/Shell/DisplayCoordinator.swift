@@ -64,6 +64,11 @@ final class DisplayCoordinator: NSObject {
         refresh()
     }
 
+    func retract(_ alert: NotchAlert.ID) {
+        queue.withdraw(alert, now: Date())
+        refresh()
+    }
+
     private func observe(
         _ center: NotificationCenter, _ name: Notification.Name,
         action: @escaping (DisplayCoordinator) -> Void

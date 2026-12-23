@@ -15,19 +15,28 @@ struct TrayTabView: View {
             VStack(spacing: 4) {
                 row
                     .frame(maxWidth: .infinity)
-                    .frame(height: Self.rowHeight)
-                footer
-                    .frame(height: Self.footerHeight)
+                    .frame(height: hasFooter ? Self.rowHeight : nil)
+                if hasFooter {
+                    footer
+                        .frame(height: Self.footerHeight)
+                }
             }
             airDrop
                 .frame(width: 112)
         }
         .padding(.horizontal, Theme.Metrics.contentInset)
         .padding(.vertical, 2)
+        .background(TrayKeyArea(module: module))
     }
 
     private func text(_ key: String) -> String {
         module.context.l10n(key, table: "Tray")
+    }
+
+    /// An empty tray with nothing to say under it gives the whole height to what it shows. A drop
+    /// target keeps the row's own.
+    private var hasFooter: Bool {
+        !module.store.items.isEmpty || module.store.canUndo || module.notice != nil || module.dragZone != nil
     }
 
     // MARK: - Row
@@ -35,45 +44,46 @@ struct TrayTabView: View {
     @ViewBuilder
     private var row: some View {
         if module.dragZone == .tray {
-            message(symbol: "tray.and.arrow.down.fill", text: text("drop.keep"), colour: theme.accent, isTarget: true)
+            target(symbol: "tray.and.arrow.down.fill", text: text("drop.keep"), colour: theme.accent)
         } else if module.dragZone == .full {
-            message(
-                symbol: "exclamationmark.triangle.fill", text: text("drop.full"), colour: theme.warning, isTarget: true)
+            target(symbol: "exclamationmark.triangle.fill", text: text("drop.full"), colour: theme.warning)
         } else if module.store.items.isEmpty {
-            message(symbol: "tray.and.arrow.down", text: text("empty"), colour: theme.textSecondary, isTarget: false)
+            EmptyState(symbol: "tray.and.arrow.down", message: text("empty"))
         } else {
-            ScrollView(.horizontal) {
-                LazyHStack(spacing: 4) {
-                    ForEach(module.store.items) { item in
-                        TrayItemView(module: module, item: item)
+            ScrollViewReader { scroll in
+                ScrollView(.horizontal) {
+                    LazyHStack(spacing: 4) {
+                        ForEach(module.store.items) { item in
+                            TrayItemView(module: module, item: item)
+                        }
                     }
                 }
+                .scrollIndicators(.never)
+                // Only as far as brings it into view.
+                .onChange(of: module.focusedItem) { _, focused in
+                    if let focused { scroll.scrollTo(focused) }
+                }
             }
-            .scrollIndicators(.never)
             .accessibilityElement(children: .contain)
             .accessibilityLabel(text("list.label"))
         }
     }
 
-    private func message(symbol: String, text: String, colour: Color, isTarget: Bool) -> some View {
+    private func target(symbol: String, text: String, colour: Color) -> some View {
         let shape = RoundedRectangle(cornerRadius: theme.cardRadius, style: .continuous)
         return HStack(spacing: 8) {
             Image(systemName: symbol)
                 .font(Theme.Fonts.title)
                 .accessibilityHidden(true)
             Text(text)
-                .font(isTarget ? Theme.Fonts.emphasis : Theme.Fonts.body)
+                .font(Theme.Fonts.emphasis)
                 .lineLimit(2)
         }
         .foregroundStyle(colour)
         .padding(.horizontal, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(isTarget ? colour.opacity(0.14) : .clear, in: shape)
-        .overlay {
-            if isTarget {
-                shape.strokeBorder(colour, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
-            }
-        }
+        .background(colour.opacity(0.14), in: shape)
+        .overlay { shape.strokeBorder(colour, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])) }
     }
 
     // MARK: - Footer

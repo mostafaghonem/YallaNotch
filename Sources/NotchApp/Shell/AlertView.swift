@@ -51,11 +51,34 @@ struct AlertView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    @ViewBuilder
     private var value: some View {
-        Text(alert.trailing ?? "")
-            .font(Theme.Fonts.emphasis.monospacedDigit())
-            .foregroundStyle(theme.color(for: alert.tint))
+        if alert.trailingIsAction, let title = alert.trailing {
+            action(title)
+        } else {
+            Text(alert.trailing ?? "")
+                .font(Theme.Fonts.emphasis.monospacedDigit())
+                .foregroundStyle(theme.color(for: alert.tint))
+                .lineLimit(1)
+                .padding(.horizontal, 6)
+        }
+    }
+
+    /// Looks like the app's secondary button. It is not one: the whole alert takes the click.
+    private func action(_ title: String) -> some View {
+        Text(title)
+            .font(Theme.Fonts.detailEmphasis)
+            .foregroundStyle(theme.textPrimary)
             .lineLimit(1)
-            .padding(.horizontal, 6)
+            .padding(.horizontal, 10)
+            // Fits the 24 pt of an alert without a notch.
+            .frame(height: 20)
+            .background(theme.selection, in: Capsule())
+            .overlay {
+                if let ring = theme.selectionStroke {
+                    Ring(width: 1.5).fill(ring, style: FillStyle(eoFill: true))
+                }
+            }
+            .padding(.horizontal, 2)
     }
 }

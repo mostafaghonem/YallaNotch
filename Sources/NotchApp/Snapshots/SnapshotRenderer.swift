@@ -44,7 +44,7 @@ enum SnapshotRenderer {
                         settings.language = language.choice
                         let context = ModuleContext(
                             settings: settings, l10n: L10n(settings: settings, baseLocale: language.region),
-                            postAlert: { _ in }, openTab: { _ in }, setPinned: { _ in })
+                            postAlert: { _ in }, retractAlert: { _ in }, openTab: { _ in }, setPinned: { _ in })
                         for scene in provider.snapshots(context: context) {
                             let file = folder.appending(path: "\(scene.name)-\(theme.rawValue)-\(language.code).png")
                             guard let size = try save(scene.view, to: file) else { return 1 }
