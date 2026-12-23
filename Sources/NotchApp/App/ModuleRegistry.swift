@@ -10,6 +10,7 @@ enum ModuleRegistry {
         (.tasks, { TasksModule(context: $0) }),
         (.prayer, { PrayerModule(context: $0) }),
         (.tray, { TrayModule(context: $0) }),
+        (.clipboard, { ClipboardModule(context: $0, clipboard: sharedClipboard($0)) }),
         (.camera, { CameraModule(context: $0) }),
         (.sessions, { SessionsModule(context: $0) }),
         (.battery, { BatteryModule(context: $0) }),
