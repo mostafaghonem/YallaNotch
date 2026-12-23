@@ -4,25 +4,43 @@ A Mac app that puts the space around the screen's notch to use. Rest the pointer
 or click it, and a panel opens. Move away and it closes. On a screen without a notch the panel
 opens from a small floating shape instead. In English and Arabic.
 
-| ![The Home tab, with the clock, the next prayer, music, a timer and the next event](docs/images/home.png) | ![The Tasks tab, with the current task in green](docs/images/tasks.png) |
+| ![The Home tab, with the clock, a ring counting down to the next prayer, today's tasks, music and a timer](docs/images/home.png) | ![The Tasks tab, with the current task in green](docs/images/tasks.png) |
 | --- | --- |
-| ![The Prayer tab in Arabic, with the next prayer highlighted](docs/images/prayer.png) | ![The AI sessions tab, with several sessions and their status](docs/images/ai-sessions.png) |
-| ![The Music tab, with a song playing](docs/images/music.png) | ![The Tray tab, with files kept at hand](docs/images/tray.png) |
+| ![The Prayer tab in Arabic, with the next prayer highlighted](docs/images/prayer.png) | ![The Timer tab, with the time left beside a ruler](docs/images/timer.png) |
+| ![The Quran radio, the second page of the Music tab, playing live](docs/images/radio.png) | ![The Clipboard tab, with copied texts, links and a picture](docs/images/clipboard.png) |
+| ![The Notes tab, with several coloured notes](docs/images/notes.png) | ![The Quick settings tab, with its eight tiles](docs/images/quick-settings.png) |
+| ![The AI sessions tab, with several sessions, their status and a stop button](docs/images/ai-sessions.png) | ![The Tray tab, with files kept at hand](docs/images/tray.png) |
 
 The pictures are drawn by the app's own snapshot command, with made-up data.
 
 ## What it does
 
-- **Music:** shows what is playing, with play, pause, next and previous.
-- **Timer:** a countdown or Pomodoro sessions.
+- **Home:** the clock, a ring that counts down to the next prayer, today's tasks, what is playing,
+  the timer and the next event. When there is no room, the last of these are left out.
+- **Music:** shows what is playing, with play, pause, next and previous. A second page plays the
+  Quran radio from Cairo over the internet, with its own volume.
+- **Timer:** a countdown of up to three hours that you set along a ruler, Pomodoro sessions with a
+  daily goal for focus time, or a stopwatch. One runs at a time.
 - **Calendar:** your next events. It reads your calendar and never changes it.
-- **Tasks:** today's and tomorrow's tasks, with a time, and an alert when one starts.
+- **Tasks:** tasks for today or any later day, with a start and an end, and an alert when one
+  starts. Today's also show on Home, where you can tick them off.
 - **Prayer times:** for a city you choose, with a countdown, an alert and an optional sound.
 - **Tray:** drag files to the notch to keep them at hand, drag them out again, or send them by AirDrop.
+- **Clipboard:** the last 50 texts, links and pictures you copied, with search. Click one to copy it
+  again. Up to 5 can be pinned. Off until you turn it on. It is kept in memory only, so it is gone
+  when Notch quits. It skips what an app marks as hidden or temporary (as password managers do),
+  files, several items copied at once, and anything over 10 MB; it holds 50 MB in all. Turning it
+  off or hiding its tab forgets every copy, pins included.
+- **Notes:** up to 30 sticky notes of 20,000 characters each, in six colours. The first line is the
+  name.
 - **Camera:** a mirror to check yourself before a call. Nothing is recorded.
 - **Battery:** a short note when you plug in and when the charge runs low.
 - **AI sessions:** which Claude Code and Codex sessions are running on this Mac, and a way to stop
   a Claude Code one.
+- **Quick settings:** eight tiles: **Don't Sleep** (30 minutes, 1 hour, 2 hours or until turned off),
+  **Dark mode**, **Mute sound**, **Mute microphone**, **Hide the Dock**, **Screenshot**,
+  **Turn off display** and **Screen saver**. While it is on, Don't Sleep keeps an idle Mac and its
+  screen awake, but not with the lid closed. It ends when Notch quits.
 - **Cleaned links:** removes tracking parts from a web link you copy. Off until you turn it on.
 
 Right-click the notch for **Settings** and **Quit Notch**. In Settings you can change the language
@@ -63,46 +81,66 @@ rejects the app, so expect another Mac to block a copy of it. Build it on that M
 
 ## Privacy
 
-Nothing leaves your Mac. Notch has no network code. Files are sent only when you send them by
-AirDrop.
+Notch's own code uses the internet for one thing: the Quran radio. It connects after you press
+play. The radio then stays on until you press stop, pause it with a media key or unplug its
+output, something else starts to play, the Mac goes to sleep or Notch quits. It disconnects for the
+adhan sound and connects again after it, and after a lost network it reconnects by itself.
+
+The radio asks `stream.radiojar.com` for the stream, which sends the player on to a server of
+`radiojar.com` over plain `http`, without encryption. Those servers see your Mac's internet
+address, as any website does. Notch keeps and sends no cookies for it, and adds nothing that says
+who you are.
+
+Notch sends your files only when you send them by AirDrop.
 
 | Permission | What it is for | When macOS asks |
 | --- | --- | --- |
 | Calendar | Showing your next events (read only) | When you press **Allow Calendar** in the Calendar tab |
 | Camera | The mirror, only while its tab is open | When you press **Allow Camera** in the Camera tab |
-| Clipboard | Cleaning copied links | Only with cleaned links on |
+| Automation (System Events) | **Dark mode** and **Hide the Dock** | At your first click on one of those two tiles |
+| Clipboard | Cleaned links and the clipboard history | Only with one of them on |
 
-- **Clipboard:** Notch looks at it only with cleaned links on.
+- **Clipboard:** Notch reads it only with cleaned links or the clipboard history on. The history is
+  never written to disk.
+- **Notes and tasks:** saved as readable text, in `notes.json` and `tasks.json` in the data folder
+  (see [Uninstall](#uninstall)). They are not encrypted.
 - **AI sessions:** Notch reads the session files that Claude Code and Codex keep on this Mac, and
-  asks `claude` for its list of sessions. `claude` runs in a system sandbox that lets it write no
-  file and use no network. Notch changes none of these files.
+  asks `claude` for its list of sessions. For that list `claude` runs in a system sandbox that lets
+  it write no file and use no network. Notch changes none of the session files itself.
   The one thing it can do to a session is stop it, and only after you press **Stop** and confirm: a
   background session with `claude stop`, a session in a terminal or an app by asking its process to
-  end. The conversation is kept. Codex sessions cannot be stopped from Notch.
+  end. `claude stop` runs outside the sandbox. The conversation is kept. Codex sessions cannot be
+  stopped from Notch.
 - **Prayer sound:** a sound file you choose stays where it is. Notch only remembers where.
 
 City coordinates for prayer times are public geographic facts, checked against Open-Meteo.
 
 ## Uninstall
 
-**First, save your files.** Notch keeps its data in
+**First, save your files and notes.** Notch keeps its data in
 `~/Library/Application Support/com.mostafaghonem.notch/`. Its `Tray` folder may hold the **only
-copy** of files you received from Mail or another app. Open it (in Finder: **Go**, **Go to
-Folder**, paste the path) and move anything you want to keep somewhere else. Removing such a file
-from the tray inside the app moves that copy to the Trash.
+copy** of files you received from Mail or another app. Your notes are in `notes.json` there, and
+your tasks in `tasks.json`. Open the folder (in Finder: **Go**, **Go to Folder**, paste the path)
+and copy anything you want to keep somewhere else. Removing such a file from the tray inside the
+app moves that copy to the Trash.
 
 1. In Notch's Settings, under General, switch **Open Notch at login** off.
-2. Right-click the notch and choose **Quit Notch**.
-3. In System Settings, under **Privacy & Security**, switch Notch off under **Calendars** and
-   **Camera**, and under **Paste from Other Apps** if it is listed there.
-4. Move **Notch** from Applications to the Trash.
-5. Delete the preferences:
+2. In Quick settings, set **Dark mode**, **Hide the Dock**, **Mute sound** and **Mute microphone**
+   back to what you want. These change your Mac and stay after Notch is gone. Do this before the
+   next steps: for a microphone with no mute switch, only Notch remembers its old level.
+3. Right-click the notch and choose **Quit Notch**. This also ends Don't Sleep.
+4. In System Settings, under **Privacy & Security**, switch Notch off under **Calendars**,
+   **Camera** and **Automation**, and under **Paste from Other Apps**, wherever it is listed.
+5. Move **Notch** from Applications to the Trash.
+6. Delete the preferences:
 
    ```sh
    defaults delete com.mostafaghonem.notch
    ```
 
-6. Move the data folder above to the Trash. It holds the tray and your tasks.
+7. Move the data folder above to the Trash. It holds the tray, your tasks and your notes. If macOS
+   made `com.mostafaghonem.notch` folders in `~/Library/Caches` or `~/Library/HTTPStorages`, they
+   can go too.
 
 ## For developers
 
@@ -121,8 +159,8 @@ swift scripts/make-icon.swift              # redraws Support/AppIcon.icns
   it does not get in the way of an installed one. Without it, `bundle.sh` uses your "Apple
   Development" identity.
 - `--snapshots` is in debug builds only. It draws the screens to PNG files without opening the app.
-- The app is signed with the hardened runtime and two entitlements, calendar and camera
-  (`Support/Notch.entitlements`).
+- The app is signed with the hardened runtime and three entitlements: calendar, camera and
+  Apple events, for System Events (`Support/Notch.entitlements`).
 - Third-party code is in `Vendor/`; see `Vendor/README.md`. Music is read with
   [mediaremote-adapter](https://github.com/ungive/mediaremote-adapter) (BSD 3-Clause), which runs
   in `/usr/bin/perl`. Prayer times come from [Adhan](https://github.com/batoulapps/adhan-swift)
