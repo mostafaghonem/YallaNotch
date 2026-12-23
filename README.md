@@ -109,8 +109,8 @@ Notch sends your files only when you send them by AirDrop.
   it write no file and use no network. Notch changes none of the session files itself.
   The one thing it can do to a session is stop it, and only after you press **Stop** and confirm: a
   background session with `claude stop`, a session in a terminal or an app by asking its process to
-  end. `claude stop` runs outside the sandbox. The conversation is kept. Codex sessions cannot be
-  stopped from Notch.
+  end. `claude stop` runs outside that sandbox, so it may write files and use the network. The
+  conversation is kept. Codex sessions cannot be stopped from Notch.
 - **Prayer sound:** a sound file you choose stays where it is. Notch only remembers where.
 
 City coordinates for prayer times are public geographic facts, checked against Open-Meteo.
