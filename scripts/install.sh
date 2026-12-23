@@ -22,8 +22,8 @@ folder="$(cd "$folder" && pwd)"
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
-target="$folder/Notch.app"
-backup="$folder/Notch.previous.app"
+target="$folder/YallaNotch.app"
+backup="$folder/YallaNotch.previous.app"
 
 identifier_of() {
     /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$1/Contents/Info.plist" 2>/dev/null
@@ -54,7 +54,7 @@ if [[ -e "$backup" && ! -e "$target" ]]; then
     echo "An earlier install was interrupted. Its previous version was put back first."
 fi
 
-work="$(mktemp -d "${TMPDIR:-/tmp}/notch-build.XXXXXX")"
+work="$(mktemp -d "${TMPDIR:-/tmp}/yallanotch-build.XXXXXX")"
 staging=""
 # What has to be undone if the script stops early. Each is set before its rename, so that an
 # interruption between the two is undone as well.
@@ -72,7 +72,7 @@ cleanup() {
             if [[ ! -e "$target" ]] && mv "$backup" "$target"; then
                 echo "The previous version was put back at $target." >&2
             else
-                echo "error: the previous version is at $backup. Rename it to Notch.app." >&2
+                echo "error: the previous version is at $backup. Rename it to YallaNotch.app." >&2
             fi
         fi
         if [[ $quit_one == 1 ]]; then echo "The app had quit for this install: open it again." >&2; fi
@@ -94,21 +94,21 @@ EOF
 fi
 
 status=0
-NOTCH_APP="$work/Notch.app" scripts/bundle.sh release || status=$?
+NOTCH_APP="$work/YallaNotch.app" scripts/bundle.sh release || status=$?
 case $status in
     0) ;;
     3) fail "the app could not be signed (was the keychain request refused?). Nothing was changed." ;;
     *) fail "the build failed; the reason is above. Nothing was changed." ;;
 esac
 
-identifier="$(identifier_of "$work/Notch.app")" || fail "the build has no identifier. Nothing was changed."
+identifier="$(identifier_of "$work/YallaNotch.app")" || fail "the build has no identifier. Nothing was changed."
 
 # Copied onto the destination's own disk first, so that putting it in place is a rename.
-staging="$(mktemp -d "$folder/.notch-install.XXXXXX")" ||
+staging="$(mktemp -d "$folder/.yallanotch-install.XXXXXX")" ||
     fail "could not write to $folder. Nothing was changed."
-ditto "$work/Notch.app" "$staging/Notch.app" ||
+ditto "$work/YallaNotch.app" "$staging/YallaNotch.app" ||
     fail "could not copy the app to $folder (is the disk full?). Nothing was changed."
-codesign --verify --deep --strict "$staging/Notch.app" ||
+codesign --verify --deep --strict "$staging/YallaNotch.app" ||
     fail "the new app's signature does not verify. Nothing was changed."
 
 ours_or_nothing "$target" "$identifier"
@@ -153,7 +153,7 @@ if [[ -e "$target" ]]; then
        If macOS blocked it, allow your terminal in System Settings, Privacy & Security, App Management."
 fi
 placed=1
-mv "$staging/Notch.app" "$target" || fail "could not put the new version in place."
+mv "$staging/YallaNotch.app" "$target" || fail "could not put the new version in place."
 codesign --verify --deep --strict "$target" || fail "the installed app does not verify."
 finished=1
 
@@ -167,6 +167,6 @@ if [[ "$was_running" != 0 ]]; then echo "The running copy was quit."; fi
 signature="$(codesign -dvv "$target" 2>&1)" || signature=""
 if [[ "$signature" == *"Signature=adhoc"* ]]; then
     echo "It is signed without a signing identity: after each update macOS may ask again for"
-    echo "the calendar and camera permissions."
+    echo "the calendar, camera, automation and clipboard permissions."
 fi
 echo "Open it with: open \"$target\""

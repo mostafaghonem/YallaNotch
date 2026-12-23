@@ -35,7 +35,7 @@ final class QuickSettingsModule: NotchModule {
         self.openURL = openURL
         model = QuickSettingsModel(
             sound: sound ?? CoreAudioSound(), desktop: desktop ?? SystemDesktop(),
-            sleep: sleep ?? SleepAssertion(name: "Notch: Don't Sleep"),
+            sleep: sleep ?? SleepAssertion(name: "YallaNotch: Don't Sleep"),
             actions: actions ?? SystemActions(), defaults: defaults,
             now: now ?? { fixedDate ?? Date() }, pause: pause,
             closePanel: context.closePanel, setPinned: context.setPinned)

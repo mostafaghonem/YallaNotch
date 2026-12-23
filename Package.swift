@@ -2,9 +2,9 @@
 import PackageDescription
 
 let package = Package(
-    name: "Notch",
+    name: "YallaNotch",
     platforms: [.macOS(.v26)],
-    products: [.executable(name: "Notch", targets: ["NotchApp"])],
+    products: [.executable(name: "YallaNotch", targets: ["NotchApp"])],
     targets: [
         .target(name: "Adhan", path: "Vendor/Adhan/Sources"),
         .target(name: "NotchCore", dependencies: ["Adhan"]),

@@ -1,8 +1,8 @@
 "tab.title" = "Calendar";
 "access.ask" = "See your next events here.";
-"access.ask.detail" = "Notch only reads your calendar.";
+"access.ask.detail" = "YallaNotch only reads your calendar.";
 "access.allow" = "Allow Calendar";
-"access.denied" = "Notch cannot read your calendar.";
+"access.denied" = "YallaNotch cannot read your calendar.";
 "access.denied.detail" = "In System Settings, give it full access under Calendars.";
 "access.openSettings" = "Open Calendar Settings";
 "week.label" = "Next seven days";

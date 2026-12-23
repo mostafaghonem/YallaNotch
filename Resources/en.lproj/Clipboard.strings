@@ -1,13 +1,13 @@
 "tab.title" = "Clipboard";
 "off.message" = "Keeps what you copy, so you can copy it again";
-"off.detail" = "Held in memory only, and forgotten when Notch quits. Passwords are skipped. macOS will ask you to allow it.";
+"off.detail" = "Held in memory only, and forgotten when YallaNotch quits. Passwords are skipped. macOS will ask you to allow it.";
 "turnOn" = "Turn on";
 "turnOff" = "Turn off";
 "ask.message" = "Turn off and forget every copy?";
 "ask.detail" = "Pinned copies are forgotten too.";
 "ask.keep" = "Keep on";
-"refused.message" = "macOS is not letting Notch read the clipboard";
-"refused.detail" = "In Privacy & Security, under Paste from Other Apps, set Notch to Allow.";
+"refused.message" = "macOS is not letting YallaNotch read the clipboard";
+"refused.detail" = "In Privacy & Security, under Paste from Other Apps, set YallaNotch to Allow.";
 "refused.open" = "Open System Settings";
 "empty" = "Nothing copied yet";
 "empty.detail" = "What you copy from now on appears here.";

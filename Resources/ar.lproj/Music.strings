@@ -1,7 +1,7 @@
 "tab.title" = "الموسيقى";
 "empty.title" = "لا شيء قيد التشغيل";
 "unavailable.title" = "تعذّرت قراءة ما يجري تشغيله";
-"unavailable.detail" = "الجزء المسؤول عن قراءته في Notch يتوقف باستمرار.";
+"unavailable.detail" = "الجزء المسؤول عن قراءته في YallaNotch يتوقف باستمرار.";
 "unavailable.retry" = "إعادة المحاولة";
 "control.play" = "تشغيل";
 "control.pause" = "إيقاف مؤقت";

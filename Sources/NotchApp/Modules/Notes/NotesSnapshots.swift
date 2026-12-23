@@ -42,8 +42,8 @@ extension NotesModule: SnapshotProviding {
         }
 
         let week = say(
-            "Ideas for the week\n• A short video before and after\n• Customer number: 0100 123 4567\n• Buy a new charger",
-            "أفكار الأسبوع\n• فيديو قصير قبل وبعد\n• رقم العميل: 4567 123 0100\n• شراء شاحن جديد")
+            "Ideas for the week\n• A short video before and after\n• Order number: 4821\n• Buy a new charger",
+            "أفكار الأسبوع\n• فيديو قصير قبل وبعد\n• رقم الطلب: 4821\n• شراء شاحن جديد")
         let six = [
             week,
             say("Groceries\n- Milk\n- Eggs\n- Bread", "المشتريات\n- حليب\n- بيض\n- خبز"),

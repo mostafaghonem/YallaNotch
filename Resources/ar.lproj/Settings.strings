@@ -1,4 +1,4 @@
-"window.title" = "إعدادات Notch";
+"window.title" = "إعدادات YallaNotch";
 "pane.label" = "القسم";
 "pane.general" = "عام";
 "pane.appearance" = "المظهر";
@@ -8,10 +8,10 @@
 "language.system" = "لغة النظام";
 "language.english" = "English";
 "language.arabic" = "العربية";
-"login" = "فتح Notch عند تسجيل الدخول";
-"login.approval" = "ينتظر macOS موافقتك. لن يُفتح Notch عند تسجيل الدخول حتى تسمح له في إعدادات النظام.";
+"login" = "فتح YallaNotch عند تسجيل الدخول";
+"login.approval" = "ينتظر macOS موافقتك. لن يُفتح YallaNotch عند تسجيل الدخول حتى تسمح له في إعدادات النظام.";
 "login.open" = "فتح إعدادات عناصر تسجيل الدخول…";
-"login.notFound" = "لا يوجد لدى macOS سجل لـ Notch ضمن عناصر تسجيل الدخول. إذا تعذّر تفعيل هذا الخيار فانقل Notch إلى مجلد التطبيقات.";
+"login.notFound" = "لا يوجد لدى macOS سجل لـ YallaNotch ضمن عناصر تسجيل الدخول. إذا تعذّر تفعيل هذا الخيار فانقل YallaNotch إلى مجلد التطبيقات.";
 "login.failed" = "تعذّر تغيير هذا الإعداد.\n⁨%@⁩";
 "hover" = "الفتح عند استقرار المؤشر على النوتش";
 "hover.detail" = "عند الإيقاف، انقر النوتش لفتحه.";
@@ -47,9 +47,9 @@
 "alert.airDropSent.detail" = "يعرض عدد الملفات بعد أن يُبلغ AirDrop بإرسالها.";
 "alert.linkCleaned" = "تنظيف الروابط";
 "alert.linkCleaned.detail" = "يزيل أجزاء التتبّع، مثل ⁦utm_⁩ و⁦fbclid⁩، من رابط الويب الذي تنسخه. لاستعادة الأصل انقر التنبيه، أو انقر النوتش بالزر الأيمن خلال دقيقة.";
-"links.privacy" = "لا يقرأ Notch ما نسخته إلا حين يفيد macOS بأنه يشبه رابط ويب، ولا يغيّره إلا إذا كان فيه ما يُزال، ولا يرسل شيئًا إلى أي مكان.";
-"links.permission" = "قد يسألك macOS عن استخدام Notch للحافظة: اختر «السماح باللصق». وحتى لا يتكرر السؤال افتح إعدادات النظام › الخصوصية والأمن › اللصق من تطبيقات أخرى، واضبط Notch على «سماح». يظهر Notch هناك بعد أن يسألك macOS أول مرة.";
-"links.refused" = "لا يسمح macOS لـ Notch بقراءة الحافظة، لذا لا تُنظَّف الروابط.";
+"links.privacy" = "لا يقرأ YallaNotch ما نسخته إلا حين يفيد macOS بأنه يشبه رابط ويب، ولا يغيّره إلا إذا كان فيه ما يُزال، ولا يرسل شيئًا إلى أي مكان.";
+"links.permission" = "قد يسألك macOS عن استخدام YallaNotch للحافظة: اختر «السماح باللصق». وحتى لا يتكرر السؤال افتح إعدادات النظام › الخصوصية والأمن › اللصق من تطبيقات أخرى، واضبط YallaNotch على «سماح». يظهر YallaNotch هناك بعد أن يسألك macOS أول مرة.";
+"links.refused" = "لا يسمح macOS لـ YallaNotch بقراءة الحافظة، لذا لا تُنظَّف الروابط.";
 "links.openSettings" = "فتح إعدادات خصوصية الحافظة…";
 "tab.music" = "الموسيقى";
 "tab.timer" = "المؤقّت";
@@ -64,7 +64,7 @@
 "tab.quickSettings" = "الإعدادات السريعة";
 "about.version" = "الإصدار %@";
 "about.licence" = "رخصة %@";
-"about.licence.missing" = "نص الرخصة غير موجود في هذه النسخة من Notch.";
+"about.licence.missing" = "نص الرخصة غير موجود في هذه النسخة من YallaNotch.";
 "menu.file" = "ملف";
 "menu.close" = "إغلاق النافذة";
 "menu.edit" = "تحرير";

@@ -1,4 +1,4 @@
-"window.title" = "Notch Settings";
+"window.title" = "YallaNotch Settings";
 "pane.label" = "Pane";
 "pane.general" = "General";
 "pane.appearance" = "Appearance";
@@ -8,10 +8,10 @@
 "language.system" = "System Default";
 "language.english" = "English";
 "language.arabic" = "العربية";
-"login" = "Open Notch at login";
-"login.approval" = "macOS is waiting for your approval. Notch will not open at login until you allow it in System Settings.";
+"login" = "Open YallaNotch at login";
+"login.approval" = "macOS is waiting for your approval. YallaNotch will not open at login until you allow it in System Settings.";
 "login.open" = "Open Login Items Settings…";
-"login.notFound" = "macOS has no record of Notch as a login item. If switching this on fails, move Notch to the Applications folder.";
+"login.notFound" = "macOS has no record of YallaNotch as a login item. If switching this on fails, move YallaNotch to the Applications folder.";
 "login.failed" = "This could not be changed.\n⁨%@⁩";
 "hover" = "Open when the pointer rests on the notch";
 "hover.detail" = "When off, click the notch to open it.";
@@ -47,9 +47,9 @@
 "alert.airDropSent.detail" = "Shows how many files, once AirDrop says they were sent.";
 "alert.linkCleaned" = "Cleaned links";
 "alert.linkCleaned.detail" = "Removes tracking parts, such as utm_ and fbclid, from a web link you copy. To put the original back, click the alert, or right-click the notch within a minute.";
-"links.privacy" = "Notch reads what you copied only when macOS says it looks like a web link, changes it only when there is something to remove, and sends nothing anywhere.";
-"links.permission" = "macOS may ask whether Notch can use the clipboard: choose Allow Paste. To stop being asked, open System Settings › Privacy & Security › Paste from Other Apps and set Notch to Allow. Notch appears there after macOS has asked once.";
-"links.refused" = "macOS is not letting Notch read the clipboard, so links are not cleaned.";
+"links.privacy" = "YallaNotch reads what you copied only when macOS says it looks like a web link, changes it only when there is something to remove, and sends nothing anywhere.";
+"links.permission" = "macOS may ask whether YallaNotch can use the clipboard: choose Allow Paste. To stop being asked, open System Settings › Privacy & Security › Paste from Other Apps and set YallaNotch to Allow. YallaNotch appears there after macOS has asked once.";
+"links.refused" = "macOS is not letting YallaNotch read the clipboard, so links are not cleaned.";
 "links.openSettings" = "Open Clipboard Privacy Settings…";
 "tab.music" = "Music";
 "tab.timer" = "Timer";
@@ -64,7 +64,7 @@
 "tab.quickSettings" = "Quick settings";
 "about.version" = "Version %@";
 "about.licence" = "%@ licence";
-"about.licence.missing" = "The licence text is missing from this copy of Notch.";
+"about.licence.missing" = "The licence text is missing from this copy of YallaNotch.";
 "menu.file" = "File";
 "menu.close" = "Close Window";
 "menu.edit" = "Edit";

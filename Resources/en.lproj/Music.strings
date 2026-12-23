@@ -1,7 +1,7 @@
 "tab.title" = "Music";
 "empty.title" = "Nothing is playing";
 "unavailable.title" = "Can’t read what’s playing";
-"unavailable.detail" = "The part of Notch that reads it keeps stopping.";
+"unavailable.detail" = "The part of YallaNotch that reads it keeps stopping.";
 "unavailable.retry" = "Try again";
 "control.play" = "Play";
 "control.pause" = "Pause";

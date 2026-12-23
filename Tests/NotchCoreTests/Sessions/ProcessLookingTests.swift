@@ -29,6 +29,13 @@ struct ProcessLookingTests {
         return try #require(SystemProcesses().facts(of: process.processIdentifier))
     }
 
+    /// Not `waitUntilExit()`, which waits on the run loop of its thread: after an `await` that can be
+    /// another thread than the one that started the process, and the end is then sometimes missed.
+    private func waitForEnd(of process: Process) async throws {
+        for _ in 0..<250 where process.isRunning { try await Task.sleep(for: .milliseconds(20)) }
+        try #require(!process.isRunning)
+    }
+
     @Test func readsAChildOfItsOwn() async throws {
         let box = try SessionSandbox()
         defer { box.remove() }
@@ -90,7 +97,7 @@ struct ProcessLookingTests {
                 pid: pid, stop: stop)
             #expect(await stopper.stop(row) == expected)
         }
-        claude.waitUntilExit()
+        try await waitForEnd(of: claude)
         #expect(claude.terminationReason == .uncaughtSignal && claude.terminationStatus == SIGTERM)
         #expect(other.isRunning)
     }
