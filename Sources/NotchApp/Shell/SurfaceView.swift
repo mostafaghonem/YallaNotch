@@ -138,6 +138,9 @@ struct SurfaceView: View {
         // After the animation above: the frame moves with the surface.
         .frame(width: surface.width, height: surface.height, alignment: .top)
         .clipShape(outline(state, theme: theme(state == .expanded ? host.settings.theme : .black)))
+        // This layer covers the whole surface: it must never stand between the mouse and the tab.
+        // Closed, the mouse is `HitRegion`'s business.
+        .allowsHitTesting(state == .expanded && model.alert?.takesClickInOpenPanel == true)
     }
 
     private func strip(_ alert: NotchAlert, isOpen: Bool) -> some View {
