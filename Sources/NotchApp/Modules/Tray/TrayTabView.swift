@@ -6,8 +6,9 @@ struct TrayTabView: View {
     let module: TrayModule
     @Environment(\.theme) private var theme
 
-    static let thumbnailSide: CGFloat = 52
-    private static let rowHeight: CGFloat = 96
+    static let thumbnailSide: CGFloat = 72
+    /// What the footer and the space around the two leave.
+    private static let rowHeight = Theme.Metrics.contentSize.height - footerHeight - 8
     private static let footerHeight: CGFloat = 26
 
     var body: some View {
@@ -22,7 +23,7 @@ struct TrayTabView: View {
                 }
             }
             airDrop
-                .frame(width: 112)
+                .frame(width: 144)
         }
         .padding(.horizontal, Theme.Metrics.contentInset)
         .padding(.vertical, 2)

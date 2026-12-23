@@ -59,6 +59,9 @@
 "tab.tasks" = "المهام";
 "tab.prayer" = "مواقيت الصلاة";
 "tab.sessions" = "جلسات الذكاء الاصطناعي";
+"tab.clipboard" = "الحافظة";
+"tab.notes" = "الملاحظات";
+"tab.quickSettings" = "الإعدادات السريعة";
 "about.version" = "الإصدار %@";
 "about.licence" = "رخصة %@";
 "about.licence.missing" = "نص الرخصة غير موجود في هذه النسخة من Notch.";

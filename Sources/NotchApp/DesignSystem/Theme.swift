@@ -6,15 +6,25 @@ nonisolated struct Theme: Sendable {
     let surface: Color
     let card: Color
     let cardStroke: Color
+    /// The fill of a button or field on a card, and of the others beside a chosen one.
+    let control: Color
     /// The fill of the chosen one of a set, and the ring Increase Contrast draws around it.
     let selection: Color
     let selectionStroke: Color?
     let textPrimary: Color
     let textSecondary: Color
+    /// The accent as text, a symbol, a focus ring or an outline.
     let accent: Color
+    /// The accent as a fill, the text on it, and the edge it needs where it has none of its own.
+    let accentFill: Color
+    let onAccent: Color
+    let accentFillStroke: Color?
     let positive: Color
     let warning: Color
     let critical: Color
+    private let pink: Color
+    private let purple: Color
+    private let blue: Color
     let cardRadius: CGFloat = 14
     let surfaceRadius: CGFloat = 28
     /// The surface is drawn on the system glass material, under `surface` at `surfaceOpacity`.
@@ -28,18 +38,38 @@ nonisolated struct Theme: Sendable {
         let glass = palette.surfaceOpacity < 1 && !reduceTransparency
         surface = Color(palette.surface)
         card = glass ? Color(palette.textPrimary).opacity(palette.cardWash) : Color(palette.card)
+        control = glass ? Color(palette.textPrimary).opacity(palette.controlWash) : Color(palette.control)
         selection = glass ? Color(palette.textPrimary).opacity(palette.selectionWash) : Color(palette.selection)
-        cardStroke = Color(palette.cardStroke)
+        // A stroke of the card's own solid colour would show as an edge on glass.
+        cardStroke = glass && palette.cardStroke == palette.card ? .clear : Color(palette.cardStroke)
         selectionStroke = palette.selectionStroke.map(Color.init)
         textPrimary = Color(palette.textPrimary)
         textSecondary = Color(palette.textSecondary)
         accent = Color(palette.accent)
+        accentFill = Color(palette.accentFill)
+        onAccent = Color(palette.onAccent)
+        accentFillStroke = palette.accentFillStroke.map(Color.init)
+        pink = Color(palette.tint(.pink))
+        purple = Color(palette.tint(.purple))
+        blue = Color(palette.tint(.blue))
         positive = Color(palette.positive)
         warning = Color(palette.warning)
         critical = Color(palette.critical)
         isGlass = glass
         surfaceOpacity = glass ? palette.surfaceOpacity : 1
         colorScheme = id == .white ? .light : .dark
+    }
+
+    /// The colour of a feature: see `ThemeTint`.
+    func tint(_ tint: ThemeTint) -> Color {
+        switch tint {
+        case .yellow: accent
+        case .green: positive
+        case .orange: warning
+        case .pink: pink
+        case .purple: purple
+        case .blue: blue
+        }
     }
 
     func color(for tint: AlertTint) -> Color {
@@ -82,13 +112,13 @@ nonisolated struct Theme: Sendable {
     enum Metrics {
         /// What a tab view fills. The surface's visible edges are 2 pt outside it, so content
         /// keeps `contentInset` from its sides.
-        static let contentSize = CGSize(width: 648, height: 132)
+        static let contentSize = SurfaceLayout.contentSize
         static let contentInset: CGFloat = 14
         /// Between the header row and the content.
         static let contentTop: CGFloat = 4
         static let cardSpacing: CGFloat = 8
         static let cardPadding: CGFloat = 12
-        static let cardWidth: ClosedRange<CGFloat> = 120...220
+        static let cardWidth: ClosedRange<CGFloat> = 120...260
         /// The height of the control row of a card on Home, so that neighbouring rows line up.
         static let cardControlHeight: CGFloat = 30
         static let surfaceTopRadius: (closed: CGFloat, expanded: CGFloat) = (8, 14)

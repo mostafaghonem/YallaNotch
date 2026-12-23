@@ -51,10 +51,15 @@ struct TabBar: View {
         if let count {
             Text(count, format: .number)
                 .font(Theme.Fonts.detailEmphasis.monospacedDigit())
-                .foregroundStyle(theme.surface)
+                .foregroundStyle(theme.onAccent)
                 .padding(.horizontal, 4)
                 .frame(minWidth: 15, minHeight: 15)
-                .background(theme.accent, in: Capsule())
+                .background(theme.accentFill, in: Capsule())
+                .overlay {
+                    if let edge = theme.accentFillStroke {
+                        Ring(width: 1).fill(edge, style: FillStyle(eoFill: true))
+                    }
+                }
                 .offset(x: 13, y: -3)
         }
     }

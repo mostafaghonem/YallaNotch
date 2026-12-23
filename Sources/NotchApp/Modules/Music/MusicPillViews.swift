@@ -27,12 +27,12 @@ struct MusicPillBars: View {
         let isPlaying = music.track?.isPlaying ?? false
         Group {
             if isPlaying && !reduceMotion && music.fixedDate == nil {
-                MovingBars(color: theme.accent)
+                MovingBars(color: theme.tint(.green))
             } else {
                 HStack(spacing: MovingBars.spacing) {
                     ForEach(Array((isPlaying ? Self.playing : Self.paused).enumerated()), id: \.offset) { bar in
                         Capsule()
-                            .fill(isPlaying ? theme.accent : theme.textSecondary)
+                            .fill(isPlaying ? theme.tint(.green) : theme.textSecondary)
                             .frame(width: MovingBars.barWidth, height: MovingBars.height * bar.element)
                     }
                 }

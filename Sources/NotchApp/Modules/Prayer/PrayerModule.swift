@@ -8,7 +8,7 @@ import SwiftUI
 @Observable
 final class PrayerModule: NotchModule {
     let id = ModuleID.prayer
-    let tab: ModuleTab? = ModuleTab(symbol: "moon.stars", titleKey: "tab.title", table: "Prayer")
+    let tab: ModuleTab? = ModuleTab(symbol: "moon.stars", titleKey: "tab.title", table: "Prayer", tint: .green)
 
     /// Changed only by `refresh`, so that everything which reads them hears of it.
     private(set) var status: PrayerStatus

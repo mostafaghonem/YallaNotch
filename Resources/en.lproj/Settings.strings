@@ -59,6 +59,9 @@
 "tab.tasks" = "Tasks";
 "tab.prayer" = "Prayer times";
 "tab.sessions" = "AI sessions";
+"tab.clipboard" = "Clipboard";
+"tab.notes" = "Notes";
+"tab.quickSettings" = "Quick settings";
 "about.version" = "Version %@";
 "about.licence" = "%@ licence";
 "about.licence.missing" = "The licence text is missing from this copy of Notch.";

@@ -6,7 +6,7 @@ import SwiftUI
 @Observable
 final class CalendarModule: NotchModule {
     let id = ModuleID.calendar
-    let tab: ModuleTab? = ModuleTab(symbol: "calendar", titleKey: "tab.title", table: "Calendar")
+    let tab: ModuleTab? = ModuleTab(symbol: "calendar", titleKey: "tab.title", table: "Calendar", tint: .purple)
 
     /// Read when the app starts and whenever the tab is shown.
     private(set) var access = CalendarAccess.notAsked

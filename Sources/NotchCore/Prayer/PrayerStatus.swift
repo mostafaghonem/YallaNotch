@@ -13,6 +13,8 @@ public struct PrayerStatus: Equatable, Sendable {
 
     /// The six times of the day, or nil where the sun gives none.
     public let rows: [Row]?
+    /// The last prayer whose time has come, looked for today and then yesterday, nil on a day without times.
+    public let previous: PrayerMoment?
     /// The next prayer, nil on a day without times.
     public let next: PrayerMoment?
     /// The first moment after this one at which anything here, the pill or the words of the
@@ -20,6 +22,8 @@ public struct PrayerStatus: Equatable, Sendable {
     public let nextChange: Date
 
     public init(calculator: PrayerCalculator, city: PrayerCity, at now: Date) {
+        // Nil on a day without times, as the next prayer is, even when yesterday had some.
+        previous = calculator.day(containing: now) == nil ? nil : calculator.latest(at: now)
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = city.timeZone
         let today = calendar.dateInterval(of: .day, for: now)
@@ -51,5 +55,13 @@ public struct PrayerStatus: Equatable, Sendable {
         let changes = [next.date.addingTimeInterval(-3600), next.date.addingTimeInterval(-1800), next.date]
             + moments.map(\.date) + [endOfDay]
         nextChange = changes.filter { $0 > now }.min() ?? endOfDay
+    }
+
+    /// The part of the time from `previous` to `next` still to come at `now`, from 1 right after the
+    /// earlier prayer to 0 at the later one. Clamped, because a clock set back or forward can put `now` outside.
+    public func share(at now: Date) -> Double? {
+        guard let previous, let next, previous.date < next.date else { return nil }
+        let span = next.date.timeIntervalSince(previous.date)
+        return min(1, max(0, next.date.timeIntervalSince(now) / span))
     }
 }

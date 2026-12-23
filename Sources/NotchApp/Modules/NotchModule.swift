@@ -5,6 +5,8 @@ struct ModuleTab {
     let symbol: String
     let titleKey: String
     let table: String
+    /// The feature's own colour.
+    let tint: ThemeTint
 }
 
 struct ModulePill {
@@ -53,7 +55,7 @@ protocol NotchModule: AnyObject {
     /// An alert was clicked, of any module. True means this module dealt with it: the alert goes and
     /// the surface stays closed. Answer true only for your own alerts.
     func alertClicked(_ alert: NotchAlert) -> Bool
-    func makeTabView() -> AnyView           // fills 648 x 132 pt
+    func makeTabView() -> AnyView           // fills Theme.Metrics.contentSize
     func start()
     func stop()
     func tabVisibilityChanged(_ visible: Bool)

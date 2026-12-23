@@ -7,7 +7,7 @@ struct PrayerTabView: View {
     let module: PrayerModule
     @Environment(\.theme) private var theme
 
-    private static let countdownWidth: CGFloat = 184
+    private static let countdownWidth: CGFloat = 212
 
     var body: some View {
         Group {
@@ -15,7 +15,7 @@ struct PrayerTabView: View {
                 HStack(spacing: 10) {
                     countdown(to: next)
                         .frame(width: Self.countdownWidth, alignment: .leading)
-                    HStack(spacing: 2) {
+                    HStack(spacing: 4) {
                         ForEach(rows, id: \.moment.prayer, content: column)
                     }
                 }
@@ -82,7 +82,7 @@ struct PrayerTabView: View {
         let colour = row.isNext || !isQuiet ? theme.textPrimary : theme.textSecondary
         let shape = RoundedRectangle(cornerRadius: theme.cardRadius, style: .continuous)
         let marker = row.isNext ? module.text(row.isTomorrow ? "row.tomorrow" : "row.next") : nil
-        return VStack(spacing: 4) {
+        return VStack(spacing: 8) {
             Text(module.name(prayer))
                 .font(row.isNext ? Theme.Fonts.emphasis : prayer.isPrayer ? Theme.Fonts.body : Theme.Fonts.detail)
             Text(module.time(row.moment.date))
@@ -90,14 +90,14 @@ struct PrayerTabView: View {
             // Keeps its line when empty, so that the columns stay level.
             Text(marker ?? " ")
                 .font(Theme.Fonts.detailEmphasis)
-                .foregroundStyle(theme.accent)
+                .foregroundStyle(theme.tint(.green))
         }
         .foregroundStyle(colour)
         .lineLimit(1)
         .minimumScaleFactor(0.8)
         .padding(.horizontal, 2)
         .frame(maxWidth: .infinity)
-        .frame(height: 76)
+        .frame(height: 108)
         .background(row.isNext ? theme.selection : .clear, in: shape)
         .overlay {
             if row.isNext, let ring = theme.selectionStroke {

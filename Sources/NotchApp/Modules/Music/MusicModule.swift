@@ -13,7 +13,7 @@ final class MusicModule: NotchModule {
     }
 
     let id = ModuleID.music
-    let tab: ModuleTab? = ModuleTab(symbol: "music.note", titleKey: "tab.title", table: "Music")
+    let tab: ModuleTab? = ModuleTab(symbol: "music.note", titleKey: "tab.title", table: "Music", tint: .green)
 
     /// Nil when nothing is playing.
     private(set) var track: NowPlayingState?
