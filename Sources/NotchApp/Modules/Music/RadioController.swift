@@ -95,6 +95,8 @@ extension RadioPlayer.Report {
         case .started: .started(attempt: attempt)
         case .stalled: .stalled(attempt: attempt)
         case .failed: .failed(attempt: attempt)
+        // Only the player now open can say so: a closed one says nothing.
+        case .paused: .stop
         }
     }
 }

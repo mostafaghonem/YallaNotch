@@ -5,6 +5,8 @@ import AVFoundation
 final class RadioPlayer {
     enum Report {
         case started, stalled, failed
+        /// Paused from outside, by a media key or a device that went away.
+        case paused
     }
 
     private let player: AVPlayer
@@ -13,6 +15,8 @@ final class RadioPlayer {
     private var observations: [NSKeyValueObservation] = []
     private var observers: [any NSObjectProtocol] = []
     private var hasStarted = false
+    private var hasEnded = false
+    private var pauseCheck: Task<Void, Never>?
 
     var volume: Float {
         get { player.volume }
@@ -36,6 +40,8 @@ final class RadioPlayer {
 
     /// Ends the connection before it returns, so that quitting the app leaves nothing open.
     func close() {
+        pauseCheck?.cancel()
+        pauseCheck = nil
         observations.forEach { $0.invalidate() }
         observations = []
         observers.forEach { NotificationCenter.default.removeObserver($0) }
@@ -57,7 +63,10 @@ final class RadioPlayer {
         for name in [AVPlayerItem.didPlayToEndTimeNotification, AVPlayerItem.failedToPlayToEndTimeNotification] {
             observers.append(NotificationCenter.default.addObserver(forName: name, object: item, queue: .main) {
                 [weak self] _ in
-                MainActor.assumeIsolated { self?.report(.failed) }
+                MainActor.assumeIsolated {
+                    self?.hasEnded = true
+                    self?.report(.failed)
+                }
             })
         }
     }
@@ -72,6 +81,21 @@ final class RadioPlayer {
             report(.started)
         } else if player.timeControlStatus == .waitingToPlayAtSpecifiedRate && hasStarted {
             report(.stalled)
+        } else if player.timeControlStatus == .paused && hasStarted {
+            checkPause()
+        }
+    }
+
+    /// Nothing here pauses a player it keeps, so a pause is the owner's. A stream the server closes
+    /// pauses it too, sometimes before saying so: hence the second's wait.
+    private func checkPause() {
+        pauseCheck?.cancel()
+        pauseCheck = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled, let self, !observations.isEmpty, player.timeControlStatus == .paused,
+                item.status != .failed, !hasEnded
+            else { return }
+            report(.paused)
         }
     }
 }
