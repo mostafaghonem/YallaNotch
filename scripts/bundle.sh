@@ -68,9 +68,9 @@ sign() {
 
 # Inside out: the app's signature covers the framework's.
 sign "$app/Contents/Frameworks/MediaRemoteAdapter.framework"
-# The hardened runtime keeps other code out of a process that may read the calendar and use the
-# camera, and it then needs the two entitlements. The framework is loaded by /usr/bin/perl, not by
-# the app, so the app's library validation does not apply to it.
+# The hardened runtime keeps other code out of a process that may read the calendar, use the camera
+# and send Apple events to System Events, and it then needs the three entitlements. The framework is
+# loaded by /usr/bin/perl, not by the app, so the app's library validation does not apply to it.
 sign --options runtime --entitlements Support/Notch.entitlements "$app"
 codesign --verify --deep --strict "$app"
 echo "built $app ($config)"
