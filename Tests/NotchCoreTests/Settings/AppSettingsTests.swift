@@ -19,7 +19,7 @@ struct AppSettingsTests {
     private let keys = [
         "settings.theme", "settings.language", "settings.opensOnHover",
         "settings.showsOnAllDisplays", "settings.disabledPills", "settings.disabledAlerts",
-        "settings.hiddenTabs", "settings.linkCleaned",
+        "settings.hiddenTabs", "settings.linkCleaned", "settings.keepsClipboard",
     ]
 
     private func expectDefaultValues(_ settings: AppSettings) {
@@ -32,6 +32,7 @@ struct AppSettingsTests {
         #expect(settings.disabledAlerts == [.linkCleaned])
         #expect(!settings.isOn(.linkCleaned))
         #expect(!settings.clipboardAccessRefused)
+        #expect(!settings.keepsClipboard)
         #expect(settings.hiddenTabs == [])
     }
 
@@ -39,6 +40,22 @@ struct AppSettingsTests {
         try withDefaults { defaults in
             expectDefaultValues(AppSettings(defaults: defaults))
             for key in keys { #expect(defaults.object(forKey: key) == nil) }
+        }
+    }
+
+    @Test func theRadioVolumeIsKeptBetweenNoneAndFull() throws {
+        try withDefaults { defaults in
+            let settings = AppSettings(defaults: defaults)
+            #expect(settings.radioVolume == 0.7)
+            #expect(defaults.object(forKey: "settings.radio.volume") == nil)
+            settings.radioVolume = 0.25
+            #expect(AppSettings(defaults: defaults).radioVolume == 0.25)
+            settings.radioVolume = 4
+            #expect(settings.radioVolume == 1)
+            settings.radioVolume = -1
+            #expect(AppSettings(defaults: defaults).radioVolume == 0)
+            defaults.set("loud", forKey: "settings.radio.volume")
+            #expect(AppSettings(defaults: defaults).radioVolume == 0.7)
         }
     }
 
@@ -52,6 +69,7 @@ struct AppSettingsTests {
             settings.disabledPills = [.music]
             settings.disabledAlerts = [.lowBattery, .charging]
             settings.hiddenTabs = [.tray, .camera]
+            settings.keepsClipboard = true
 
             #expect(defaults.string(forKey: "settings.theme") == "glass")
             #expect(defaults.string(forKey: "settings.language") == "arabic")
@@ -62,6 +80,7 @@ struct AppSettingsTests {
             #expect(defaults.stringArray(forKey: "settings.hiddenTabs") == ["camera", "tray"])
 
             let reloaded = AppSettings(defaults: defaults)
+            #expect(reloaded.keepsClipboard)
             #expect(reloaded.theme == .glass)
             #expect(reloaded.language == .arabic)
             #expect(!reloaded.opensOnHover)
@@ -112,12 +131,16 @@ struct AppSettingsTests {
     }
 
     @Test func everyTabButHomeAndTheTablessBatteryHasASwitch() {
-        #expect(ModuleID.hideableTabs == [.music, .timer, .calendar, .tray, .camera, .tasks, .prayer, .sessions])
+        #expect(ModuleID.hideableTabs == [
+            .music, .timer, .calendar, .tasks, .prayer, .tray, .clipboard, .notes, .camera, .sessions, .quickSettings,
+        ])
+        #expect(Set(ModuleID.hideableTabs) == Set(ModuleID.allCases).subtracting([.home, .battery, .links]))
     }
 
     @Test func choicesAreInTheirDeclaredOrder() {
         #expect(ModuleID.allCases == [
             .home, .music, .timer, .calendar, .tray, .camera, .battery, .tasks, .prayer, .sessions, .links,
+            .clipboard, .notes, .quickSettings,
         ])
         #expect(ThemeID.allCases == [.black, .white, .glass])
         #expect(LanguageChoice.allCases == [.system, .english, .arabic])

@@ -41,13 +41,12 @@ private struct AgendaView: View {
     let agenda: Agenda
     @Environment(\.theme) private var theme
 
-    private static let stripWidth: CGFloat = 278
+    private static let stripWidth: CGFloat = 320
 
     var body: some View {
         let day = agenda.day(selected: module.selection, calendar: module.calendar)
         HStack(spacing: 14) {
-            // Level with the list: the date beside the first row, the strip ending with the third.
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 14) {
                 Text(day.start.formatted(module.format.weekday(.wide).day().month(.wide)))
                     .font(Theme.Fonts.title)
                     .lineLimit(1)
@@ -56,9 +55,8 @@ private struct AgendaView: View {
                     .accessibilityAddTraits(.isHeader)
                 strip(selected: day)
             }
-            .padding(.top, 8)
             .frame(width: Self.stripWidth)
-            .frame(maxHeight: .infinity, alignment: .top)
+            .frame(maxHeight: .infinity)
             if day.items.isEmpty {
                 Text(module.text(emptyKey(day)))
                     .font(Theme.Fonts.body)
@@ -91,7 +89,7 @@ private struct AgendaView: View {
         Button {
             module.selection = AgendaDay.selection(of: day.start, calendar: module.calendar)
         } label: {
-            VStack(spacing: 4) {
+            VStack(spacing: 8) {
                 ViewThatFits(in: .horizontal) {
                     Text(day.start.formatted(module.format.weekday(.abbreviated)))
                     Text(day.start.formatted(module.format.weekday(.narrow)))
@@ -108,7 +106,7 @@ private struct AgendaView: View {
                     .frame(width: 5, height: 5)
             }
             .lineLimit(1)
-            .frame(width: 38, height: 72)
+            .frame(width: 44, height: 92)
         }
         .buttonStyle(.notch(isSelected ? .selected : .plain))
         .accessibilityLabel(day.start.formatted(module.format.weekday(.wide).day().month(.wide).year()))
@@ -120,8 +118,7 @@ private struct AgendaView: View {
     }
 }
 
-/// Rows of two lines. Three fit and half of a fourth shows, and arrows in the margin say which way
-/// there is more.
+/// Rows of two lines. Four fill the height, and arrows in the margin say which way there is more.
 private struct EventList: View {
     let module: CalendarModule
     let agenda: Agenda
@@ -129,7 +126,7 @@ private struct EventList: View {
     @Environment(\.theme) private var theme
     @State private var more = More()
 
-    private static let rowHeight: CGFloat = 36
+    private static let rowHeight: CGFloat = 37
 
     private struct More: Equatable {
         var above = false
@@ -140,7 +137,7 @@ private struct EventList: View {
         HStack(spacing: 4) {
             ScrollViewReader { proxy in
                 ScrollView {
-                    VStack(spacing: 2) {
+                    VStack(spacing: 4) {
                         ForEach(day.items) { item in
                             row(item).id(item.id)
                         }
@@ -201,7 +198,7 @@ private struct EventList: View {
                 if isCurrent, let state {
                     Text(state)
                         .font(Theme.Fonts.detailEmphasis)
-                        .foregroundStyle(theme.accent)
+                        .foregroundStyle(theme.positive)
                         .layoutPriority(1)
                 }
             }

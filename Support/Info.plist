@@ -29,6 +29,20 @@
     <string>26.0</string>
     <key>LSUIElement</key>
     <true/>
+    <key>NSAppTransportSecurity</key>
+    <dict>
+        <key>NSExceptionDomains</key>
+        <dict>
+            <!-- The Quran radio's stream redirects to a plain http server of this domain. -->
+            <key>radiojar.com</key>
+            <dict>
+                <key>NSExceptionAllowsInsecureHTTPLoads</key>
+                <true/>
+                <key>NSIncludesSubdomains</key>
+                <true/>
+            </dict>
+        </dict>
+    </dict>
     <key>NSCalendarsFullAccessUsageDescription</key>
     <string>Notch shows your upcoming events. It only reads your calendar and never changes it.</string>
     <key>NSCameraUseContinuityCameraDeviceType</key>

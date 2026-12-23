@@ -54,6 +54,17 @@ public struct ClipboardHistory: Equatable, Sendable {
         return true
     }
 
+    /// Brings back what "Clear" removed, each by its date. What was copied since stays, the same
+    /// content is not brought back twice, and the limits drop the oldest first.
+    public mutating func restore(_ removed: [ClipboardEntry]) {
+        for entry in removed where !entries.contains(where: { $0.id == entry.id || $0.sameContent(as: entry) }) {
+            place(entry)
+        }
+        while exceedsLimits, !otherItems.isEmpty {
+            otherItems.removeLast()
+        }
+    }
+
     public mutating func remove(_ id: ClipboardEntry.ID) {
         pinnedItems.removeAll { $0.id == id }
         otherItems.removeAll { $0.id == id }
@@ -121,7 +132,8 @@ public struct ClipboardHistory: Equatable, Sendable {
 
     /// Whether `other` is the cleaned form of `entry`, or `entry` the cleaned form of `other`.
     private func isCleanedSibling(_ other: ClipboardEntry, of entry: ClipboardEntry) -> Bool {
-        guard let text = entry.fullText, let otherText = other.fullText else { return false }
+        // Only links, so that large texts are not decoded and walked through for nothing.
+        guard entry.kind == .link, other.kind == .link, let text = entry.fullText, let otherText = other.fullText else { return false }
         return LinkCleaner.clean(otherText) == text || LinkCleaner.clean(text) == otherText
     }
 

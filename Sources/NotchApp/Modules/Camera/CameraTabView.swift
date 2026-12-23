@@ -7,7 +7,7 @@ struct CameraTabView: View {
     let module: CameraModule
     @Environment(\.theme) private var theme
 
-    private static let pictureSize = CGSize(width: 288, height: Theme.Metrics.contentSize.height)
+    private static let pictureSize = CGSize(width: 360, height: Theme.Metrics.contentSize.height)
     private static let pickerWidth =
         (Theme.Metrics.contentSize.width - pictureSize.width) / 2 - Theme.Metrics.contentInset
         - Theme.Metrics.cardSpacing

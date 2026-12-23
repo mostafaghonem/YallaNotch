@@ -12,27 +12,41 @@ struct MusicPillArtwork: View {
     }
 }
 
-/// The pill's trailing side. The bars say only that something is playing: they move on their own
-/// and do not measure the sound.
+/// The pill's trailing side.
 struct MusicPillBars: View {
+    let music: MusicModule
+
+    var body: some View {
+        let isPlaying = music.track?.isPlaying ?? false
+        PillBars(
+            isPlaying: isPlaying, isStill: music.fixedDate != nil,
+            label: music.l10n(isPlaying ? "pill.playing" : "pill.paused", table: "Music"))
+    }
+}
+
+/// The bars say only that something is playing: they move on their own and do not measure the
+/// sound.
+struct PillBars: View {
     /// Of the full height, as the bars stand when still.
     private static let playing: [CGFloat] = [0.5, 1, 0.65, 0.85]
     private static let paused: [CGFloat] = [0.4, 0.65, 0.45, 0.55]
 
-    let music: MusicModule
+    let isPlaying: Bool
+    /// In snapshots.
+    let isStill: Bool
+    let label: String
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.theme) private var theme
 
     var body: some View {
-        let isPlaying = music.track?.isPlaying ?? false
         Group {
-            if isPlaying && !reduceMotion && music.fixedDate == nil {
-                MovingBars(color: theme.accent)
+            if isPlaying && !reduceMotion && !isStill {
+                MovingBars(color: theme.tint(.green))
             } else {
                 HStack(spacing: MovingBars.spacing) {
                     ForEach(Array((isPlaying ? Self.playing : Self.paused).enumerated()), id: \.offset) { bar in
                         Capsule()
-                            .fill(isPlaying ? theme.accent : theme.textSecondary)
+                            .fill(isPlaying ? theme.tint(.green) : theme.textSecondary)
                             .frame(width: MovingBars.barWidth, height: MovingBars.height * bar.element)
                     }
                 }
@@ -40,7 +54,7 @@ struct MusicPillBars: View {
         }
         .frame(width: MovingBars.width, height: MovingBars.height)
         .accessibilityElement()
-        .accessibilityLabel(music.l10n(isPlaying ? "pill.playing" : "pill.paused", table: "Music"))
+        .accessibilityLabel(label)
     }
 }
 

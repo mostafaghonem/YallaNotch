@@ -27,26 +27,26 @@ struct HitRegionTests {
         #expect(!contains(state, 735, 958))
     }
 
-    // Expanded surface: x 395...1075, y 768...956. Tab bar: x 575...895, y 726...760.
+    // Expanded surface: x 305...1165, y 740...956. Tab bar: x 485...985, y 698...732.
     @Test func expandedSurfaceIsOutsetTenOnSidesAndBottom() {
-        #expect(contains(.expanded, 385, 900))
-        #expect(!contains(.expanded, 384, 900))
-        #expect(contains(.expanded, 1085, 900))
-        #expect(!contains(.expanded, 1086, 900))
-        #expect(contains(.expanded, 400, 758))
-        #expect(!contains(.expanded, 400, 757))
+        #expect(contains(.expanded, 295, 900))
+        #expect(!contains(.expanded, 294, 900))
+        #expect(contains(.expanded, 1175, 900))
+        #expect(!contains(.expanded, 1176, 900))
+        #expect(contains(.expanded, 310, 730))
+        #expect(!contains(.expanded, 310, 729))
     }
 
     @Test func expandedTabBarIsOutsetTenAndJoinedAcrossTheGap() {
-        for y in stride(from: CGFloat(760), through: 768, by: 1) {
+        for y in stride(from: CGFloat(732), through: 740, by: 1) {
             #expect(contains(.expanded, 735, y))
         }
-        #expect(contains(.expanded, 565, 740))
-        #expect(!contains(.expanded, 564, 740))
-        #expect(contains(.expanded, 905, 740))
-        #expect(!contains(.expanded, 906, 740))
-        #expect(contains(.expanded, 735, 716))
-        #expect(!contains(.expanded, 735, 715))
+        #expect(contains(.expanded, 475, 712))
+        #expect(!contains(.expanded, 474, 712))
+        #expect(contains(.expanded, 995, 712))
+        #expect(!contains(.expanded, 996, 712))
+        #expect(contains(.expanded, 735, 688))
+        #expect(!contains(.expanded, 735, 687))
     }
 
     @Test func secondDisplayTopRowCountsAsInside() {
