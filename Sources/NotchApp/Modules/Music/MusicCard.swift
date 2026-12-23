@@ -1,10 +1,5 @@
 import SwiftUI
 
-extension Theme.Metrics {
-    /// The height of the control row of a card on Home, so that neighbouring rows line up.
-    static let cardControlHeight: CGFloat = 30
-}
-
 /// The card on Home. A click on it opens the tab; the controls are beside that button, not in it.
 struct MusicCard: View {
     let music: MusicModule
