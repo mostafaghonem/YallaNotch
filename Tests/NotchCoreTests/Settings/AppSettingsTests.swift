@@ -43,6 +43,22 @@ struct AppSettingsTests {
         }
     }
 
+    @Test func theRadioVolumeIsKeptBetweenNoneAndFull() throws {
+        try withDefaults { defaults in
+            let settings = AppSettings(defaults: defaults)
+            #expect(settings.radioVolume == 0.7)
+            #expect(defaults.object(forKey: "settings.radio.volume") == nil)
+            settings.radioVolume = 0.25
+            #expect(AppSettings(defaults: defaults).radioVolume == 0.25)
+            settings.radioVolume = 4
+            #expect(settings.radioVolume == 1)
+            settings.radioVolume = -1
+            #expect(AppSettings(defaults: defaults).radioVolume == 0)
+            defaults.set("loud", forKey: "settings.radio.volume")
+            #expect(AppSettings(defaults: defaults).radioVolume == 0.7)
+        }
+    }
+
     @Test func everyPropertyPersistsUnderItsKey() throws {
         try withDefaults { defaults in
             let settings = AppSettings(defaults: defaults)

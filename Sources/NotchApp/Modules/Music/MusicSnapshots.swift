@@ -53,7 +53,37 @@ extension MusicModule: SnapshotProviding {
             return SnapshotScene.expanded(context: context, modules: [home, module], tab: .home)
         }
 
+        /// The radio's page, card and pill in the state that `events` lead to.
+        func station(_ events: [RadioState.Event], track: NowPlayingState? = nil) -> MusicModule {
+            .fixture(context: context, track: track, page: .radio, radio: events, date: date)
+        }
+        let live: [RadioState.Event] = [.play, .started(attempt: 1)]
+        // Every try fails, the first and the five after it.
+        let gaveUp = [.play] + (1...5).flatMap { [RadioState.Event.failed(attempt: $0), .tick] }
+            + [.failed(attempt: 6)]
+        let offline = [.play, .network(isUp: false)] + gaveUp.dropFirst()
+        func increasedContrast(_ name: String, _ view: AnyView) -> (name: String, view: AnyView) {
+            let forced = ForcedAccessibility(increasedContrast: true)
+            return ("contrast-\(name)", AnyView(view.environment(\.forcedAccessibility, forced)))
+        }
+
         return [
+            ("radio-tab-off", tab(station([]))),
+            ("radio-tab-connecting", tab(station([.play]))),
+            ("radio-tab-live", tab(station(live))),
+            ("radio-tab-reconnecting", tab(station([.play, .failed(attempt: 1)]))),
+            ("radio-tab-adhan", tab(station([.play, .adhanBegan]))),
+            ("radio-tab-offline", tab(station(offline))),
+            ("radio-tab-unreachable", tab(station(gaveUp))),
+            ("radio-card-live", card(station(live))),
+            ("radio-card-connecting", card(station([.play]))),
+            ("radio-card-offline", card(station(offline, track: night))),
+            ("radio-pill-live", SnapshotScene.closed(context: context, modules: [station(live)])),
+            ("radio-pill-unreachable", SnapshotScene.closed(context: context, modules: [station(gaveUp)])),
+            increasedContrast("radio-tab-live", tab(station(live))),
+            increasedContrast("radio-tab-offline", tab(station(offline))),
+            increasedContrast("radio-card-live", card(station(live))),
+            increasedContrast("music-tab-playing", tab(music(night))),
             ("music-tab-playing", tab(music(night))),
             ("music-tab-paused-long", tab(music(long))),
             ("music-tab-no-artwork", tab(music(night, artwork: nil))),
