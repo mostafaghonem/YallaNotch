@@ -54,11 +54,17 @@ struct SessionsTabView: View {
                             .frame(height: 22)
                     }
                     ForEach(module.rows) { row in
-                        if let question = module.board.stops.question, question.session.id == row.id {
-                            StopQuestionView(module: module, session: row.session)
-                        } else {
-                            SessionRowView(module: module, row: row)
+                        ZStack {
+                            if let question = module.board.stops.question, question.session.id == row.id {
+                                StopQuestionView(module: module, session: row.session)
+                            } else {
+                                SessionRowView(module: module, row: row)
+                            }
                         }
+                        // Around both, so that it is not lost when one takes the other's place.
+                        .background(HoverTracker(isHovered: Binding(
+                            get: { module.hovered == row.id },
+                            set: { module.hover(row.id, $0) })))
                     }
                 }
             }
@@ -185,9 +191,6 @@ private struct SessionRowView: View {
                 .padding(.trailing, Row.inset)
             }
         }
-        .background(HoverTracker(isHovered: Binding(
-            get: { module.hovered == row.id },
-            set: { module.hover(row.id, $0) })))
     }
 
     private var stateColour: Color {
@@ -200,7 +203,8 @@ private struct SessionRowView: View {
     }
 }
 
-/// A row turned into "Stop it?". Keep comes first and is where Return goes.
+/// A row turned into "Stop it?". Keep is where Return goes, and lies at the trailing end, where
+/// the stop button was: the second click of a double-click keeps the session.
 private struct StopQuestionView: View {
     let module: SessionsModule
     /// The row as it is now.
@@ -227,9 +231,11 @@ private struct StopQuestionView: View {
             .lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
+            .accessibilitySortPriority(2)
+            button(.stop, module.text("stop.confirm"), symbol: "stop.fill")
             button(.keep, module.text("stop.keep"))
                 .accessibilityFocused($isKeepSpoken)
-            button(.stop, module.text("stop.confirm"), symbol: "stop.fill")
+                .accessibilitySortPriority(1)
         }
         .padding(.horizontal, Row.inset)
         .frame(height: Row.height)
@@ -283,7 +289,8 @@ private struct StopKeys: NSViewRepresentable {
 private final class StopKeyView: NSView, PanelKeyboardInput {
     weak var module: SessionsModule?
 
-    override var acceptsFirstResponder: Bool { true }
+    /// Only under a question: otherwise the panel would count it as typing, and Escape would not close.
+    override var acceptsFirstResponder: Bool { module?.board.stops.question != nil }
     override var needsPanelToBecomeKey: Bool { false }
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
