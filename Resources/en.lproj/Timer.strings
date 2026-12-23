@@ -41,7 +41,8 @@
 "time.elapsed" = "Elapsed time";
 "setting.shortBreak" = "Short break";
 "setting.longBreak" = "Long break";
-"setting.sessions" = "Before long break";
+"setting.sessions" = "Sessions to long break";
+"setting.sessions.spoken" = "Sessions before the long break";
 "setting.focus" = "Focus";
 "setting.dailyGoal" = "Daily goal";
 "setting.noGoal" = "None";

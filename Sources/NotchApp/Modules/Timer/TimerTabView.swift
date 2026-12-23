@@ -76,9 +76,11 @@ struct TimerTabView: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(module.sessionName)
-        .accessibilityValue(module.text(
-            "session.number", number(engine.focusNumber), number(engine.pomodoro.sessionsBeforeLongBreak))
-            + ". " + module.text("session.done", number(engine.completedFocusCount)))
+        .accessibilityValue(module.context.l10n.joined([
+            module.text(
+                "session.number", number(engine.focusNumber), number(engine.pomodoro.sessionsBeforeLongBreak)),
+            module.text("session.done", number(engine.completedFocusCount)),
+        ]))
     }
 
     @ViewBuilder
@@ -237,7 +239,6 @@ struct TimerTabView: View {
                 } label: {
                     Text(minutes, format: .number.locale(locale))
                         .font((isSelected ? Theme.Fonts.emphasis : Theme.Fonts.body).monospacedDigit())
-                        .foregroundStyle(isSelected ? theme.tint(.orange) : theme.textPrimary)
                         .frame(width: 40, height: 26)
                 }
                 .buttonStyle(.notch(isSelected ? .selected : .control))
@@ -293,10 +294,11 @@ struct TimerTabView: View {
                 stepButton(setting, up: true, symbol: "plus", key: "action.more")
             }
         }
-        .frame(width: Self.stepperWidth)
+        // Its caption is the longest.
+        .frame(width: setting == .sessions ? Self.stepperWidth + 20 : Self.stepperWidth)
         .disabled(!isIdle)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(caption)
+        .accessibilityLabel(module.text(setting == .sessions ? "setting.sessions.spoken" : setting.captionKey))
         .accessibilityValue(value)
         .modifier(Adjustable(isOn: isIdle) { direction in
             module.perform { engine, _ in engine.step(setting, up: direction > 0) }

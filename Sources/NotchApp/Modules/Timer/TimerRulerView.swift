@@ -43,7 +43,8 @@ struct TimerRulerView: View {
             .gesture(dragging(width: width), isEnabled: isEditable)
         }
         .frame(height: Self.tickBottom + 4 + Self.marker.height)
-        .focusable(isEditable)
+        // Not by a click, which never takes the keyboard.
+        .focusable(isEditable, interactions: .activate)
         .onKeyPress(keys: [.leftArrow, .rightArrow, .downArrow, .upArrow], phases: [.down, .repeat]) { press in
             guard isEditable else { return .ignored }
             let step = press.modifiers.contains(.shift) ? 5 : 1

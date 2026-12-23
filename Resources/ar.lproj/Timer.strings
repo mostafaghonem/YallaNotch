@@ -41,7 +41,8 @@
 "time.elapsed" = "الوقت المنقضي";
 "setting.shortBreak" = "استراحة قصيرة";
 "setting.longBreak" = "استراحة طويلة";
-"setting.sessions" = "قبل الطويلة";
+"setting.sessions" = "جلسات قبل الطويلة";
+"setting.sessions.spoken" = "عدد الجلسات قبل الاستراحة الطويلة";
 "setting.focus" = "مدة التركيز";
 "setting.dailyGoal" = "هدف اليوم";
 "setting.noGoal" = "بلا";
