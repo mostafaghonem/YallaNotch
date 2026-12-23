@@ -200,12 +200,16 @@ public final class QuickSettingsModel {
         apply(next)
     }
 
-    /// Lets the assertion go at the end. Call it also after a wake and a change of the clock.
+    /// Lets the assertion go at the end. Call it also after a wake and a change of the clock. A clock
+    /// set back is clamped first, and the clamped end is kept, so that the tile and the header agree.
     public func expireIfDue() {
         var next = keepAwake
-        if next.expire(now: now()) {
+        let now = now()
+        next.clamp(now: now)
+        if next.expire(now: now) {
             apply(next)
         } else {
+            keepAwake = next
             scheduleEnd()
         }
     }
