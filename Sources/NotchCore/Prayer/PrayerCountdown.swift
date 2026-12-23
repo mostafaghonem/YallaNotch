@@ -25,6 +25,9 @@ public enum PrayerCountdown: Equatable, Sendable {
         }
     }
 
+    /// The last ten minutes, when a ring and its figure warn.
+    public var isNear: Bool { length <= 600 }
+
     /// From ten hours, `h:mm` and its unit are wider than a wing of the closed notch, so the hours
     /// alone are shown, rounded up. Nil below that.
     public var wholeHoursForPill: Int? {
