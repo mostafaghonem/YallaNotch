@@ -29,7 +29,6 @@
 "action.back" = "رجوع";
 
 "card.title" = "مهام اليوم";
-"card.times" = "%1$@–%2$@";
 "card.count" = "مهام اليوم، اكتمل %1$@ من %2$@";
 "card.fraction" = "%1$@/%2$@";
 "card.more" = "+%@";
