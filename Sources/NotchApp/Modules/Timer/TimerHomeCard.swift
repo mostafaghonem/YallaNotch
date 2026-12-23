@@ -13,7 +13,8 @@ struct TimerHomeCard: View {
     var body: some View {
         TimerTicker(module: module) { now in
             let seconds = module.engine.wholeSeconds(now: now)
-            let share = min(1, Double(seconds) / Double(module.engine.length))
+            // The stopwatch has no whole to take a share of.
+            let share = module.engine.length == 0 ? 0 : min(1, Double(seconds) / Double(module.engine.length))
             ZStack(alignment: .bottomLeading) {
                 openButton(seconds: seconds, share: share)
                 controls.padding(Theme.Metrics.cardPadding)

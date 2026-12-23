@@ -8,12 +8,21 @@ struct TimerTicker<Content: View>: View {
     @ViewBuilder let content: (Date) -> Content
 
     var body: some View {
-        if module.ticks, case .running(let end) = module.engine.status {
-            TimelineView(.periodic(from: end.addingTimeInterval(-TimeInterval(module.engine.length)), by: 1)) {
+        if module.ticks, let from {
+            TimelineView(.periodic(from: from, by: 1)) {
                 content($0.date)
             }
         } else {
             content(module.now)
+        }
+    }
+
+    /// The moment the seconds are counted from, while they are moving.
+    private var from: Date? {
+        switch module.engine.status {
+        case .running(let end): end.addingTimeInterval(-TimeInterval(module.engine.length))
+        case .counting(let since): since
+        case .idle, .paused, .held: nil
         }
     }
 }
@@ -33,19 +42,18 @@ extension TimerModule {
     }
 
     var isPaused: Bool {
-        if case .paused = engine.status { true } else { false }
-    }
-
-    var isRunning: Bool {
-        if case .running = engine.status { true } else { false }
+        switch engine.status {
+        case .paused, .held: true
+        case .idle, .running, .counting: false
+        }
     }
 
     /// The one main action: pause, resume, or start whatever comes next.
     var mainAction: (title: String, symbol: String, run: () -> Void) {
         switch engine.status {
-        case .running:
+        case .running, .counting:
             (text("action.pause"), "pause.fill", { self.perform { $0.pause(now: $1) } })
-        case .paused:
+        case .paused, .held:
             (text("action.resume"), "play.fill", { self.perform { $0.resume(now: $1) } })
         case .idle:
             (startTitle, "play.fill", { self.perform { $0.start(now: $1) } })
@@ -54,7 +62,7 @@ extension TimerModule {
 
     private var startTitle: String {
         switch engine.session {
-        case .countdown: text("action.start")
+        case .countdown, .stopwatch: text("action.start")
         case .focus: text("action.startFocus")
         case .shortBreak: text("action.startShortBreak")
         case .longBreak: text("action.startLongBreak")

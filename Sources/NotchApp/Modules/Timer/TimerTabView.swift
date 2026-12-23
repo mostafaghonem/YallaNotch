@@ -192,6 +192,8 @@ struct TimerTabView: View {
                     .font(Theme.Fonts.emphasis)
             case .idle:
                 if engine.lastFinish != nil { finished }
+            case .counting, .held:
+                EmptyView()
             }
         }
     }
