@@ -12,7 +12,7 @@ struct TimerPillSymbol: View {
         let isPaused = module.isPaused
         Image(systemName: isPaused ? "pause.fill" : "timer")
             .font(Theme.Fonts.icon)
-            .foregroundStyle(isPaused ? theme.textSecondary : theme.accent)
+            .foregroundStyle(isPaused ? theme.textSecondary : theme.tint(.orange))
             .accessibilityLabel(module.text(isPaused ? "pill.paused" : "pill.running"))
             .padding(.leading, pillEdge)
             .frame(maxWidth: .infinity, alignment: .leading)

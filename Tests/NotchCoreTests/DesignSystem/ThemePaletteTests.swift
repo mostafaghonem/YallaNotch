@@ -19,15 +19,20 @@ struct ThemePaletteTests {
     /// Everything text is drawn on. For glass the backdrop is unknown, so both extremes are tried:
     /// a white and a black one behind the tint, blended in sRGB as the compositor does. The
     /// material's own blur and highlights are not part of this model.
-    private func backgrounds(_ palette: ThemePalette, selection: Bool = true) -> [ThemeColor] {
+    private func backgrounds(
+        _ palette: ThemePalette, control: Bool = true, selection: Bool = true
+    ) -> [ThemeColor] {
         guard palette.surfaceOpacity < 1 else {
-            return [palette.surface, palette.card] + (selection ? [palette.selection] : [])
+            return [palette.surface, palette.card] + (control ? [palette.control] : [])
+                + (selection ? [palette.selection] : [])
         }
         return [ThemeColor(0x000000), ThemeColor(0xFFFFFF)].flatMap { backdrop in
             let surface = palette.surface.over(backdrop, opacity: palette.surfaceOpacity)
             let card = palette.textPrimary.over(surface, opacity: palette.cardWash)
+            // A control lies on the surface or on a card.
+            let controls = [surface, card].map { palette.textPrimary.over($0, opacity: palette.controlWash) }
             let chosen = palette.textPrimary.over(surface, opacity: palette.selectionWash)
-            return [surface, card] + (selection ? [chosen] : [])
+            return [surface, card] + (control ? controls : []) + (selection ? [chosen] : [])
         }
     }
 
@@ -39,9 +44,47 @@ struct ThemePaletteTests {
                 palette.textPrimary, palette.textSecondary, palette.accent,
                 palette.positive, palette.warning, palette.critical,
             ] {
-                #expect(colour.contrast(with: background) >= 4.5)
+                #expect(colour.contrast(with: background) >= 4.5, "c=\(colour) on \(background)")
             }
         }
+    }
+
+    @Test(arguments: ThemeID.allCases, [false, true])
+    func everyTintReadsWhereItIsUsed(theme: ThemeID, increased: Bool) {
+        let palette = ThemePalette(theme, increasedContrast: increased)
+        for tint in ThemeTint.allCases {
+            // Black's purple is the owner's own, which is only for the surface and a card.
+            let isLimited = tint == .purple && theme == .black && !increased
+            for background in backgrounds(palette, control: !isLimited, selection: !isLimited) {
+                #expect(palette.tint(tint).contrast(with: background) >= 4.5, "\(tint)")
+            }
+        }
+    }
+
+    @Test(arguments: ThemeID.allCases, [false, true])
+    func textReadsOnTheAccentFill(theme: ThemeID, increased: Bool) {
+        let palette = ThemePalette(theme, increasedContrast: increased)
+        #expect(palette.onAccent.contrast(with: palette.accentFill) >= 4.5)
+    }
+
+    /// On white the fill has no edge of its own to be seen by.
+    @Test(arguments: [false, true])
+    func onlyWhiteOutlinesTheAccentFill(increased: Bool) throws {
+        let palette = ThemePalette(.white, increasedContrast: increased)
+        let edge = try #require(palette.accentFillStroke)
+        for background in backgrounds(palette) {
+            #expect(edge.contrast(with: background) >= 3)
+        }
+        #expect(ThemePalette(.black, increasedContrast: increased).accentFillStroke == nil)
+        #expect(ThemePalette(.glass, increasedContrast: increased).accentFillStroke == nil)
+    }
+
+    @Test(arguments: ThemeID.allCases, [false, true])
+    func theTintsOfTheAccentAndOfMeaningAreThoseColours(theme: ThemeID, increased: Bool) {
+        let palette = ThemePalette(theme, increasedContrast: increased)
+        #expect(palette.tint(.yellow) == palette.accent)
+        #expect(palette.tint(.green) == palette.positive)
+        #expect(palette.tint(.orange) == palette.warning)
     }
 
     @Test func blendingRunsFromTheBackdropToTheColour() {
@@ -64,8 +107,11 @@ struct ThemePaletteTests {
     func increasedContrastMakesSecondaryTextClearlyStronger(theme: ThemeID) {
         let normal = ThemePalette(theme)
         let increased = ThemePalette(theme, increasedContrast: true)
-        // Secondary text is on the surface and on cards, not on a selection.
-        for (before, after) in zip(backgrounds(normal, selection: false), backgrounds(increased, selection: false)) {
+        // Secondary text is measured on the surface and on cards.
+        let pairs = zip(
+            backgrounds(normal, control: false, selection: false),
+            backgrounds(increased, control: false, selection: false))
+        for (before, after) in pairs {
             #expect(increased.textSecondary.contrast(with: after) >= 1.25 * normal.textSecondary.contrast(with: before))
         }
     }
@@ -74,7 +120,8 @@ struct ThemePaletteTests {
     func increasedContrastDrawsCardEdgesAndRingsTheSelection(theme: ThemeID) throws {
         let palette = ThemePalette(theme, increasedContrast: true)
         let ring = try #require(palette.selectionStroke)
-        for background in backgrounds(palette) {
+        // A card lies on the surface, never on a control.
+        for background in backgrounds(palette, control: false) {
             #expect(palette.cardStroke.contrast(with: background) >= 3)
             #expect(ring.contrast(with: background) >= 3)
         }
@@ -90,18 +137,39 @@ struct ThemePaletteTests {
         for colour in [\ThemePalette.textPrimary, \.textSecondary, \.accent, \.positive, \.warning, \.critical] {
             #expect(increased[keyPath: colour].contrast(with: surface) >= normal[keyPath: colour].contrast(with: surface))
         }
+        for tint in ThemeTint.allCases {
+            #expect(increased.tint(tint).contrast(with: surface) >= normal.tint(tint).contrast(with: surface))
+        }
     }
 
-    @Test func blackSurfaceIsBlackAndTheCardStepsAboveIt() {
+    @Test func blackSurfaceIsBlackAndEachFillStepsAboveTheLast() {
         let palette = ThemePalette(.black)
         #expect(palette.surface == ThemeColor(0x000000))
-        let step = palette.card.contrast(with: palette.surface)
-        #expect(step > 1.15 && step < 1.5)
+        #expect(palette.card == ThemeColor(0x121212))
+        #expect(palette.control == ThemeColor(0x1E1E1E))
+        #expect(palette.selection == ThemeColor(0x2A2A2A))
+        // No edge is to be seen.
+        #expect(palette.cardStroke == palette.card)
     }
 
-    @Test func accentIsTheApricotOfTheBrief() {
-        #expect(ThemePalette(.black).accent == ThemeColor(0xFFB35C))
-        #expect(ThemePalette(.glass).accent == ThemeColor(0xFFB35C))
-        #expect(ThemePalette(.white).accent == ThemeColor(0xA8500A))
+    @Test func theAccentIsTheOwnersYellow() {
+        for theme in ThemeID.allCases {
+            #expect(ThemePalette(theme).accentFill == ThemeColor(0xFFFF39))
+        }
+        #expect(ThemePalette(.black).accent == ThemeColor(0xFFFF39))
+        #expect(ThemePalette(.glass).accent == ThemeColor(0xFFFF39))
+        #expect(ThemePalette(.black).onAccent == ThemeColor(0x121212))
+        #expect(ThemePalette(.white).onAccent == ThemeColor(0x1D1D1F))
+    }
+
+    @Test func theTintsOfBlackAreThoseOfTheDesign() {
+        let palette = ThemePalette(.black)
+        let design: [ThemeTint: UInt32] = [
+            .yellow: 0xFFFF39, .green: 0x1ACB58, .orange: 0xFF9228, .pink: 0xFF5E92, .purple: 0xB752EA,
+            .blue: 0x4DA3FF,
+        ]
+        for tint in ThemeTint.allCases {
+            #expect(design[tint].map(ThemeColor.init) == palette.tint(tint))
+        }
     }
 }

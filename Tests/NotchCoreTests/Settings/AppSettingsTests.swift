@@ -115,12 +115,16 @@ struct AppSettingsTests {
     }
 
     @Test func everyTabButHomeAndTheTablessBatteryHasASwitch() {
-        #expect(ModuleID.hideableTabs == [.music, .timer, .calendar, .tray, .camera, .tasks, .prayer, .sessions])
+        #expect(ModuleID.hideableTabs == [
+            .music, .timer, .calendar, .tasks, .prayer, .tray, .clipboard, .notes, .camera, .sessions, .quickSettings,
+        ])
+        #expect(Set(ModuleID.hideableTabs) == Set(ModuleID.allCases).subtracting([.home, .battery, .links]))
     }
 
     @Test func choicesAreInTheirDeclaredOrder() {
         #expect(ModuleID.allCases == [
             .home, .music, .timer, .calendar, .tray, .camera, .battery, .tasks, .prayer, .sessions, .links,
+            .clipboard, .notes, .quickSettings,
         ])
         #expect(ThemeID.allCases == [.black, .white, .glass])
         #expect(LanguageChoice.allCases == [.system, .english, .arabic])

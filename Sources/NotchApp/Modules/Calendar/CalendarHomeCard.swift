@@ -30,7 +30,7 @@ struct CalendarHomeCard: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(when)
                         .font(Theme.Fonts.title)
-                        .foregroundStyle(event.start <= now ? theme.accent : theme.textPrimary)
+                        .foregroundStyle(event.start <= now ? theme.positive : theme.textPrimary)
                         .lineLimit(2)
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         CalendarMark(colour: event.colour)

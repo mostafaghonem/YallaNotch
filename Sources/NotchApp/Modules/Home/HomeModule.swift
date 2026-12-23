@@ -6,7 +6,7 @@ import SwiftUI
 @Observable
 final class HomeModule: NotchModule {
     let id = ModuleID.home
-    let tab: ModuleTab? = ModuleTab(symbol: "house", titleKey: "tab.title", table: "Home")
+    let tab: ModuleTab? = ModuleTab(symbol: "house", titleKey: "tab.title", table: "Home", tint: .yellow)
     @ObservationIgnored private let l10n: L10n
     @ObservationIgnored private let settings: AppSettings
     @ObservationIgnored private let features: [any NotchModule]

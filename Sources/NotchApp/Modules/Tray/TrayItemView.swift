@@ -7,7 +7,7 @@ struct TrayItemView: View {
     let item: TrayItem
     @Environment(\.theme) private var theme
 
-    private static let width: CGFloat = 84
+    private static let width: CGFloat = 108
     private static let nameHeight: CGFloat = 30
 
     var body: some View {

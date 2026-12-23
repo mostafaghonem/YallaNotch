@@ -24,6 +24,13 @@ public enum HomeLayout {
     }
 
     private static let compactMaximum = 160.0
+    private static let cardOrder: [ModuleID] = [.prayer, .tasks, .music, .timer, .calendar]
+
+    /// The order of the cards, which is not that of the tabs, so that what matters most is left
+    /// out last. A card not named here follows, in the order given.
+    public static func order(_ ids: [ModuleID]) -> [ModuleID] {
+        cardOrder.filter(ids.contains) + ids.filter { !cardOrder.contains($0) }
+    }
 
     /// In the order to try them: a card is left out only when the compact layout has no room either.
     public static func attempts(cards count: Int) -> [Attempt] {
