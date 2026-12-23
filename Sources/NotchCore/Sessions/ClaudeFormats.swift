@@ -8,14 +8,19 @@ public struct ClaudeAgent: Equatable, Sendable {
     public let state: SessionState?
     public let pid: Int32?
     public let startedAt: Date?
+    public let stop: SessionStop?
 
-    public init(id: String, title: String?, folder: String?, state: SessionState?, pid: Int32?, startedAt: Date?) {
+    public init(
+        id: String, title: String?, folder: String?, state: SessionState?, pid: Int32?, startedAt: Date?,
+        stop: SessionStop? = nil
+    ) {
         self.id = id
         self.title = title
         self.folder = folder
         self.state = state
         self.pid = pid
         self.startedAt = startedAt
+        self.stop = stop
     }
 }
 
@@ -58,7 +63,30 @@ public enum ClaudeAgents {
         return ClaudeAgent(
             id: id, title: oneLine(entry["name"]), folder: folderName(entry["cwd"]),
             state: state(status: entry["status"] as? String, state: entry["state"] as? String),
-            pid: pid, startedAt: started)
+            pid: pid, startedAt: started, stop: stop(of: entry, pid: pid))
+    }
+
+    /// Only an entry with its own `sessionId` can be found again, so only such an entry can be
+    /// stopped. The values are checked as they came, before anything tidies them.
+    private static func stop(of entry: [String: Any], pid: Int32?) -> SessionStop? {
+        guard oneLine(entry["sessionId"]) != nil else { return nil }
+        switch entry["kind"] as? String {
+        case "background":
+            guard let id = entry["id"] as? String, isShortID(id) else { return nil }
+            return .background(id: id)
+        case "interactive":
+            guard let pid, pid > 1 else { return nil }
+            return .process(pid: pid)
+        default:
+            return nil
+        }
+    }
+
+    /// It becomes an argument of `claude stop`: it must not look like an option.
+    private static func isShortID(_ id: String) -> Bool {
+        !id.isEmpty && !id.hasPrefix("-") && id.unicodeScalars.allSatisfy {
+            $0.isASCII && (CharacterSet.alphanumerics.contains($0) || $0 == "-" || $0 == "_")
+        }
     }
 }
 

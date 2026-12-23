@@ -10,6 +10,14 @@ public enum SessionState: Sendable {
     case working, waiting, idle
 }
 
+/// How one session can be asked to end. Nil, where this is expected, means it cannot.
+public enum SessionStop: Equatable, Sendable {
+    /// The tool's own command, with its short id.
+    case background(id: String)
+    /// The process of a session in a terminal or an app.
+    case process(pid: Int32)
+}
+
 /// What a session is doing now: the tool's own summary of the step, or a general line by kind.
 /// Never a command, a path, a prompt or an answer.
 public enum SessionStep: Equatable, Sendable {
@@ -30,10 +38,11 @@ public struct AgentSession: Equatable, Sendable, Identifiable {
     /// The latest change to the session's log, or its start where there is no log.
     public let changedAt: Date
     public let pid: Int32?
+    public let stop: SessionStop?
 
     public init(
         id: String, tool: AgentTool, title: String?, folder: String?, state: SessionState?, step: SessionStep?,
-        changedAt: Date, pid: Int32?
+        changedAt: Date, pid: Int32?, stop: SessionStop? = nil
     ) {
         self.id = id
         self.tool = tool
@@ -43,12 +52,14 @@ public struct AgentSession: Equatable, Sendable, Identifiable {
         self.step = step
         self.changedAt = changedAt
         self.pid = pid
+        self.stop = stop
     }
 
     /// The same session when nothing is known of what it does.
     var withoutState: AgentSession {
         AgentSession(
-            id: id, tool: tool, title: title, folder: folder, state: nil, step: nil, changedAt: changedAt, pid: pid)
+            id: id, tool: tool, title: title, folder: folder, state: nil, step: nil, changedAt: changedAt, pid: pid,
+            stop: stop)
     }
 }
 
@@ -64,7 +75,7 @@ public struct SessionScan: Equatable, Sendable {
     }
 }
 
-/// Where sessions come from. Read only.
+/// Where sessions come from. Reading changes nothing.
 public protocol SessionReader: Sendable {
     func read(now: Date) async -> SessionScan
 }
