@@ -90,7 +90,7 @@ struct ClipboardTabView: View {
         HStack(spacing: 8) {
             searchField
                 .frame(width: Self.searchWidth)
-            Text(module.context.l10n("count", table: "Clipboard", module.history.entries.count))
+            Text(module.countText)
                 .font(Theme.Fonts.detail)
                 .foregroundStyle(theme.textSecondary)
                 .monospacedDigit()

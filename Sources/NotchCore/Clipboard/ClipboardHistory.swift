@@ -115,15 +115,24 @@ public struct ClipboardHistory: Equatable, Sendable {
     /// The entries whose preview holds every word of `search`, both sides folded by `folded`.
     /// Pictures match no search; an empty search gives everything.
     public func matching(_ search: String, locale: Locale) -> [ClipboardEntry] {
-        let words = search.split(whereSeparator: \.isWhitespace)
-            .map { Self.folded(String($0), locale: locale) }
-            .filter { !$0.isEmpty }
+        let words = Self.words(of: search, locale: locale)
         guard !words.isEmpty else { return entries }
         return entries.filter { entry in
             guard let preview = entry.preview else { return false }
             let text = Self.folded(preview, locale: locale)
             return words.allSatisfy { text.contains($0) }
         }
+    }
+
+    /// Whether `search` asks for anything, or leaves all the copies shown.
+    public static func isSearch(_ search: String, locale: Locale) -> Bool {
+        !words(of: search, locale: locale).isEmpty
+    }
+
+    private static func words(of search: String, locale: Locale) -> [String] {
+        search.split(whereSeparator: \.isWhitespace)
+            .map { folded(String($0), locale: locale) }
+            .filter { !$0.isEmpty }
     }
 
     private var exceedsLimits: Bool {
