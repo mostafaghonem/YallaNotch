@@ -26,8 +26,8 @@ Impeccable audit, scored by the author and checked in review: 17/20.
 | 3 | 4 | 4 | 3 | 3 |
 
 Seen in a running copy, with clicks sent inside its own window:
-- A task that starts while its tab is open is announced, about a second after the minute.
-- A text field keeps the keyboard when an alert arrives.
+- A task that starts while its tab is open is announced (0.04 and 1 second after the minute in two runs) and leaves after its 8 seconds.
+- Typing in a text field goes on before, under and after an alert, with no letter lost.
 - The tab bar and the gear take clicks while an alert shows. A click on an "AirDrop sent" alert opens the tray; one on the charging alert does nothing.
 - An alert stays when the panel opens over it, by hover or by click, and when the panel closes. The other display shows the closed strip meanwhile.
 
