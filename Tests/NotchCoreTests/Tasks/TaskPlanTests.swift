@@ -268,16 +268,221 @@ struct TaskPlanTests {
     }
 }
 
-struct TaskPlanTomorrowTests {
-    /// All later days, so that a change of zone or clock hides nothing.
-    @Test func listsEveryTaskOfALaterDayInOrder() {
+struct TaskPlanLaterTests {
+    private let calendar = taskCairo
+
+    /// Every later task, done or not, once per day nearest first, in the order of the day list.
+    @Test func groupsEveryLaterTaskByDayNearestFirst() {
         let plan = TaskPlan(items: [
-            makeTask("Later day", day: 25, from: (7, 0), to: (8, 0)),
+            makeTask("Late", day: 25, from: (7, 0), to: (8, 0)),
             makeTask("Today", day: 22, from: (9, 0), to: (10, 0)),
             makeTask("Second", day: 23, from: (9, 0), to: (10, 0)),
             makeTask("First done", day: 23, from: (7, 0), to: (8, 0), done: true),
             makeTask("Old", day: 21, from: (9, 0), to: (10, 0)),
+            makeTask("Late too", day: 25, from: (6, 0), to: (6, 30)),
         ])
-        #expect(titles(plan.tomorrow(at: cairoAt(22, 12), calendar: taskCairo)) == ["First done", "Second", "Later day"])
+        let groups = plan.later(at: cairoAt(22, 12), calendar: calendar)
+        #expect(groups.map(\.day) == [taskDay(2026, 12, 23), taskDay(2026, 12, 25)])
+        #expect(groups.map { titles($0.tasks) } == [["First done", "Second"], ["Late too", "Late"]])
+        #expect(groups.map(\.id) == groups.map(\.day))
+    }
+
+    @Test func noLaterTaskMeansNoGroups() {
+        let plan = TaskPlan(items: [makeTask("Today", day: 22, from: (9, 0), to: (10, 0))])
+        #expect(plan.later(at: cairoAt(22, 12), calendar: calendar).isEmpty)
+        #expect(TaskPlan(items: []).later(at: cairoAt(22, 12), calendar: calendar).isEmpty)
+    }
+
+    @Test func crossesTheEndOfAMonthAndOfAYear() {
+        let plan = TaskPlan(items: [
+            makeTask("nye", day: 31, from: (23, 0), to: (0, 30)),
+            makeTask("new year", day: 1, from: (9, 0), to: (10, 0), month: 1, year: 2027),
+            makeTask("february", day: 1, from: (9, 0), to: (10, 0), month: 2, year: 2027),
+        ])
+        let groups = plan.later(at: taskMoment(taskCairo, 2026, 12, 31, 12), calendar: calendar)
+        #expect(groups.map(\.day) == [taskDay(2027, 1, 1), taskDay(2027, 2, 1)])
+    }
+
+    @Test func aLeapDayIsALaterDay() {
+        let plan = TaskPlan(items: [
+            makeTask("after", day: 1, from: (9, 0), to: (10, 0), month: 3, year: 2028),
+            makeTask("leap", day: 29, from: (9, 0), to: (10, 0), month: 2, year: 2028),
+        ])
+        let groups = plan.later(at: taskMoment(taskCairo, 2028, 2, 28, 12), calendar: calendar)
+        #expect(groups.map(\.day) == [taskDay(2028, 2, 29), taskDay(2028, 3, 1)])
+    }
+
+    /// The clocks move forward at midnight on 24 April 2026: the day's tasks are all there, and no day repeats.
+    @Test func aClockChangeHidesAndRepeatsNoLaterDay() {
+        let plan = TaskPlan(items: [
+            makeTask("gap", day: 24, from: (0, 30), to: (0, 45), month: 4, year: 2026),
+            makeTask("day", day: 24, from: (9, 0), to: (10, 0), month: 4, year: 2026),
+            makeTask("next", day: 25, from: (9, 0), to: (10, 0), month: 4, year: 2026),
+        ])
+        let moment = taskMoment(taskCairo, 2026, 4, 23, 12)
+        let groups = plan.later(at: moment, calendar: calendar)
+        #expect(groups.map(\.day) == [taskDay(2026, 4, 24), taskDay(2026, 4, 25)])
+        #expect(groups.map { titles($0.tasks) } == [["gap", "day"], ["next"]])
+        expectTaskSteady(plan, from: moment, calendar)
+    }
+
+    @Test func theIslamicCalendarInCairoGivesTheSameGroups() {
+        let plan = TaskPlan(items: [
+            makeTask("Gym", day: 23, from: (7, 0), to: (8, 0)),
+            makeTask("Call", day: 24, from: (9, 0), to: (10, 0)),
+        ])
+        let moment = cairoAt(22, 23, 30)
+        #expect(plan.later(at: moment, calendar: taskIslamic) == plan.later(at: moment, calendar: taskCairo))
+        #expect(plan.later(at: moment, calendar: taskIslamic).count == 2)
+        expectTaskSteady(plan, from: moment, taskIslamic)
+    }
+}
+
+struct TaskHomeListTests {
+    private let calendar = taskCairo
+
+    /// Five tasks of 22 December: a 06-07, b 08-09, c 10-11, d 12-13, e 14-15.
+    private func day(done index: Int? = nil) -> TaskPlan {
+        let spans: [(Int, Int)] = [(6, 7), (8, 9), (10, 11), (12, 13), (14, 15)]
+        return TaskPlan(items: spans.enumerated().map { offset, span in
+            makeTask(["a", "b", "c", "d", "e"][offset], day: 22, from: (span.0, 0), to: (span.1, 0), done: offset == index)
+        })
+    }
+
+    private func list(_ plan: TaskPlan, _ hour: Int, _ minute: Int = 0, limit: Int) -> TaskPlan.HomeList {
+        plan.homeList(at: cairoAt(22, hour, minute), calendar: calendar, limit: limit)
+    }
+
+    @Test func whenAllFitAllAreShown() {
+        let plan = day()
+        let home = list(plan, 10, 30, limit: 5)
+        #expect(titles(home.tasks) == ["a", "b", "c", "d", "e"])
+        #expect(home.hidden == 0)
+        #expect(home.total == 5)
+        #expect(titles(list(plan, 10, 30, limit: 6).tasks) == ["a", "b", "c", "d", "e"])
+    }
+
+    @Test func aWindowAtTheStartWhenTheFirstIsNow() {
+        let home = list(day(), 6, 30, limit: 2)
+        #expect(titles(home.tasks) == ["a", "b"])
+        #expect(home.hidden == 3)
+    }
+
+    @Test func aWindowInTheMiddleStartsAtTheRunningTask() {
+        let plan = day()
+        let home = list(plan, 10, 30, limit: 2)
+        #expect(titles(home.tasks) == ["c", "d"])
+        #expect(home.hidden == 3)
+        expectTaskSteady(plan, from: cairoAt(22, 10, 30), calendar)
+    }
+
+    /// Only a window of full size is shown, so with the last task running the one before it is shown too.
+    @Test func aWindowAtTheEndMovesBackSoItIsFull() {
+        let plan = day()
+        #expect(titles(list(plan, 14, 30, limit: 2).tasks) == ["d", "e"])
+        #expect(list(plan, 14, 30, limit: 2).hidden == 3)
+        expectTaskSteady(plan, from: cairoAt(22, 14, 30), calendar)
+    }
+
+    @Test func aWindowStartsAtTheNextTaskWhenNoneIsRunning() {
+        let plan = day()
+        #expect(titles(list(plan, 9, 30, limit: 2).tasks) == ["c", "d"])
+        expectTaskSteady(plan, from: cairoAt(22, 9, 30), calendar)
+    }
+
+    @Test func aDoneTaskThatIsNowIsNotTheStartOfTheWindow() {
+        let home = list(day(done: 2), 10, 30, limit: 2)
+        #expect(titles(home.tasks) == ["d", "e"])
+        #expect(home.done == 1)
+        #expect(home.total == 5)
+    }
+
+    @Test func afterTheLastTaskTheLastOnesAreShown() {
+        #expect(titles(list(day(), 16, 0, limit: 2).tasks) == ["d", "e"])
+    }
+
+    @Test func whenAllAreDoneTheLastOnesAreShownAndTheCountIsFull() {
+        let plan = TaskPlan(items: day().items.map { task in
+            var done = task
+            done.isDone = true
+            return done
+        })
+        let home = list(plan, 10, 30, limit: 2)
+        #expect(titles(home.tasks) == ["d", "e"])
+        #expect(home.done == 5)
+        #expect(home.total == 5)
+        #expect(home.hidden == 3)
+    }
+
+    @Test func aLimitBelowOneShowsNoTasksButTheCounts() {
+        let home = list(day(done: 0), 10, 30, limit: 0)
+        #expect(home.tasks.isEmpty)
+        #expect(home.hidden == 5)
+        #expect(home.done == 1)
+        #expect(home.total == 5)
+        #expect(list(day(), 10, 30, limit: -3).tasks.isEmpty)
+    }
+
+    @Test func aLimitOfOneShowsOneTask() {
+        let home = list(day(), 10, 30, limit: 1)
+        #expect(titles(home.tasks) == ["c"])
+        #expect(home.hidden == 4)
+    }
+
+    @Test func noTasksTodayGivesNothingEvenWhenThereAreLaterOnes() {
+        let plan = TaskPlan(items: [makeTask("tomorrow", day: 23, from: (9, 0), to: (10, 0))])
+        for limit in [0, 1, 3] {
+            let home = list(plan, 12, limit: limit)
+            #expect(home.tasks.isEmpty)
+            #expect(home.hidden == 0)
+            #expect(home.done == 0)
+            #expect(home.total == 0)
+        }
+    }
+
+    /// A task of yesterday that runs past midnight is in today's list, so it counts and it can be shown.
+    @Test func aTaskOfYesterdayThatStillRunsIsCountedAndShown() {
+        let plan = TaskPlan(items: [
+            makeTask("night", day: 21, from: (23, 0), to: (1, 0)),
+            makeTask("morning", day: 22, from: (6, 0), to: (7, 0)),
+        ])
+        let home = plan.homeList(at: cairoAt(22, 0, 30), calendar: calendar, limit: 1)
+        #expect(titles(home.tasks) == ["night"])
+        #expect(home.hidden == 1)
+        #expect(home.total == 2)
+        expectTaskSteady(plan, from: cairoAt(22, 0, 30), calendar)
+    }
+
+    @Test func theIslamicCalendarInCairoGivesTheSameWindow() {
+        let plan = day()
+        let moment = cairoAt(22, 10, 30)
+        let islamic = plan.homeList(at: moment, calendar: taskIslamic, limit: 2)
+        #expect(islamic == plan.homeList(at: moment, calendar: taskCairo, limit: 2))
+    }
+
+    /// On 24 April 2026 in Cairo the day is 23 hours long; the window still starts at the next task.
+    @Test func aDayWithAClockChangeGivesAFullWindow() {
+        let plan = TaskPlan(items: [
+            makeTask("one", day: 24, from: (9, 0), to: (10, 0), month: 4, year: 2026),
+            makeTask("two", day: 24, from: (11, 0), to: (12, 0), month: 4, year: 2026),
+            makeTask("three", day: 24, from: (13, 0), to: (14, 0), month: 4, year: 2026),
+        ])
+        let moment = taskMoment(taskCairo, 2026, 4, 24, 10, 30)
+        let home = plan.homeList(at: moment, calendar: calendar, limit: 2)
+        #expect(titles(home.tasks) == ["two", "three"])
+        #expect(home.hidden == 1)
+    }
+
+    /// The last task runs into the next year, so the window and the count use the year's last day.
+    @Test func aTaskRunningAcrossTheYearEndIsInTheWindow() {
+        let plan = TaskPlan(items: [
+            makeTask("evening", day: 31, from: (20, 0), to: (21, 0)),
+            makeTask("night", day: 31, from: (23, 0), to: (1, 0)),
+        ])
+        let moment = taskMoment(taskCairo, 2026, 12, 31, 23, 30)
+        let home = plan.homeList(at: moment, calendar: calendar, limit: 1)
+        #expect(titles(home.tasks) == ["night"])
+        #expect(home.hidden == 1)
+        expectTaskSteady(plan, from: moment, calendar)
     }
 }

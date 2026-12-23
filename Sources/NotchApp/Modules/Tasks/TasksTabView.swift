@@ -9,11 +9,11 @@ struct TasksTabView: View {
     @Environment(\.layoutDirection) private var layoutDirection
 
     private static let inputHeight: CGFloat = 28
-    /// Three rows fill the list, so that what is cut falls between rows.
+    /// Four rows fill the list, so that what is cut falls between rows.
     fileprivate static let rowHeight: CGFloat = 30
-    private static let rowSpacing: CGFloat = 4
+    private static let rowSpacing: CGFloat = 2
     /// With its spacing as high as a row, so that the list under it still cuts between rows.
-    private static let noticeHeight: CGFloat = 28
+    private static let noticeHeight: CGFloat = 26
     @State private var more = More()
 
     private struct More: Equatable {

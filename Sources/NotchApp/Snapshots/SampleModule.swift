@@ -9,6 +9,11 @@ final class SampleModule: NotchModule {
     var badge: Int?
     var pill: ModulePill?
     var homeNote: AnyView?
+    var tabView: AnyView?
+
+    func makeTabView() -> AnyView {
+        tabView ?? AnyView(EmptyView())
+    }
 
     init(
         _ id: ModuleID, tab: ModuleTab? = nil, badge: Int? = nil, pill: ModulePill? = nil, homeNote: String? = nil

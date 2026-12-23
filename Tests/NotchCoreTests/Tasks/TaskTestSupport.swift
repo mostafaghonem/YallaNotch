@@ -64,6 +64,13 @@ func taskAnswers(_ plan: TaskPlan, at moment: Date, _ calendar: Calendar) -> [St
         "earlier " + titles(plan.earlier(at: moment, calendar: calendar)).joined(separator: ","),
         "home " + (plan.forHome(at: moment, calendar: calendar)?.title ?? "-"),
     ]
+    let groups = plan.later(at: moment, calendar: calendar).map { group in
+        "\(group.day.month)/\(group.day.day) " + titles(group.tasks).joined(separator: ",")
+    }
+    lines.append("later " + groups.joined(separator: " | "))
+    let window = plan.homeList(at: moment, calendar: calendar, limit: 2)
+    lines.append("window " + titles(window.tasks).joined(separator: ",")
+        + " hidden \(window.hidden) done \(window.done) of \(window.total)")
     lines += plan.items.map { "\($0.title) \(plan.state(of: $0, at: moment, calendar: calendar))" }
     return lines
 }

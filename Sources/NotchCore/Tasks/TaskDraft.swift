@@ -10,6 +10,8 @@ public struct TaskDraft: Equatable, Sendable {
     public private(set) var to: ClockTime
     /// The task being changed. Nil for a new one.
     private var original: TaskItem?
+    /// The day the owner chose. Nil until one is picked, and then the day is kept as it is.
+    public private(set) var pickedDay: TaskDay?
 
     public var editing: UUID? { original?.id }
 
@@ -24,6 +26,15 @@ public struct TaskDraft: Equatable, Sendable {
         from = task.from
         to = task.to
         original = task
+    }
+
+    public mutating func pick(_ day: TaskDay?) {
+        pickedDay = day
+    }
+
+    /// The day the row shows: the picked one, else the task's own when it is being changed, else today.
+    public func shownDay(now: Date, calendar: Calendar) -> TaskDay {
+        pickedDay ?? original?.day ?? TaskDay(now, calendar: calendar)
     }
 
     /// The end moves with the start, so that the length stays.
@@ -49,9 +60,9 @@ public struct TaskDraft: Equatable, Sendable {
         public let isMovedToTomorrow: Bool
     }
 
-    /// The task to save, or nil while there is no title. A new one, and one left from earlier that
-    /// is given new times, is for today, or for tomorrow when those times are over today. Any other
-    /// changed task keeps its day.
+    /// The task to save, or nil while there is no title. A picked day is kept as it is. Without one, a
+    /// new task, and one left from earlier that is given new times, is for today, or for tomorrow when
+    /// those times are over today. Any other changed task keeps its day.
     public func saving(now: Date, calendar: Calendar, isEarlier: Bool) -> Saving? {
         guard let title = Self.cleaned(title) else { return nil }
         let today = TaskDay(now, calendar: calendar)
@@ -60,6 +71,10 @@ public struct TaskDraft: Equatable, Sendable {
         task.title = title
         task.from = from
         task.to = to
+        if let pickedDay {
+            task.day = pickedDay
+            return Saving(task: task, isMovedToTomorrow: false)
+        }
         var isMoved = false
         if isToBePlaced {
             task.day = today

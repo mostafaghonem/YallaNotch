@@ -10,7 +10,7 @@ struct MusicCard: View {
             Card {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(spacing: 10) {
-                        MusicArtwork(music: music, side: 52)
+                        MusicArtwork(music: music, side: 68)
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 1) {
                             Text(music.track?.title ?? "")
