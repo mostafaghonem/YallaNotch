@@ -316,8 +316,9 @@ private struct TaskRow: View {
     }
 
     private func spokenValue(_ state: TaskState) -> String {
-        [state == .now ? module.text("state.now") : nil, task.isDone ? module.text("state.done") : nil, when]
-            .compactMap(\.self).joined(separator: ", ")
+        module.context.l10n.joined(
+            [state == .now ? module.text("state.now") : nil, task.isDone ? module.text("state.done") : nil, when]
+                .compactMap(\.self))
     }
 }
 

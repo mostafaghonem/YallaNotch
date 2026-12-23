@@ -1,8 +1,8 @@
 "tab.title" = "التقويم";
 "access.ask" = "اعرض مواعيدك القادمة هنا. يقرأ Notch التقويم فقط.";
-"access.allow" = "السماح";
+"access.allow" = "السماح بالتقويم";
 "access.denied" = "لا يستطيع Notch قراءة التقويم. امنحه الوصول الكامل من إعدادات النظام.";
-"access.openSettings" = "فتح الإعدادات";
+"access.openSettings" = "فتح إعدادات التقويم";
 "week.label" = "الأيام السبعة القادمة";
 "empty.none" = "لا توجد مواعيد";
 "empty.done" = "لم يتبقَّ شيء اليوم";
@@ -18,5 +18,5 @@
 "state.next" = "التالي";
 "card.now" = "الآن";
 "card.in" = "بعد %@";
-"card.hint" = "يفتح تبويب التقويم";
+"card.hint" = "يفتح علامة تبويب التقويم";
 "duration.both" = "%1$@ و%2$@";

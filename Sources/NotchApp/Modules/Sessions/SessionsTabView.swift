@@ -141,8 +141,7 @@ private struct SessionRowView: View {
         .frame(height: Self.height)
         .background(theme.card, in: RoundedRectangle(cornerRadius: theme.cardRadius, style: .continuous))
 
-        let spoken = [state, step, tool, session.folder].compactMap(\.self)
-            .formatted(.list(type: .and, width: .narrow).locale(module.context.l10n.locale))
+        let spoken = module.context.l10n.joined([state, step, tool, session.folder].compactMap(\.self))
 
         if module.apps[row.id] != nil {
             Button {

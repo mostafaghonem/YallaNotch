@@ -38,7 +38,7 @@ struct TaskHomeCard: View {
         }
         .buttonStyle(.notch(.card))
         .accessibilityLabel(task.title)
-        .accessibilityValue(isNow ? "\(headline), \(until)" : headline)
+        .accessibilityValue(isNow ? module.context.l10n.joined([headline, until]) : headline)
         .accessibilityHint(module.text("card.hint"))
         // Its title wraps, so beside other cards it needs no more than the least.
         .shrinksOnHome()

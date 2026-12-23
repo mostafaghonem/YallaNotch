@@ -35,6 +35,10 @@ final class L10n {
             arguments: args, marksMissingKeys: marksMissingKeys)
     }
 
+    func joined(_ parts: [String]) -> String {
+        Localization.joined(parts, language: language)
+    }
+
     private var language: String {
         Localization.language(for: settings.language, preferred: bundle.preferredLocalizations)
     }

@@ -20,6 +20,11 @@ public enum Localization {
         return Locale(components: components)
     }
 
+    /// Short facts in one line, as VoiceOver reads them, with the language's comma.
+    public static func joined(_ parts: [String], language: String) -> String {
+        parts.joined(separator: language == "ar" ? "، " : ", ")
+    }
+
     /// Looks `key` up in `table` of the bundle's `language`, plural rules included.
     public static func string(
         _ key: String, table: String, language: String, in bundle: Bundle, locale: Locale,
