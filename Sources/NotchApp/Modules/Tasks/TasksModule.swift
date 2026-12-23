@@ -167,6 +167,7 @@ final class TasksModule: NotchModule {
             store.dropOldDone(now: now, calendar: calendar)
         }
         announce(now)
+        retractStale()
         schedule(now)
     }
 
@@ -226,10 +227,11 @@ final class TasksModule: NotchModule {
         }
     }
 
-    /// An alert can wait behind the open panel, or for another one. Call after every change.
+    /// An alert can wait behind the open panel, or for another one, and its task can change while it
+    /// waits. Taken back whenever it no longer tells the truth. Called from refresh and after each change.
     private func retractStale() {
         posted.removeAll { entry in
-            guard store.plan.stillStarted(entry.task, at: moment, calendar: calendar) == nil else { return false }
+            guard !store.plan.stillAnnounces(entry.task, at: moment, calendar: calendar) else { return false }
             context.retractAlert(entry.alert)
             return true
         }

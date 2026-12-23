@@ -81,6 +81,12 @@ public struct TaskPlan: Equatable, Sendable {
         }
     }
 
+    /// Whether an alert made for announced still tells the truth: the task still runs, under the same title and until the same time.
+    public func stillAnnounces(_ announced: TaskItem, at moment: Date, calendar: Calendar) -> Bool {
+        guard let task = stillStarted(announced, at: moment, calendar: calendar) else { return false }
+        return task.title == announced.title && task.to == announced.to
+    }
+
     /// The first moment after `moment` at which an answer above can change: a start, an end, an hour before
     /// a start of an undone task, or midnight. Of the done ones only the end of a task that ran past
     /// midnight counts, because it is in today's list until then.

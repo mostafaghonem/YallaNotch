@@ -125,4 +125,22 @@ struct TaskAnnouncerTests {
         #expect(!stillNews(task) { $0.items[0].day = taskDay(2026, 12, 23) })
         #expect(!stillNews(task) { $0.items[0].to = taskClock(10, 1) })
     }
+
+    /// Whether an alert made at 10:00 for `task` still tells the truth after `change`, at `moment`.
+    private func stillAnnounced(
+        _ task: TaskItem, at moment: (Int, Int) = (10, 1), after change: (inout TaskPlan) -> Void
+    ) -> Bool {
+        var plan = TaskPlan(items: [task])
+        change(&plan)
+        return plan.stillAnnounces(task, at: cairoAt(22, moment.0, moment.1), calendar: taskCairo)
+    }
+
+    @Test func anAlertStaysTrueOnlyWhileItsTaskRunsUnderTheSameTitleAndEnd() {
+        let task = makeTask("walk", day: 22, from: (10, 0), to: (11, 0))
+        #expect(stillAnnounced(task) { _ in })
+        #expect(!stillAnnounced(task) { $0.items[0].title = "run" })
+        #expect(!stillAnnounced(task) { $0.items[0].to = taskClock(11, 30) })
+        #expect(!stillAnnounced(task, at: (11, 1)) { _ in })
+        #expect(!stillAnnounced(task) { $0.items[0].isDone = true })
+    }
 }
