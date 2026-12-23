@@ -42,10 +42,13 @@ public struct NotchAlert: Equatable, Identifiable, Sendable {
     /// A module does something when this alert is clicked, so hovering must not open the surface
     /// while it shows, or the click could never be made.
     public let handlesClick: Bool
+    /// `trailing` names what a click does, and is drawn as an action rather than a value.
+    public let trailingIsAction: Bool
 
     public init(
         id: UUID = UUID(), kind: AlertKind, symbol: String, message: String,
-        trailing: String?, tint: AlertTint, createdAt: Date, tab: ModuleID? = nil, handlesClick: Bool = false
+        trailing: String?, tint: AlertTint, createdAt: Date, tab: ModuleID? = nil, handlesClick: Bool = false,
+        trailingIsAction: Bool = false
     ) {
         self.id = id
         self.kind = kind
@@ -56,6 +59,7 @@ public struct NotchAlert: Equatable, Identifiable, Sendable {
         self.createdAt = createdAt
         self.tab = tab
         self.handlesClick = handlesClick
+        self.trailingIsAction = trailingIsAction
     }
 }
 
