@@ -26,7 +26,6 @@ struct PrayerHomeCard: View {
                         .font(Theme.Fonts.detail)
                         .multilineTextAlignment(.center)
                         .lineLimit(3)
-                        .minimumScaleFactor(0.9)
                 }
                 .foregroundStyle(theme.textSecondary)
             }
@@ -46,12 +45,10 @@ struct PrayerHomeCard: View {
                 Text(name)
                     .font(Theme.Fonts.emphasis)
                 Text(figure(countdown))
-                    // "10 h 51 min" is wider than the ring at the full size.
-                    .font(countdown.length >= 36_000 ? Theme.Fonts.numberNarrow : Theme.Fonts.number)
+                    .font(figureFont(countdown.length))
                     .foregroundStyle(countdown.isNear ? theme.warning : theme.textPrimary)
             }
             .lineLimit(1)
-            .minimumScaleFactor(0.9)
         }
         .accessibilityAddTraits(.updatesFrequently)
     }
@@ -81,6 +78,13 @@ struct PrayerHomeCard: View {
         .buttonStyle(.notch(.card))
         .accessibilityLabel(sentence)
         .accessibilityHint(module.text("card.hint"))
+    }
+
+    /// Narrower or smaller, to clear the ring. Two digits of hours need the smaller size: a
+    /// narrower width does nothing to Arabic digits.
+    private func figureFont(_ seconds: Int) -> Font {
+        if seconds >= 36_000 { return Theme.Fonts.numberNarrow }
+        return seconds >= 3600 ? Theme.Fonts.number.width(.condensed) : Theme.Fonts.number
     }
 
     /// The words of the countdown, with the digits large and the units small, so that hours and
