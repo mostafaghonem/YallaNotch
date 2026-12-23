@@ -101,6 +101,19 @@ struct ClaudeCommandTests {
         #expect(agents.map(\.id) == ["a"])
     }
 
+    /// One asked for while another runs waits for it, so there are never two programs at a time.
+    @Test func listingsNeverOverlap() async throws {
+        let box = try SessionSandbox()
+        defer { box.remove() }
+        let slow = try program(box, "claude", "sleep 0.4; echo '[]'")
+        let command = ClaudeCommand(home: box.home, candidates: [slow])
+        let started = ContinuousClock.now
+        async let first = command.agents()
+        async let second = command.agents()
+        #expect(await [first, second] == [.agents([]), .agents([])])
+        #expect(started.duration(to: .now) >= .milliseconds(800))
+    }
+
     @Test func runsWithASmallEnvironment() async throws {
         let box = try SessionSandbox()
         defer { box.remove() }

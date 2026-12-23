@@ -72,6 +72,8 @@ public actor ClaudeCommand: ClaudeListing, ClaudeStopListing {
     private var choice: URL?
     private var hasAnswered = false
     private var failures = 0
+    private var isListing = false
+    private var waiting: [CheckedContinuation<Void, Never>] = []
 
     public init(home: URL, candidates: [URL]? = nil, limit: Duration = .seconds(3)) {
         self.home = home
@@ -79,12 +81,27 @@ public actor ClaudeCommand: ClaudeListing, ClaudeStopListing {
         self.limit = limit
     }
 
-    /// The caller must not ask again before the answer: then there are never two at a time.
     public func agents() async -> ClaudeListingAnswer {
         await listing().answer
     }
 
+    /// Never two at a time: one asked for while another runs waits for it, and then runs itself,
+    /// so that a stop reads a list no older than the click. Cancelling the caller still stops the
+    /// command, as the wait is in the caller's own task.
     public func listing() async -> (answer: ClaudeListingAnswer, program: URL?) {
+        while isListing {
+            await withCheckedContinuation { waiting.append($0) }
+        }
+        isListing = true
+        defer {
+            isListing = false
+            waiting.forEach { $0.resume() }
+            waiting = []
+        }
+        return await ask()
+    }
+
+    private func ask() async -> (answer: ClaudeListingAnswer, program: URL?) {
         let found = (fixedCandidates ?? ClaudeLocator.candidates(home: home)).filter(ClaudeLocator.isProgram)
         guard let first = found.first else {
             // Sessions without the program: it is installed somewhere that is not looked in.
