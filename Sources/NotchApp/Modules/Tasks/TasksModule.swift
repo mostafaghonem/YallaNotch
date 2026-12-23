@@ -362,7 +362,8 @@ final class TasksModule: NotchModule {
         }
     }
 
-    /// An alert can wait for another one, and its task can change while it waits or shows. Taken back whenever it no longer tells the truth. Called from refresh and after each change.
+    /// An alert can wait for another one, and its task can change while it waits or shows. It is
+    /// taken back whenever it no longer tells the truth. Called from refresh and after each change.
     private func retractStale() {
         let stale = posted.filter { !store.plan.stillAnnounces($0.task, at: moment, calendar: calendar) }
         guard !stale.isEmpty else { return }
