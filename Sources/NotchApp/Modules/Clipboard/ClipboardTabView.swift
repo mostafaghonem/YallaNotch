@@ -161,6 +161,7 @@ struct ClipboardTabView: View {
                         }
                     }
                     .scrollIndicators(.never)
+                    .fadesCutEnds()
                     .onChange(of: module.focused) { _, focused in
                         if let focused { scroll.scrollTo(focused) }
                     }
