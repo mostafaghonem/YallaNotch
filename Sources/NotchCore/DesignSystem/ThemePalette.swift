@@ -80,6 +80,15 @@ public struct ThemePalette: Equatable, Sendable {
     public let controlWash: Double
     public let selectionWash: Double
 
+    /// How much of its colour is laid over a card to make the page of a sticky note.
+    public let noteWash: Double
+
+    /// The colour of a sticky note: of its edge, its dot and, washed out, its page. Yellow is the
+    /// owner's yellow in every theme, as a note is a fill and not text.
+    public func noteMark(_ colour: ThemeTint) -> ThemeColor {
+        colour == .yellow ? accentFill : tint(colour)
+    }
+
     private let pink: ThemeColor
     private let purple: ThemeColor
     private let blue: ThemeColor
@@ -129,6 +138,7 @@ public struct ThemePalette: Equatable, Sendable {
             cardWash = glass ? 0.08 : 0
             controlWash = glass ? (stronger ? 0.16 : 0.03) : 0
             selectionWash = glass ? (stronger ? 0.16 : 0.08) : 0
+            noteWash = glass ? 0.07 : 0.08
         case .white:
             surface = ThemeColor(0xFFFFFF)
             card = ThemeColor(0xF2F2F4)
@@ -154,6 +164,7 @@ public struct ThemePalette: Equatable, Sendable {
             cardWash = 0
             controlWash = 0
             selectionWash = 0
+            noteWash = stronger ? 0.14 : 0.12
         }
     }
 }

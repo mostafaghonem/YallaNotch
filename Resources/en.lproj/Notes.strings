@@ -1,0 +1,28 @@
+"tab.title" = "Notes";
+
+"add" = "New note";
+"add.full" = "%lld notes is the most";
+"list.label" = "Notes";
+"chip.new" = "New note";
+"editor.label" = "Note text";
+"placeholder" = "Write here. The first line names the note.";
+"empty" = "No notes yet.";
+"empty.detail" = "Press + to write one.";
+
+"copy" = "Copy note";
+"copied" = "Copied";
+"colour" = "Colour";
+"colour.yellow" = "Yellow";
+"colour.green" = "Green";
+"colour.orange" = "Orange";
+"colour.pink" = "Pink";
+"colour.purple" = "Purple";
+"colour.blue" = "Blue";
+"delete" = "Delete note";
+"undo" = "Undo";
+"announce.deleted" = "Note deleted. Undo is in the row.";
+
+"cut" = "Note is full: the rest was cut";
+"notice.setAside" = "The saved notes were damaged. The old file was kept aside.";
+"notice.unreadable" = "The saved notes can’t be read. Changes won’t be saved.";
+"notice.notSaved" = "The last change couldn’t be saved.";

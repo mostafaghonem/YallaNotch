@@ -22,6 +22,9 @@ nonisolated struct Theme: Sendable {
     let positive: Color
     let warning: Color
     let critical: Color
+    /// How much of its colour is washed over a card to make the page of a sticky note.
+    let noteWash: Double
+    private let noteMarks: [ThemeTint: Color]
     private let pink: Color
     private let purple: Color
     private let blue: Color
@@ -49,6 +52,8 @@ nonisolated struct Theme: Sendable {
         accentFill = Color(palette.accentFill)
         onAccent = Color(palette.onAccent)
         accentFillStroke = palette.accentFillStroke.map(Color.init)
+        noteWash = palette.noteWash
+        noteMarks = Dictionary(uniqueKeysWithValues: ThemeTint.allCases.map { ($0, Color(palette.noteMark($0))) })
         pink = Color(palette.tint(.pink))
         purple = Color(palette.tint(.purple))
         blue = Color(palette.tint(.blue))
@@ -70,6 +75,11 @@ nonisolated struct Theme: Sendable {
         case .purple: purple
         case .blue: blue
         }
+    }
+
+    /// The colour of a sticky note: see `ThemePalette.noteMark`.
+    func noteMark(_ colour: ThemeTint) -> Color {
+        noteMarks[colour] ?? tint(colour)
     }
 
     func color(for tint: AlertTint) -> Color {

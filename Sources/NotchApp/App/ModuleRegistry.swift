@@ -11,6 +11,7 @@ enum ModuleRegistry {
         (.prayer, { PrayerModule(context: $0) }),
         (.tray, { TrayModule(context: $0) }),
         (.clipboard, { ClipboardModule(context: $0, clipboard: sharedClipboard($0)) }),
+        (.notes, { NotesModule(context: $0) }),
         (.camera, { CameraModule(context: $0) }),
         (.sessions, { SessionsModule(context: $0) }),
         (.quickSettings, { QuickSettingsModule(context: $0) }),

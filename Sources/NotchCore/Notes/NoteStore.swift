@@ -48,7 +48,8 @@ public struct NoteStore: Sendable {
     /// Cut to `longestText` characters, never inside one. The same text changes nothing.
     public mutating func setText(_ text: String, of id: Note.ID, now: Date) {
         guard let index = notes.firstIndex(where: { $0.id == id }) else { return }
-        let cut = String(text.prefix(Note.longestText))
+        // Characters are only counted when there could be too many: this runs at every key.
+        let cut = text.utf8.count <= Note.longestText ? text : String(text.prefix(Note.longestText))
         guard notes[index].text != cut else { return }
         notes[index].text = cut
         notes[index].changedAt = now

@@ -9,7 +9,7 @@ enum SnapshotRenderer {
     private static let providers: [any SnapshotProviding.Type] = [
         ShellSnapshots.self, AccessibilitySnapshots.self, HomeModule.self, MusicModule.self, TimerModule.self, CalendarModule.self,
         TasksModule.self, PrayerModule.self,
-        TrayModule.self, ClipboardModule.self, CameraModule.self, BatteryModule.self, SessionsModule.self, LinksModule.self,
+        TrayModule.self, ClipboardModule.self, NotesModule.self, CameraModule.self, BatteryModule.self, SessionsModule.self, LinksModule.self,
         QuickSettingsModule.self,
     ]
 
