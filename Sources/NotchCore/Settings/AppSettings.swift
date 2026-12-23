@@ -21,6 +21,7 @@ public final class AppSettings {
         static let disabledAlerts = "settings.disabledAlerts"
         static let hiddenTabs = "settings.hiddenTabs"
         static let linkCleaned = "settings.linkCleaned"
+        static let keepsClipboard = "settings.keepsClipboard"
         static let prayerCity = "settings.prayer.city"
         static let prayerMethod = "settings.prayer.method"
         static let asrRule = "settings.prayer.asr"
@@ -28,6 +29,7 @@ public final class AppSettings {
         static let prayerSound = "settings.prayer.sound"
         static let prayerSoundFile = "settings.prayer.soundFile"
         static let prayerSoundName = "settings.prayer.soundName"
+        static let radioVolume = "settings.radio.volume"
     }
 
     @ObservationIgnored private let defaults: UserDefaults
@@ -61,8 +63,12 @@ public final class AppSettings {
     private var cleansLinks: Bool {
         didSet { defaults.set(cleansLinks, forKey: Key.linkCleaned) }
     }
-    /// macOS refuses the app the clipboard. Said by the running link cleaner for the settings
-    /// window, and not stored.
+    /// The clipboard history is on. The history itself is never stored.
+    public var keepsClipboard: Bool {
+        didSet { defaults.set(keepsClipboard, forKey: Key.keepsClipboard) }
+    }
+    /// macOS refuses the app the clipboard. Said by the running watcher for the settings window
+    /// and the clipboard tab, and not stored.
     public var clipboardAccessRefused = false
 
     /// Never Home.
@@ -107,6 +113,20 @@ public final class AppSettings {
         }
     }
 
+    /// Of the Quran radio alone, from 0 to 1.
+    public var radioVolume: Double {
+        didSet {
+            // Sets itself once more, within bounds, and saves then.
+            let bounded = min(max(radioVolume, 0), 1)
+            guard bounded == radioVolume else {
+                radioVolume = bounded
+                return
+            }
+            // As an object, so that a stand-in store which keeps nothing need override only that.
+            defaults.set(NSNumber(value: radioVolume), forKey: Key.radioVolume)
+        }
+    }
+
     public init(defaults: UserDefaults) {
         self.defaults = defaults
         theme = defaults.string(forKey: Key.theme).flatMap(ThemeID.init) ?? .black
@@ -118,12 +138,14 @@ public final class AppSettings {
         storedDisabledAlerts = Set((defaults.stringArray(forKey: Key.disabledAlerts) ?? []).compactMap(AlertKind.init))
             .subtracting([.linkCleaned])
         cleansLinks = defaults.object(forKey: Key.linkCleaned) as? Bool ?? false
+        keepsClipboard = defaults.object(forKey: Key.keepsClipboard) as? Bool ?? false
         hiddenTabs = Set((defaults.stringArray(forKey: Key.hiddenTabs) ?? []).compactMap(ModuleID.init))
             .subtracting([.home])
         prayerCity = defaults.string(forKey: Key.prayerCity).flatMap(PrayerCity.city(id:)) ?? .cairo
         prayerMethod = defaults.string(forKey: Key.prayerMethod).flatMap(PrayerMethod.init) ?? .egyptian
         asrRule = defaults.string(forKey: Key.asrRule).flatMap(AsrRule.init) ?? .standard
         prayerPill = defaults.string(forKey: Key.prayerPill).flatMap(PrayerPillSetting.init) ?? .last30
+        radioVolume = min(max(defaults.object(forKey: Key.radioVolume) as? Double ?? 0.7, 0), 1)
         // Read as objects: `data(forKey:)` would pass by a stand-in store that overrides only this.
         switch defaults.string(forKey: Key.prayerSound) {
         case "none":

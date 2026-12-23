@@ -1,7 +1,7 @@
 import NotchCore
 import SwiftUI
 
-/// The mode, the time left and its share of the whole, and pause and reset. The card opens the tab;
+/// The mode, the time left and its share of the whole, or the time gone by, and pause and reset. The card opens the tab;
 /// its buttons lie over it, not inside it.
 struct TimerHomeCard: View {
     let module: TimerModule
@@ -13,7 +13,9 @@ struct TimerHomeCard: View {
     var body: some View {
         TimerTicker(module: module) { now in
             let seconds = module.engine.wholeSeconds(now: now)
-            let share = min(1, Double(seconds) / Double(module.engine.length))
+            // The stopwatch has no whole to take a share of.
+            let share = module.kind == .stopwatch
+                ? nil : min(1, Double(seconds) / Double(module.engine.length))
             ZStack(alignment: .bottomLeading) {
                 openButton(seconds: seconds, share: share)
                 controls.padding(Theme.Metrics.cardPadding)
@@ -21,9 +23,8 @@ struct TimerHomeCard: View {
         }
     }
 
-    private func openButton(seconds: Int, share: Double) -> some View {
+    private func openButton(seconds: Int, share: Double?) -> some View {
         let isPaused = module.isPaused
-        let percent = share.formatted(.percent.precision(.fractionLength(0)).locale(locale))
         return Button {
             module.context.openTab(.timer)
         } label: {
@@ -40,11 +41,11 @@ struct TimerHomeCard: View {
                     .lineLimit(1)
                     // "استراحة طويلة" and "متوقف مؤقتًا" together are wider than a narrow card.
                     .minimumScaleFactor(0.8)
-                    Text(TimerText.clock(seconds, of: module.engine.length, locale: locale))
+                    Text(figure(seconds))
                         .font(Theme.Fonts.number)
-                        .foregroundStyle(isPaused ? theme.textSecondary : theme.textPrimary)
+                        .foregroundStyle(isPaused ? theme.textSecondary : theme.tint(.orange))
                         .lineLimit(1)
-                    bar(share: share, isPaused: isPaused)
+                    if let share { bar(share: share, isPaused: isPaused) }
                     Spacer(minLength: 0)
                     // Room for the buttons drawn over the card.
                     Color.clear.frame(height: Theme.Metrics.cardControlHeight)
@@ -56,10 +57,23 @@ struct TimerHomeCard: View {
         .accessibilityLabel(
             isPaused
                 ? module.context.l10n.joined([module.sessionName, module.text("status.paused")]) : module.sessionName)
-        .accessibilityValue(
-            module.context.l10n.joined(
-                [TimerText.spoken(seconds, locale: locale), module.text("card.remaining", percent)]))
+        .accessibilityValue(spoken(seconds, share: share))
         .accessibilityHint(module.text("card.hint"))
+    }
+
+    private func figure(_ seconds: Int) -> String {
+        guard module.kind == .stopwatch else {
+            return TimerText.clock(seconds, of: module.engine.length, locale: locale)
+        }
+        let compact = TimerText.compactElapsed(seconds, locale: locale)
+        return compact.isHours ? module.text("pill.hours", compact.text) : compact.text
+    }
+
+    private func spoken(_ seconds: Int, share: Double?) -> String {
+        let time = TimerText.spoken(seconds, locale: locale)
+        guard let share else { return time }
+        let percent = share.formatted(.percent.precision(.fractionLength(0)).locale(locale))
+        return module.context.l10n.joined([time, module.text("card.remaining", percent)])
     }
 
     /// How much of the session is left, emptying towards the leading side.

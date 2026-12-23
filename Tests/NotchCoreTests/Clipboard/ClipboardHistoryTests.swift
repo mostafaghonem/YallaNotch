@@ -33,6 +33,19 @@ struct ClipboardHistoryTests {
         #expect(ClipboardHistory.mostBytes == 50 * 1024 * 1024)
     }
 
+    @Test func whatWasClearedComesBackByItsDateWithinTheLimits() {
+        var history = ClipboardHistory()
+        let old = (1...ClipboardHistory.most).map { text("old \($0)", at: Double($0)) }
+        history.add(text("new", at: 100))
+        history.add(text("old 50", at: 101))
+        history.restore(old)
+        #expect(history.entries.count == ClipboardHistory.most)
+        // The same content is not brought back twice, and the oldest gives way.
+        #expect(Array(texts(history).prefix(3)) == ["old 50", "new", "old 49"])
+        #expect(texts(history).filter { $0 == "old 50" }.count == 1)
+        #expect(texts(history).last == "old 2")
+    }
+
     @Test func newestFirst() {
         var history = ClipboardHistory()
         history.add(text("a", at: 1))

@@ -62,10 +62,12 @@ enum ShellSnapshots: SnapshotProviding {
             .init(id: 1, title: text("Pomodoro", "بومودورو"), symbol: "brain.head.profile"),
             .init(id: 2, title: text("Stopwatch", "ساعة الإيقاف"), symbol: "stopwatch"),
         ]
+        var oneOff = three
+        oneOff[2].disabledHelp = text("Reset first, then switch", "أعد التعيين أولًا ثم بدّل")
         shared.tabView = AnyView(VStack(spacing: 10) {
             InnerTabs(items: two, selection: .constant(1), label: text("Music", "الموسيقى"))
             InnerTabs(items: three, selection: .constant(0), label: text("Timer", "المؤقّت"))
-            Card { InnerTabs(items: three, selection: .constant(1), label: text("Timer", "المؤقّت")) }
+            Card { InnerTabs(items: oneOff, selection: .constant(1), label: text("Timer", "المؤقّت")) }
                 .fixedSize()
         })
 

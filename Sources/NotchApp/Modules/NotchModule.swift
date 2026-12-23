@@ -48,9 +48,6 @@ protocol NotchModule: AnyObject {
     /// Laid under the whole open surface while this module's tab shows, to take drops anywhere on it.
     /// It must let every click through.
     var dropSurface: AnyView? { get }
-    /// One line under the clock on Home, nil: none. The clock sets its font and colour, and cuts it
-    /// short when it is wider than the clock. The first module in the registry that has one wins.
-    var homeNote: AnyView? { get }
     /// Offered at the top of the notch's right-click menu, also while the tab is hidden. nil: none.
     /// Read when the menu opens, so the action must do no harm once its reason has passed.
     var menuItem: ModuleMenuItem? { get }
@@ -70,7 +67,6 @@ extension NotchModule {
     var homeCard: AnyView? { nil }
     var pill: ModulePill? { nil }
     var dropSurface: AnyView? { nil }
-    var homeNote: AnyView? { nil }
     var menuItem: ModuleMenuItem? { nil }
     func alertClicked(_ alert: NotchAlert) -> Bool { false }
     func makeTabView() -> AnyView { AnyView(EmptyView()) }

@@ -22,6 +22,10 @@ public final class SystemClipboard: Clipboard {
 
     public func original(limit: Int) async -> ClipboardItem? { await Self.item(name, limit: limit) }
 
+    public func reading(wantsWhole: Bool) async -> ClipboardReading? {
+        await Self.reading(name, wantsWhole: wantsWhole)
+    }
+
     public func write(link: String) -> Int? {
         let item = NSPasteboardItem()
         guard item.setString(link, forType: .string), item.setString(link, forType: .URL) else { return nil }
@@ -88,5 +92,19 @@ public final class SystemClipboard: Clipboard {
         let result = ClipboardItem(entries: entries)
         // What could not be put back is not taken away.
         return pasteboardItem(result) == nil ? nil : result
+    }
+
+    @concurrent
+    private nonisolated static func reading(_ name: NSPasteboard.Name, wantsWhole: Bool) async -> ClipboardReading? {
+        guard let items = NSPasteboard(name: name).pasteboardItems, items.count == 1, let item = items.first
+        else { return nil }
+        return ClipboardContents.read(item.types.map(\.rawValue), wantsWhole: wantsWhole) { type in
+            let type = NSPasteboard.PasteboardType(type)
+            guard let data = item.data(forType: type) else { return nil }
+            // What could not be put back is not taken away. Larger ones are never put back whole.
+            guard data.count > ClipboardWatcher.largestOriginal || NSPasteboardItem().setData(data, forType: type)
+            else { return nil }
+            return data
+        }
     }
 }
