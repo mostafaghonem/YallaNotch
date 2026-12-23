@@ -69,7 +69,11 @@ final class TasksModule: NotchModule {
 
     var today: [TaskItem] { store.plan.today(at: moment, calendar: calendar) }
 
-    var tomorrow: [TaskItem] { store.plan.tomorrow(at: moment, calendar: calendar) }
+    /// Only tomorrow for now; the later days are shown once the list groups them by day.
+    var tomorrow: [TaskItem] {
+        let next = TaskDay(moment, calendar: calendar).adding(days: 1)
+        return store.plan.later(at: moment, calendar: calendar).first { $0.day == next }?.tasks ?? []
+    }
 
     var earlier: [TaskItem] {
         var plan = store.plan
