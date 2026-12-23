@@ -87,6 +87,36 @@ struct ThemePaletteTests {
         #expect(palette.tint(.orange) == palette.warning)
     }
 
+    /// The page of a sticky note: a card with a wash of the note's colour.
+    private func pages(_ palette: ThemePalette, _ colour: ThemeTint) -> [ThemeColor] {
+        let cards: [ThemeColor] =
+            palette.surfaceOpacity < 1
+            ? [ThemeColor(0x000000), ThemeColor(0xFFFFFF)].map { backdrop in
+                palette.textPrimary.over(
+                    palette.surface.over(backdrop, opacity: palette.surfaceOpacity), opacity: palette.cardWash)
+            }
+            : [palette.card]
+        return cards.map { palette.noteMark(colour).over($0, opacity: palette.noteWash) }
+    }
+
+    @Test(arguments: ThemeID.allCases, [false, true])
+    func aNoteReadsClearlyOnItsPage(theme: ThemeID, increased: Bool) {
+        let palette = ThemePalette(theme, increasedContrast: increased)
+        for colour in ThemeTint.allCases {
+            for page in pages(palette, colour) {
+                #expect(palette.textPrimary.contrast(with: page) >= 7, "\(colour)")
+                // The words that stand in an empty note.
+                #expect(palette.textSecondary.contrast(with: page) >= 4.5, "\(colour)")
+            }
+        }
+    }
+
+    @Test(arguments: ThemeID.allCases)
+    func aYellowNoteIsTheOwnersYellow(theme: ThemeID) {
+        #expect(ThemePalette(theme).noteMark(.yellow) == ThemeColor(0xFFFF39))
+        #expect(ThemePalette(theme).noteMark(.blue) == ThemePalette(theme).tint(.blue))
+    }
+
     @Test func blendingRunsFromTheBackdropToTheColour() {
         let white = ThemeColor(0xFFFFFF)
         let black = ThemeColor(0x000000)

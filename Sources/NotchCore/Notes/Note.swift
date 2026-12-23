@@ -11,6 +11,19 @@ public enum NoteColour: String, Codable, CaseIterable, Sendable {
     }
 }
 
+extension NoteColour {
+    public var tint: ThemeTint {
+        switch self {
+        case .yellow: .yellow
+        case .green: .green
+        case .orange: .orange
+        case .pink: .pink
+        case .purple: .purple
+        case .blue: .blue
+        }
+    }
+}
+
 public struct Note: Codable, Identifiable, Equatable, Sendable {
     public static let longestText = 20_000
     /// Longest title, in characters.
@@ -25,11 +38,17 @@ public struct Note: Codable, Identifiable, Equatable, Sendable {
     /// The first line with something on it. Empty lines are skipped, because a note often starts
     /// with them.
     public var title: String? {
-        for line in text.split(whereSeparator: \.isNewline) {
-            let trimmed = line.trimmingCharacters(in: .whitespaces)
-            guard !trimmed.isEmpty else { continue }
-            // The cut can leave a space at its end.
-            return String(trimmed.prefix(Self.longestTitle)).trimmingCharacters(in: .whitespaces)
+        // Line by line, stopping at the first with something on it: a long note is not read whole
+        // at every key.
+        var rest = text[...]
+        while !rest.isEmpty {
+            let end = rest.firstIndex(where: \.isNewline) ?? rest.endIndex
+            let trimmed = rest[..<end].trimmingCharacters(in: .whitespaces)
+            if !trimmed.isEmpty {
+                // The cut can leave a space at its end.
+                return String(trimmed.prefix(Self.longestTitle)).trimmingCharacters(in: .whitespaces)
+            }
+            rest = rest[end...].dropFirst()
         }
         return nil
     }
