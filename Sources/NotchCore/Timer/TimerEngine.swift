@@ -97,9 +97,11 @@ public struct TimerEngine: Codable, Equatable, Sendable {
     public private(set) var countdownSeconds = 25 * 60
     public private(set) var pomodoro = PomodoroConfig()
     private var isPomodoro = false
+    /// Focus, or one of the breaks. Which break is shown depends on the place and the count.
     private var phase = TimerSession.focus
-    /// The focus session of the cycle that is on, or that the current break follows. From 1.
-    public private(set) var focusNumber = 1
+    /// The focus session the cycle has reached. From 1, and kept when the count is lowered below
+    /// it, so that raising the count again changes nothing.
+    private var cyclePlace = 1
     public private(set) var status = TimerStatus.idle
     /// When the timer that is under way was started. Nil when idle.
     public private(set) var startedAt: Date?
@@ -123,7 +125,14 @@ public struct TimerEngine: Codable, Equatable, Sendable {
 
     public var session: TimerSession {
         if isStopwatch { return .stopwatch }
-        return isPomodoro ? phase : .countdown
+        guard isPomodoro else { return .countdown }
+        if phase == .focus { return .focus }
+        return cyclePlace >= pomodoro.sessionsBeforeLongBreak ? .longBreak : .shortBreak
+    }
+
+    /// The focus session of the cycle that is on, or that the current break follows. From 1.
+    public var focusNumber: Int {
+        min(cyclePlace, pomodoro.sessionsBeforeLongBreak)
     }
 
     /// The full length of the current session, in seconds. The stopwatch has none, and gives 0.
@@ -185,9 +194,6 @@ public struct TimerEngine: Codable, Equatable, Sendable {
             isPomodoro = true
             isStopwatch = false
             pomodoro = config
-            // The cycle may now be shorter than where it stands.
-            focusNumber = min(focusNumber, config.sessionsBeforeLongBreak)
-            if phase == .shortBreak && focusNumber == config.sessionsBeforeLongBreak { phase = .longBreak }
         case .stopwatch:
             isPomodoro = false
             isStopwatch = true
@@ -264,6 +270,11 @@ public struct TimerEngine: Codable, Equatable, Sendable {
 
     public mutating func start(now: Date) {
         guard status == .idle else { return }
+        // What is shown is now what is being done.
+        if isPomodoro {
+            phase = session
+            cyclePlace = focusNumber
+        }
         status = isStopwatch ? .counting(since: now) : .running(end: now.addingTimeInterval(TimeInterval(length)))
         startedAt = now
         lastFinish = nil
@@ -331,16 +342,18 @@ public struct TimerEngine: Codable, Equatable, Sendable {
         focusLog.append(session)
     }
 
+    /// On from what is shown.
     private mutating func advance() {
-        switch phase {
+        switch session {
         case .focus:
-            phase = focusNumber >= pomodoro.sessionsBeforeLongBreak ? .longBreak : .shortBreak
+            phase = .shortBreak
+            cyclePlace = focusNumber
         case .longBreak:
             phase = .focus
-            focusNumber = 1
+            cyclePlace = 1
         case .shortBreak, .countdown, .stopwatch:
             phase = .focus
-            focusNumber += 1
+            cyclePlace = focusNumber + 1
         }
     }
 
@@ -350,7 +363,9 @@ public struct TimerEngine: Codable, Equatable, Sendable {
         guard day.contains(countdownSeconds), day.contains(pomodoro.focusSeconds),
             day.contains(pomodoro.shortBreakSeconds), day.contains(pomodoro.longBreakSeconds),
             (1...12).contains(pomodoro.sessionsBeforeLongBreak),
-            (1...pomodoro.sessionsBeforeLongBreak).contains(focusNumber),
+            PomodoroSetting.sessions.range.contains(cyclePlace),
+            // Only an idle cycle may stand beyond its count: starting brings it within.
+            !isPomodoro || status == .idle || cyclePlace <= pomodoro.sessionsBeforeLongBreak,
             phase != .countdown, phase != .stopwatch, !(isPomodoro && isStopwatch),
             PomodoroSetting.dailyGoal.range.contains(dailyGoalMinutes),
             focusLog.allSatisfy({ day.contains($0.seconds) })
@@ -368,6 +383,12 @@ public struct TimerEngine: Codable, Equatable, Sendable {
 }
 
 extension TimerEngine {
+    private enum CodingKeys: String, CodingKey {
+        case countdownSeconds, pomodoro, isPomodoro, phase, status, startedAt, lastFinish
+        case isStopwatch, dailyGoalMinutes, focusLog
+        case cyclePlace = "focusNumber"
+    }
+
     /// A timer saved by an earlier version has none of what was added since, and keeps the defaults.
     /// What it did have is required, as before.
     public init(from decoder: any Decoder) throws {
@@ -376,7 +397,7 @@ extension TimerEngine {
         pomodoro = try values.decode(PomodoroConfig.self, forKey: .pomodoro)
         isPomodoro = try values.decode(Bool.self, forKey: .isPomodoro)
         phase = try values.decode(TimerSession.self, forKey: .phase)
-        focusNumber = try values.decode(Int.self, forKey: .focusNumber)
+        cyclePlace = try values.decode(Int.self, forKey: .cyclePlace)
         status = try values.decode(TimerStatus.self, forKey: .status)
         startedAt = try values.decodeIfPresent(Date.self, forKey: .startedAt)
         lastFinish = try values.decodeIfPresent(TimerSession.self, forKey: .lastFinish)

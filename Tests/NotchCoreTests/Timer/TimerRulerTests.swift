@@ -2,8 +2,6 @@ import Foundation
 import Testing
 @testable import NotchCore
 
-private let t0 = Date(timeIntervalSinceReferenceDate: 819_800_000.3)
-
 struct TimerRulerTests {
     @Test func theScaleFollowsTheLength() {
         #expect(TimerRuler(lengthSeconds: 60) == .small)
@@ -40,74 +38,33 @@ struct TimerRulerTests {
         #expect(large.filter(\.isMajor).map(\.minute) == Array(stride(from: 0, through: 180, by: 15)))
     }
 
-    private func drag(_ minutes: Int = 25, _ limits: ClosedRange<Int> = 1...180) -> TimerRulerDrag {
+    private func drag(_ minutes: Int, _ limits: ClosedRange<Int> = 1...180) -> TimerRulerDrag {
         TimerRulerDrag(lengthSeconds: minutes * 60, limits: limits)
     }
 
     @Test func draggingGivesTheMinutesUnderThePointer() {
-        var drag = drag()
-        #expect(drag.minutes == 25)
-        drag.move(to: 0.5, now: t0)
-        #expect(drag.minutes == 30)
-        drag.move(to: -3, now: t0)
-        #expect(drag.minutes == 1)
-        #expect(drag.deadline == nil)
+        #expect(drag(25).minutes(at: 0.5) == 30)
+        #expect(drag(90).minutes(at: 0.5) == 90)
     }
 
-    @Test func reachingTheEndIsNotBeyondIt() {
-        var drag = drag()
-        drag.move(to: 1, now: t0)
-        #expect(drag.minutes == 60)
-        #expect(drag.deadline == nil)
+    @Test func beyondAnEndTheValueStaysAtThatEnd() {
+        #expect(drag(25).minutes(at: -3) == 1)
+        #expect(drag(25).minutes(at: 1.5) == 60)
+        #expect(drag(90).minutes(at: 1.5) == 180)
     }
 
-    @Test func holdingBeyondTheEndGoesOverToTheLargeScale() {
-        var drag = drag()
-        drag.move(to: 1.02, now: t0)
-        #expect(drag.ruler == .small)
-        #expect(drag.deadline == t0 + 0.5)
-        drag.move(to: 1.05, now: t0 + 0.3)
-        #expect(drag.deadline == t0 + 0.5, "moving beyond does not start over")
-        drag.deadlineReached(now: t0 + 0.4)
-        #expect(drag.ruler == .small)
-        drag.deadlineReached(now: t0 + 0.5)
-        #expect(drag.ruler == .large)
-        #expect(drag.minutes == 180)
-        #expect(drag.deadline == nil)
-    }
-
-    @Test func comingBackBeforeTheHoldIsOverStartsAgain() {
-        var drag = drag()
-        drag.move(to: 1.1, now: t0)
-        drag.move(to: 0.9, now: t0 + 0.4)
-        #expect(drag.deadline == nil)
-        drag.move(to: 1.1, now: t0 + 0.6)
-        #expect(drag.ruler == .small)
-        drag.move(to: 1.1, now: t0 + 1.1)
-        #expect(drag.ruler == .large)
-    }
-
-    @Test func theScaleDoesNotComeBackDuringTheDrag() {
-        var drag = drag()
-        drag.move(to: 1.1, now: t0)
-        drag.deadlineReached(now: t0 + 1)
-        drag.move(to: 0.1, now: t0 + 2)
-        #expect(drag.ruler == .large)
-        #expect(drag.minutes == 20)
-        #expect(self.drag(20).ruler == .small, "the next drag of a short length is small again")
-        #expect(self.drag(90).ruler == .large)
+    @Test func theScaleIsTheOneTheDragBeganWith() {
+        let long = drag(90)
+        #expect(long.ruler == .large)
+        #expect(long.minutes(at: 0.1) == 20)
+        #expect(long.ruler == .large, "and stays so below 60")
+        #expect(drag(20).ruler == .small, "the next drag of a short length is small")
+        #expect(drag(60).ruler == .small)
     }
 
     @Test func theSessionsLimitsHold() {
-        var shortBreak = drag(5, 1...60)
-        shortBreak.move(to: 1.5, now: t0)
-        #expect(shortBreak.deadline == nil, "nothing longer to go over to")
-        #expect(shortBreak.minutes == 60)
-        var focus = drag(25, 5...120)
-        focus.move(to: 0, now: t0)
-        #expect(focus.minutes == 5)
-        focus.move(to: 1.5, now: t0)
-        focus.deadlineReached(now: t0 + 1)
-        #expect(focus.minutes == 120)
+        #expect(drag(5, 1...60).minutes(at: 1.5) == 60)
+        #expect(drag(25, 5...120).minutes(at: 0) == 5)
+        #expect(drag(90, 5...120).minutes(at: 1.5) == 120)
     }
 }

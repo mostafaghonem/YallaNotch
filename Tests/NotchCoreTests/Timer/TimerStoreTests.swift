@@ -92,7 +92,7 @@ struct TimerStoreTests {
     /// Readable, but not a state the timer can be in.
     @Test(arguments: [
         ("countdownSeconds", "0"), ("countdownSeconds", "-5"), ("countdownSeconds", "999999999"),
-        ("focusNumber", "0"), ("focusNumber", "9"), ("status", #"{"paused":{"remaining":-1}}"#),
+        ("focusNumber", "0"), ("focusNumber", "13"), ("status", #"{"paused":{"remaining":-1}}"#),
         ("status", #"{"paused":{"remaining":999999}}"#),
         ("pomodoro", #"{"focusSeconds":0,"shortBreakSeconds":300,"longBreakSeconds":900,"sessionsBeforeLongBreak":4}"#),
         ("pomodoro", #"{"focusSeconds":60,"shortBreakSeconds":60,"longBreakSeconds":60,"sessionsBeforeLongBreak":0}"#),
@@ -102,6 +102,20 @@ struct TimerStoreTests {
             let good = try JSONEncoder().encode(running(600))
             var object = try #require(try JSONSerialization.jsonObject(with: good) as? [String: Any])
             object[field] = try JSONSerialization.jsonObject(with: Data(json.utf8), options: .fragmentsAllowed)
+            defaults.set(try JSONSerialization.data(withJSONObject: object), forKey: TimerStore.key)
+            #expect(store.restore(now: t0) == TimerEngine())
+        }
+    }
+
+    /// Under way, a Pomodoro is always within its cycle.
+    @Test func aRunningPomodoroBeyondItsCycleIsNotOne() throws {
+        try withStore { store, defaults in
+            var engine = TimerEngine()
+            engine.select(.pomodoro(PomodoroConfig()))
+            engine.start(now: t0)
+            var object = try #require(
+                try JSONSerialization.jsonObject(with: try JSONEncoder().encode(engine)) as? [String: Any])
+            object["focusNumber"] = 5
             defaults.set(try JSONSerialization.data(withJSONObject: object), forKey: TimerStore.key)
             #expect(store.restore(now: t0) == TimerEngine())
         }

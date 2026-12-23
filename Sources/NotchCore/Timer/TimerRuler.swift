@@ -44,48 +44,20 @@ public struct TimerRuler: Equatable, Sendable {
     }
 }
 
-/// One drag along the ruler. Holding beyond the right end of the small scale goes over to the large
-/// one, which stays until the drag is over.
+/// One drag along the ruler. It keeps the scale it began with, so that nothing moves under the
+/// pointer: the other scale can only come once the drag is over.
 public struct TimerRulerDrag: Equatable, Sendable {
-    public static let holdBeyond: TimeInterval = 0.5
-
-    public private(set) var ruler: TimerRuler
-    /// The minutes the pointer is at, within what the session allows.
-    public private(set) var minutes: Int
+    public let ruler: TimerRuler
     private let limits: ClosedRange<Int>
-    private var beyondSince: Date?
 
     public init(lengthSeconds: Int, limits: ClosedRange<Int>) {
         ruler = TimerRuler(lengthSeconds: lengthSeconds)
         self.limits = limits
-        minutes = lengthSeconds / 60
     }
 
-    /// The pointer is at `place`, which is above 1 beyond the right end.
-    public mutating func move(to place: Double, now: Date) {
-        if place > 1, ruler == .small, limits.upperBound > TimerRuler.small.maxMinutes {
-            if beyondSince == nil { beyondSince = now }
-        } else {
-            beyondSince = nil
-        }
-        set(place)
-        deadlineReached(now: now)
-    }
-
-    /// When a pointer that is held still has been beyond the end long enough.
-    public var deadline: Date? {
-        beyondSince?.addingTimeInterval(Self.holdBeyond)
-    }
-
-    public mutating func deadlineReached(now: Date) {
-        guard let deadline, now >= deadline else { return }
-        beyondSince = nil
-        ruler = .large
-        // Still beyond the end, so at the end of the new scale: the marker stays under the pointer.
-        set(1)
-    }
-
-    private mutating func set(_ place: Double) {
-        minutes = min(max(ruler.minutes(at: place), limits.lowerBound), limits.upperBound)
+    /// The minutes at a place, which is below 0 or above 1 beyond the ends, within what the
+    /// session allows.
+    public func minutes(at place: Double) -> Int {
+        min(max(ruler.minutes(at: place), limits.lowerBound), limits.upperBound)
     }
 }

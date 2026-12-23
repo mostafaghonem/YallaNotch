@@ -78,19 +78,95 @@ struct TimerPomodoroTests {
         #expect(countdown.length == 90 * 60)
     }
 
-    /// Every place in a cycle of 4, then fewer sessions: the cycle must stay one that can be saved.
-    @Test(arguments: 0..<8, 1...4)
-    func fewerSessionsNeverGiveACycleThatCannotBeRestored(_ skipped: Int, _ sessions: Int) throws {
+    /// A cycle of 4, `skipped` sessions in: focus 1, its break, and so on to the long break.
+    private func cycle(_ skipped: Int) -> TimerEngine {
         var engine = pomodoro()
         for _ in 0..<skipped { engine.skip() }
-        var config = engine.pomodoro
-        config.sessionsBeforeLongBreak = sessions
-        engine.select(.pomodoro(config))
+        return engine
+    }
+
+    private func setSessions(_ engine: inout TimerEngine, to count: Int) {
+        while engine.value(of: .sessions) != count {
+            engine.step(.sessions, up: engine.value(of: .sessions) < count)
+        }
+    }
+
+    /// Saved and read again.
+    private func reloaded(_ engine: TimerEngine) throws -> TimerEngine {
+        let copy = try JSONDecoder().decode(TimerEngine.self, from: JSONEncoder().encode(engine))
+        #expect(copy.isValid)
+        return copy
+    }
+
+    @Test(arguments: 0..<8, [1, 2, 3, 12])
+    func changingTheNumberOfSessionsAndBackChangesNothing(_ skipped: Int, _ other: Int) throws {
+        var engine = cycle(skipped)
+        let before = engine
+        setSessions(&engine, to: other)
+        #expect(engine.isValid)
+        #expect(engine.focusNumber <= other)
+        #expect(engine.completedFocusCount <= other)
+        engine = try reloaded(engine)
+        setSessions(&engine, to: 4)
+        #expect(engine == before)
+    }
+
+    @Test func theShownPlaceFollowsTheCount() {
+        var engine = cycle(5)
+        #expect(engine.session == .shortBreak)
+        #expect(engine.focusNumber == 3)
+        setSessions(&engine, to: 3)
+        #expect(engine.session == .longBreak)
+        #expect(engine.length == 15 * 60)
+        setSessions(&engine, to: 2)
+        #expect(engine.session == .longBreak)
+        #expect(engine.focusNumber == 2)
+        setSessions(&engine, to: 6)
+        #expect(engine.session == .shortBreak)
+        #expect(engine.focusNumber == 3)
+    }
+
+    @Test(arguments: 0..<8, 1...4)
+    func skippingGoesOnFromWhatIsShown(_ skipped: Int, _ sessions: Int) throws {
+        var engine = cycle(skipped)
+        setSessions(&engine, to: sessions)
+        let shown = (engine.session, engine.focusNumber)
+        engine.skip()
+        switch shown.0 {
+        case .focus: #expect(engine.focusNumber == shown.1)
+        case .shortBreak: #expect(engine.focusNumber == shown.1 + 1)
+        default: #expect(engine.focusNumber == 1)
+        }
         for _ in 0..<12 {
-            #expect(engine.isValid)
-            #expect(engine.completedFocusCount <= sessions)
+            engine = try reloaded(engine)
             engine.skip()
         }
+    }
+
+    @Test(arguments: 0..<8)
+    func startingMakesTheShownPlaceTheRealOne(_ skipped: Int) throws {
+        var engine = cycle(skipped)
+        let wasFocus = engine.session == .focus
+        setSessions(&engine, to: 1)
+        engine.start(now: time(1, 9))
+        #expect(try reloaded(engine) == engine)
+        engine.reset()
+        setSessions(&engine, to: 4)
+        #expect(engine.focusNumber == 1)
+        #expect(engine.session == (wasFocus ? .focus : .shortBreak))
+    }
+
+    @Test func aCountdownLeavesTheCycleAlone() throws {
+        var engine = cycle(5)
+        let before = engine
+        setSessions(&engine, to: 1)
+        engine.select(.countdown(seconds: 1500))
+        engine.start(now: time(1, 9))
+        engine = try reloaded(engine)
+        engine.reset()
+        engine.select(.pomodoro(engine.pomodoro))
+        setSessions(&engine, to: 4)
+        #expect(engine == before)
     }
 
     @Test func countsTheFocusThatRanOutToday() {
