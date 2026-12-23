@@ -138,7 +138,7 @@ private struct ThemePreview: View {
             }
             card(theme) {
                 bar(theme.textPrimary, width: 26, height: 5)
-                bar(theme.accent, width: 34, height: 5)
+                bar(theme.accentFill, width: 34, height: 5)
             }
         }
         .padding(EdgeInsets(top: 17, leading: 7, bottom: 7, trailing: 7))

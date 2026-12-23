@@ -6,7 +6,8 @@ import SwiftUI
 /// with Reduce Transparency.
 enum AccessibilitySnapshots: SnapshotProviding {
     static func snapshots(context: ModuleContext) -> [(name: String, view: AnyView)] {
-        let scenes = (HomeModule.snapshots(context: context) + TimerModule.snapshots(context: context))
+        let scenes = (HomeModule.snapshots(context: context) + TimerModule.snapshots(context: context)
+            + ShellSnapshots.snapshots(context: context))
             .filter { shown.contains($0.name) }
         func forced(_ prefix: String, _ accessibility: ForcedAccessibility) -> [(name: String, view: AnyView)] {
             scenes.map {
@@ -20,6 +21,6 @@ enum AccessibilitySnapshots: SnapshotProviding {
         return all
     }
 
-    private static let shown: Set<String> = ["home-real", "home-real-long", "timer-running", "pomodoro-focus", "timer-pill"]
+    private static let shown: Set<String> = ["home-real", "home-real-long", "timer-running", "pomodoro-focus", "timer-pill", "inner-tabs"]
 }
 #endif

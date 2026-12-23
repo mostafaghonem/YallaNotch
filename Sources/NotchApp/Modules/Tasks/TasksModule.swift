@@ -6,7 +6,7 @@ import SwiftUI
 @Observable
 final class TasksModule: NotchModule {
     let id = ModuleID.tasks
-    let tab: ModuleTab? = ModuleTab(symbol: "checklist", titleKey: "tab.title", table: "Tasks")
+    let tab: ModuleTab? = ModuleTab(symbol: "checklist", titleKey: "tab.title", table: "Tasks", tint: .pink)
 
     private(set) var store: TaskStore
     /// The moment the views answer for. It moves only when an answer of the plan can change.

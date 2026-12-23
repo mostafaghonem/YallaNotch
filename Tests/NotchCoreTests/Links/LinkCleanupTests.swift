@@ -7,19 +7,27 @@ private let cleaned = "https://example.com/a?id=7"
 
 /// A clipboard in memory. It counts what is asked of it.
 @MainActor
-private final class FakeClipboard: Clipboard {
+final class FakeClipboard: Clipboard {
     private(set) var count = 1
     private(set) var item = ClipboardItem(entries: [])
     var isLink = true
     var denied = false
     var readRefused = false
     var writeFails = false
+    var restoreFails = false
+    var originalRefused = false
     private(set) var asked: [String] = []
     /// Runs inside the next call of that name, as something that happens while it is under way.
     var during: [String: () -> Void] = [:]
 
     func copy(_ text: String, also: [ClipboardItem.Entry] = []) {
         item = ClipboardItem(entries: [.init(type: "public.utf8-plain-text", data: Data(text.utf8))] + also)
+        count += 1
+    }
+
+    /// A copy of anything, as one item.
+    func put(_ entries: [ClipboardItem.Entry]) {
+        item = ClipboardItem(entries: entries)
         count += 1
     }
 
@@ -59,7 +67,22 @@ private final class FakeClipboard: Clipboard {
 
     func original(limit: Int) async -> ClipboardItem? {
         note("original")
-        return item.entries.reduce(0) { $0 + $1.data.count } <= limit ? item : nil
+        return !originalRefused && item.entries.reduce(0) { $0 + $1.data.count } <= limit ? item : nil
+    }
+
+    /// A type that is there and is never given.
+    var missing: String?
+    private(set) var askedTypes: [String] = []
+
+    /// By the same rules as the real one.
+    func reading(wantsWhole: Bool) async -> ClipboardReading? {
+        note("reading")
+        guard !originalRefused else { return nil }
+        let types = item.entries.map(\.type) + [missing].compactMap { $0 }
+        return ClipboardContents.read(types, wantsWhole: wantsWhole) { type in
+            askedTypes.append(type)
+            return item.entries.first { $0.type == type }?.data
+        }
     }
 
     func write(link: String) -> Int? {
@@ -79,6 +102,10 @@ private final class FakeClipboard: Clipboard {
     func write(_ item: ClipboardItem) -> Int? {
         note("restore")
         count += 1
+        guard !restoreFails else {
+            self.item = ClipboardItem(entries: [])
+            return nil
+        }
         self.item = item
         return count
     }
@@ -94,7 +121,7 @@ private final class Rig {
     var timers = 0
     var alerts: [UUID] = []
     var refused = false
-    private(set) lazy var cleanup = LinkCleanup(
+    private(set) lazy var cleanup = ClipboardWatcher(
         open: { [unowned self] in
             opened += 1
             return clipboard
@@ -109,7 +136,7 @@ private final class Rig {
 
     /// On, with one tracked link copied and cleaned.
     func cleanOne(also: [ClipboardItem.Entry] = []) async -> UUID? {
-        cleanup.setOn(true)
+        cleanup.setCleansLinks(true)
         clipboard.copy(tracked, also: also)
         await cleanup.look()
         return alerts.last
@@ -123,7 +150,7 @@ struct LinkCleanupTests {
     @Test func offMeansNoTimerAndNoClipboard() async {
         let rig = Rig()
         rig.clipboard.copy(tracked)
-        rig.cleanup.setOn(false)
+        rig.cleanup.setCleansLinks(false)
         rig.cleanup.set(.asleep, true)
         rig.cleanup.set(.asleep, false)
         rig.cleanup.refreshAccess()
@@ -137,8 +164,8 @@ struct LinkCleanupTests {
     @Test func turningItOnLeavesWhatIsThere() async {
         let rig = Rig()
         rig.clipboard.copy(tracked)
-        rig.cleanup.setOn(true)
-        rig.cleanup.setOn(true)
+        rig.cleanup.setCleansLinks(true)
+        rig.cleanup.setCleansLinks(true)
         #expect(rig.timers == 1)
         rig.clipboard.forgetCalls()
         await rig.cleanup.look()
@@ -148,7 +175,7 @@ struct LinkCleanupTests {
 
     @Test func aCopiedLinkIsAskedAboutThenReadThenReplaced() async {
         let rig = Rig()
-        rig.cleanup.setOn(true)
+        rig.cleanup.setCleansLinks(true)
         rig.clipboard.copy(tracked)
         rig.clipboard.forgetCalls()
         await rig.cleanup.look()
@@ -164,7 +191,7 @@ struct LinkCleanupTests {
 
     @Test func whatIsNotALinkIsNeverRead() async {
         let rig = Rig()
-        rig.cleanup.setOn(true)
+        rig.cleanup.setCleansLinks(true)
         rig.clipboard.isLink = false
         rig.clipboard.copy("shopping list")
         await rig.cleanup.look()
@@ -174,7 +201,7 @@ struct LinkCleanupTests {
 
     @Test func aHiddenItemIsNotEvenAskedAbout() async {
         let rig = Rig()
-        rig.cleanup.setOn(true)
+        rig.cleanup.setCleansLinks(true)
         rig.clipboard.copy(tracked, also: [.init(type: "org.nspasteboard.ConcealedType", data: Data())])
         await rig.cleanup.look()
         #expect(!rig.clipboard.asked.contains("detect"))
@@ -183,7 +210,7 @@ struct LinkCleanupTests {
 
     @Test func aLinkWithNothingToRemoveIsLeftWithItsOtherTypesUnread() async {
         let rig = Rig()
-        rig.cleanup.setOn(true)
+        rig.cleanup.setCleansLinks(true)
         rig.clipboard.copy(cleaned)
         await rig.cleanup.look()
         #expect(!rig.clipboard.asked.contains("original"))
@@ -193,7 +220,7 @@ struct LinkCleanupTests {
 
     @Test func anOriginalOverOneMegabyteIsNotCleaned() async {
         let rig = Rig()
-        let big = ClipboardItem.Entry(type: "public.html", data: Data(count: LinkCleanup.largestOriginal))
+        let big = ClipboardItem.Entry(type: "public.html", data: Data(count: ClipboardWatcher.largestOriginal))
         _ = await rig.cleanOne(also: [big])
         #expect(!rig.clipboard.asked.contains("write"))
         #expect(rig.clipboard.text == tracked)
@@ -203,7 +230,7 @@ struct LinkCleanupTests {
     @Test(arguments: ["glance", "detect", "text", "original"])
     func aCopyMadeMeanwhileIsNeverOverwritten(step: String) async {
         let rig = Rig()
-        rig.cleanup.setOn(true)
+        rig.cleanup.setCleansLinks(true)
         rig.clipboard.copy(tracked)
         rig.clipboard.during[step] = { rig.clipboard.copy("something else") }
         await rig.cleanup.look()
@@ -214,9 +241,9 @@ struct LinkCleanupTests {
     @Test(arguments: ["glance", "detect", "text", "original"])
     func switchingOffMeanwhileStopsTheLook(step: String) async {
         let rig = Rig()
-        rig.cleanup.setOn(true)
+        rig.cleanup.setCleansLinks(true)
         rig.clipboard.copy(tracked)
-        rig.clipboard.during[step] = { rig.cleanup.setOn(false) }
+        rig.clipboard.during[step] = { rig.cleanup.setCleansLinks(false) }
         await rig.cleanup.look()
         #expect(!rig.clipboard.asked.contains("write"))
         #expect(rig.alerts == [])
@@ -225,11 +252,11 @@ struct LinkCleanupTests {
     /// The new watch leaves what was there when it was turned on alone.
     @Test func switchingOffAndOnDuringALookGivesItUp() async {
         let rig = Rig()
-        rig.cleanup.setOn(true)
+        rig.cleanup.setCleansLinks(true)
         rig.clipboard.copy(tracked)
         rig.clipboard.during["glance"] = {
-            rig.cleanup.setOn(false)
-            rig.cleanup.setOn(true)
+            rig.cleanup.setCleansLinks(false)
+            rig.cleanup.setCleansLinks(true)
         }
         await rig.cleanup.look()
         #expect(!rig.clipboard.asked.contains("detect"))
@@ -238,7 +265,7 @@ struct LinkCleanupTests {
 
     @Test func aFailedWritePutsTheOriginalBack() async {
         let rig = Rig()
-        rig.cleanup.setOn(true)
+        rig.cleanup.setCleansLinks(true)
         rig.clipboard.copy(tracked)
         rig.clipboard.writeFails = true
         await rig.cleanup.look()
@@ -293,11 +320,11 @@ struct LinkCleanupTests {
     @Test func switchingOffForgetsTheOriginal() async throws {
         let rig = Rig()
         let id = try #require(await rig.cleanOne())
-        rig.cleanup.setOn(false)
+        rig.cleanup.setCleansLinks(false)
         #expect(rig.timers == 0)
         #expect(!rig.cleanup.keepsOriginal)
         #expect(rig.cleanup.restorable == nil)
-        rig.cleanup.setOn(true)
+        rig.cleanup.setCleansLinks(true)
         #expect(rig.cleanup.restorable == nil)
         rig.clipboard.forgetCalls()
         rig.cleanup.restore(id)
@@ -310,11 +337,11 @@ struct LinkCleanupTests {
     /// began before the switch went off ends after it.
     @Test func switchingOffAndOnDuringTheReadGivesItUp() async {
         let rig = Rig()
-        rig.cleanup.setOn(true)
+        rig.cleanup.setCleansLinks(true)
         rig.clipboard.copy(tracked)
         rig.clipboard.during["original"] = {
-            rig.cleanup.setOn(false)
-            rig.cleanup.setOn(true)
+            rig.cleanup.setCleansLinks(false)
+            rig.cleanup.setCleansLinks(true)
         }
         await rig.cleanup.look()
         #expect(!rig.clipboard.asked.contains("write"))
@@ -345,8 +372,8 @@ struct LinkCleanupTests {
         #expect(other.cleanup.restorable == nil)
     }
 
-    @Test(arguments: LinkCleanup.Away.allCases)
-    func goingAwayStopsTheTimerAndForgetsTheOriginal(reason: LinkCleanup.Away) async throws {
+    @Test(arguments: ClipboardWatcher.Away.allCases)
+    func goingAwayStopsTheTimerAndForgetsTheOriginal(reason: ClipboardWatcher.Away) async throws {
         let rig = Rig()
         let id = try #require(await rig.cleanOne())
         rig.cleanup.set(reason, true)
@@ -364,7 +391,7 @@ struct LinkCleanupTests {
 
     @Test func wakingToALockedScreenStaysStopped() {
         let rig = Rig()
-        rig.cleanup.setOn(true)
+        rig.cleanup.setCleansLinks(true)
         rig.cleanup.set(.asleep, true)
         rig.cleanup.set(.locked, true)
         rig.cleanup.set(.asleep, false)
@@ -375,7 +402,7 @@ struct LinkCleanupTests {
 
     @Test func whatWasCopiedWhileAwayIsLeftAlone() async {
         let rig = Rig()
-        rig.cleanup.setOn(true)
+        rig.cleanup.setCleansLinks(true)
         rig.cleanup.set(.locked, true)
         rig.clipboard.copy(tracked)
         rig.cleanup.set(.locked, false)
@@ -386,7 +413,7 @@ struct LinkCleanupTests {
     @Test func turnedOnWhileLockedReadsNothingUntilUnlocked() async {
         let rig = Rig()
         rig.cleanup.set(.locked, true)
-        rig.cleanup.setOn(true)
+        rig.cleanup.setCleansLinks(true)
         await rig.cleanup.look()
         #expect(rig.timers == 0)
         #expect(!rig.clipboard.asked.contains("count"))
@@ -397,7 +424,7 @@ struct LinkCleanupTests {
     @Test func refusalIsSaidAndTakenBack() async {
         let rig = Rig()
         rig.clipboard.denied = true
-        rig.cleanup.setOn(true)
+        rig.cleanup.setCleansLinks(true)
         #expect(rig.refused)
         rig.clipboard.denied = false
         rig.cleanup.refreshAccess()
@@ -408,13 +435,13 @@ struct LinkCleanupTests {
         await rig.cleanup.look()
         #expect(rig.refused)
         #expect(!rig.clipboard.asked.contains("write"))
-        rig.cleanup.setOn(false)
+        rig.cleanup.setCleansLinks(false)
         #expect(!rig.refused)
     }
 
     @Test func accessIsNotAskedAboutWhileNothingChanges() async {
         let rig = Rig()
-        rig.cleanup.setOn(true)
+        rig.cleanup.setCleansLinks(true)
         rig.clipboard.forgetCalls()
         await rig.cleanup.look()
         await rig.cleanup.look()

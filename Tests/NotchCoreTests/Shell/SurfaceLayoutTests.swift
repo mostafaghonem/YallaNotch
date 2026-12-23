@@ -9,7 +9,7 @@ struct SurfaceLayoutTests {
         (SurfaceState.idle, CGSize(width: 179, height: 32)),
         (.pill, CGSize(width: 267, height: 32)),
         (.alert, CGSize(width: 419, height: 32)),
-        (.expanded, CGSize(width: 680, height: 188)),
+        (.expanded, CGSize(width: 860, height: 216)),
     ])
     func sizesOnTheBuiltInDisplay(state: SurfaceState, size: CGSize) {
         #expect(layout.surfaceSize(for: state) == size)
@@ -24,21 +24,21 @@ struct SurfaceLayoutTests {
     }
 
     @Test func tabBarSitsEightPointsBelowTheExpandedSurface() {
-        // Expanded bottom is 956 - 188 = 768; tab bar top is 760, height 34.
-        #expect(layout.tabBarFrame == CGRect(x: 575, y: 726, width: 320, height: 34))
+        // Expanded bottom is 956 - 216 = 740; tab bar top is 732, height 34.
+        #expect(layout.tabBarFrame == CGRect(x: 485, y: 698, width: 500, height: 34))
     }
 
-    @Test(arguments: [(1, 60.0), (2, 112), (6, 320), (9, 320)])
+    @Test(arguments: [(1, 60.0), (2, 112), (6, 320), (9, 476), (10, 500), (12, 500)])
     func tabBarShrinksToItsTabsAndStaysCentred(tabs: Int, width: Double) {
-        #expect(layout.tabBarFrame(tabs: tabs) == CGRect(x: 735 - width / 2, y: 726, width: width, height: 34))
+        #expect(layout.tabBarFrame(tabs: tabs) == CGRect(x: 735 - width / 2, y: 698, width: width, height: 34))
     }
 
     @Test func theHitRegionFollowsAShorterTabBar() {
         // Inside the full bar, outside the bar of two tabs and its 10 points.
-        let point = CGPoint(x: 600, y: 740)
+        let point = CGPoint(x: 600, y: 712)
         #expect(layout.hitRegion(for: .expanded).contains(point))
         #expect(!layout.hitRegion(for: .expanded, tabs: 2).contains(point))
-        #expect(layout.hitRegion(for: .expanded, tabs: 2).contains(CGPoint(x: 735, y: 740)))
+        #expect(layout.hitRegion(for: .expanded, tabs: 2).contains(CGPoint(x: 735, y: 712)))
     }
 
     @Test func tabsShareTheBarAndMirrorInArabic() {
@@ -50,18 +50,39 @@ struct SurfaceLayoutTests {
         #expect(abs(last.maxX - (layout.tabBarFrame(tabs: 9).maxX - 5)) < 0.001)
     }
 
-    @Test(arguments: [0, 4, 8], [false, true])
+    @Test func twelveTabsFitTheBarAndNoneIsUnder36Wide() {
+        let bar = layout.tabBarFrame(tabs: 12)
+        for index in 0..<12 {
+            let frame = layout.tabFrame(index, of: 12, isRightToLeft: false)
+            #expect(frame.width >= 36)
+            #expect(frame.minX >= bar.minX + 5 && frame.maxX <= bar.maxX - 5 + 0.001)
+        }
+    }
+
+    @Test func theContentIsAsWideAsTheSurfaceLessItsFlaredSides() {
+        #expect(SurfaceLayout.contentSize.width + 32 == layout.surfaceSize(for: .expanded).width)
+    }
+
+    @Test func theContentFitsUnderTheNotch() {
+        for layout in [layout, SurfaceLayout(geometry: plainGeometry(externalFrame))] {
+            let below = layout.surfaceSize(for: .expanded).height - layout.surfaceSize(for: .idle).height
+            // The content starts a few points under the header row.
+            #expect(SurfaceLayout.contentSize.height + 4 <= below)
+        }
+    }
+
+    @Test(arguments: [0, 5, 11], [false, true])
     func aTabsNameIsCentredUnderItInsideTheWindowAndOutOfTheHitRegion(index: Int, isRightToLeft: Bool) {
         for layout in [layout, SurfaceLayout(geometry: plainGeometry(externalFrame))] {
             let label = layout.tabLabelFrame(
-                size: CGSize(width: 150, height: 22), index: index, of: 9, isRightToLeft: isRightToLeft)
-            #expect(label.midX == layout.tabFrame(index, of: 9, isRightToLeft: isRightToLeft).midX)
+                size: CGSize(width: 150, height: 22), index: index, of: 12, isRightToLeft: isRightToLeft)
+            #expect(label.midX == layout.tabFrame(index, of: 12, isRightToLeft: isRightToLeft).midX)
             #expect(layout.panelFrame.contains(label))
             // Touching would count: the edges of a hit region are inclusive.
-            for rect in layout.hitRegion(for: .expanded, tabs: 9).rects {
+            for rect in layout.hitRegion(for: .expanded, tabs: 12).rects {
                 #expect(label.maxY < rect.minY || !rect.intersects(label))
             }
-            #expect(label.maxY < layout.tabBarFrame(tabs: 9).minY - 10)
+            #expect(label.maxY < layout.tabBarFrame(tabs: 12).minY - 10)
         }
     }
 
@@ -73,8 +94,8 @@ struct SurfaceLayoutTests {
         #expect(label.maxX <= tiny.panelFrame.maxX)
     }
 
-    @Test func panelFrameIs760WideAnd90TallerThanExpanded() {
-        #expect(layout.panelFrame == CGRect(x: 355, y: 678, width: 760, height: 278))
+    @Test func panelFrameIs940WideAnd90TallerThanExpanded() {
+        #expect(layout.panelFrame == CGRect(x: 265, y: 650, width: 940, height: 306))
     }
 
     @Test func saysWhetherTheMiddleIsBehindACamera() {
@@ -87,9 +108,9 @@ struct SurfaceLayoutTests {
         #expect(external.surfaceSize(for: .idle) == CGSize(width: 160, height: 25))
         #expect(external.surfaceSize(for: .pill) == CGSize(width: 248, height: 25))
         #expect(external.surfaceSize(for: .alert) == CGSize(width: 400, height: 25))
-        #expect(external.surfaceSize(for: .expanded) == CGSize(width: 680, height: 181))
+        #expect(external.surfaceSize(for: .expanded) == CGSize(width: 860, height: 209))
         #expect(external.surfaceFrame(for: .idle) == CGRect(x: 2350, y: 931, width: 160, height: 25))
-        #expect(external.panelFrame == CGRect(x: 2050, y: 685, width: 760, height: 271))
+        #expect(external.panelFrame == CGRect(x: 1960, y: 657, width: 940, height: 299))
     }
 
     @Test func everythingIsCappedToScreenWidthMinus32() {

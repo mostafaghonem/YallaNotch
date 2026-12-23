@@ -9,6 +9,8 @@ struct NotchButtonStyle: ButtonStyle {
         case plain
         /// The chosen one of a set: filled.
         case selected
+        /// Always visible: a button or field on a card, or one not chosen in a set.
+        case control
         /// The one main action of a view: filled with the accent.
         case prominent
         /// The label is a whole `Card`, which only needs the feedback on top.
@@ -38,13 +40,19 @@ private struct NotchButtonBody: View {
         let shape = RoundedRectangle(
             cornerRadius: kind == .card ? theme.cardRadius : .infinity, style: .continuous)
         label
-            .background(fill, in: shape)
-            .overlay {
+            // Behind the label, so that a tab's badge is not struck through.
+            .background {
                 if kind == .selected, let ring = theme.selectionStroke {
-                    Ring(width: 1.5).fill(ring, style: FillStyle(eoFill: true)).allowsHitTesting(false)
+                    Ring(width: 1.5).fill(ring, style: FillStyle(eoFill: true))
                 }
             }
-            .overlay(shape.fill(theme.textPrimary.opacity(feedback)).allowsHitTesting(false))
+            .background(fill, in: shape)
+            .overlay {
+                if kind == .prominent, let edge = theme.accentFillStroke {
+                    Ring(width: 1).fill(edge, style: FillStyle(eoFill: true)).allowsHitTesting(false)
+                }
+            }
+            .overlay(shape.fill(feedbackColour.opacity(feedback)).allowsHitTesting(false))
             // The system focus ring follows this shape.
             .contentShape([.interaction, .focusEffect], shape)
             .scaleEffect(configuration.isPressed && kind != .card ? 0.94 : 1)
@@ -58,7 +66,7 @@ private struct NotchButtonBody: View {
     @ViewBuilder
     private var label: some View {
         if kind == .prominent {
-            configuration.label.foregroundStyle(theme.surface)
+            configuration.label.foregroundStyle(theme.onAccent)
         } else {
             configuration.label
         }
@@ -68,8 +76,15 @@ private struct NotchButtonBody: View {
         switch kind {
         case .plain, .card: .clear
         case .selected: theme.selection
-        case .prominent: theme.accent
+        case .control: theme.control
+        case .prominent: theme.accentFill
         }
+    }
+
+    /// Light or dark against what it lies on: the text colour would not show on the yellow of the
+    /// dark themes.
+    private var feedbackColour: Color {
+        kind == .prominent ? theme.onAccent : theme.textPrimary
     }
 
     private var feedback: Double {

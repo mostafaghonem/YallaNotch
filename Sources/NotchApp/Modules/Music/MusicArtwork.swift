@@ -4,7 +4,7 @@ import SwiftUI
 struct MusicArtwork: View {
     /// The largest it is shown, at two pixels to the point.
     static let pixels = Int(tabSide) * 2
-    static let tabSide: CGFloat = 112
+    static let tabSide: CGFloat = 128
 
     let music: MusicModule
     let side: CGFloat

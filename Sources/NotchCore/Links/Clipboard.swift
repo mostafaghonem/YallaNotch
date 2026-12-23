@@ -1,6 +1,6 @@
 import Foundation
 
-/// One clipboard item with everything in it. Held in memory only, never stored or logged.
+/// The types and data of one clipboard item. Held in memory only, never stored or logged.
 public struct ClipboardItem: Equatable, Sendable {
     public struct Entry: Equatable, Sendable {
         public let type: String
@@ -18,9 +18,24 @@ public struct ClipboardItem: Equatable, Sendable {
     public init(entries: [Entry]) {
         self.entries = entries
     }
+
+    /// Bytes of everything in it.
+    var size: Int { entries.reduce(0) { $0 + $1.data.count } }
 }
 
-/// What link cleaning asks of a clipboard. The reads that macOS may stop to ask the user about are
+/// What the history read of the only item on the clipboard.
+public struct ClipboardReading: Equatable, Sendable {
+    public let item: ClipboardItem
+    /// Every type the clipboard's item has is in `item`, so that putting it back loses nothing.
+    public let isWhole: Bool
+
+    public init(item: ClipboardItem, isWhole: Bool) {
+        self.item = item
+        self.isWhole = isWhole
+    }
+}
+
+/// What the watcher asks of a clipboard. The reads that macOS may stop to ask the user about are
 /// `async`, so that the app does not freeze while it waits for the answer.
 @MainActor
 public protocol Clipboard: AnyObject {
@@ -37,6 +52,9 @@ public protocol Clipboard: AnyObject {
     /// The only item with all its types. Nil when it is larger than `limit` bytes, or cannot be
     /// read and written back whole.
     func original(limit: Int) async -> ClipboardItem?
+    /// For the history: the types it keeps, and with `wantsWhole` the rest too. See
+    /// `ClipboardContents.read`.
+    func reading(wantsWhole: Bool) async -> ClipboardReading?
     /// Replaces the contents with the link, as plain text and as URL. The new count, or nil when
     /// it could not be written.
     func write(link: String) -> Int?
