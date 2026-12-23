@@ -370,6 +370,12 @@ struct ClipboardHistoryTests {
         #expect(history.matching("  ", locale: Locale(identifier: "en_US")).count == 2)
     }
 
+    /// What is not a search gives everything, and is counted as everything.
+    @Test(arguments: [("", false), ("  ", false), ("\u{0640}", false), ("zebra", true), (" a ", true)])
+    func onlyASearchWithSomethingToLookForIsOne(search: String, isSearch: Bool) {
+        #expect(ClipboardHistory.isSearch(search, locale: Locale(identifier: "ar")) == isSearch)
+    }
+
     @Test func arabicMatchesWithAndWithoutMarks() {
         var history = ClipboardHistory()
         history.add(text("مرحبا بالعالم", at: 1))

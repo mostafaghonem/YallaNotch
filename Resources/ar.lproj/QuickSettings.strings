@@ -27,6 +27,8 @@
 "keepAwake.untilOff" = "حتى الإيقاف";
 "keepAwake.lid" = "إغلاق الغطاء يُدخل الـ Mac في السكون مع ذلك.";
 
+"menu.keepAwakeOff" = "إيقاف منع السكون";
+
 "header.left" = "منع السكون مفعَّل، المتبقي %@.";
 "header.untilOff" = "منع السكون مفعَّل حتى توقفه.";
 

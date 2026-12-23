@@ -133,6 +133,13 @@ final class ClipboardModule: NotchModule {
         return found.filter { !heldOrder.contains($0.id) } + held
     }
 
+    /// How many copies there are, or while searching how many were found.
+    var countText: String {
+        ClipboardHistory.isSearch(search, locale: context.l10n.locale)
+            ? context.l10n("found", table: "Clipboard", cards.count)
+            : context.l10n("count", table: "Clipboard", history.entries.count)
+    }
+
     // MARK: - Actions
 
     func turnOn() {

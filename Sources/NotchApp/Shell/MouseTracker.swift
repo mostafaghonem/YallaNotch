@@ -122,8 +122,11 @@ final class MouseTracker {
         guard event.keyCode == escapeKeyCode,
             let surface = surfaces().first(where: { $0.panel === event.window && $0.model.isExpanded })
         else { return false }
-        switch EscapeKey.action(isEditing: surface.panel.isEditing, isRepeat: event.isARepeat) {
+        let inTab = surface.tabEscapeAction
+        switch EscapeKey.action(
+            isEditing: surface.panel.isEditing, isRepeat: event.isARepeat, isTabHoldingIt: inTab != nil) {
         case .passToField: return false
+        case .closeInTab: inTab?()
         case .closeSurface: surface.model.send(.escape)
         case .ignore: break
         }

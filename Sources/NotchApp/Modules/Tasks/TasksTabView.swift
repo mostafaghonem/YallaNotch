@@ -21,6 +21,9 @@ struct TasksTabView: View {
     private struct More: Equatable {
         var above = false
         var below = false
+        /// Whether there is anything to scroll to. It depends on heights alone, which the width of
+        /// the arrows' column does not change.
+        var scrolls = false
     }
 
     var body: some View {
@@ -62,7 +65,7 @@ struct TasksTabView: View {
                 layoutDirection: layoutDirection, colour: theme.textPrimary,
                 placeholderColour: theme.textSecondary, focusRequest: module.focusRequest,
                 submit: module.save,
-                cancel: { module.isPickingDay ? module.leaveDayPicker() : module.resetDraft() })
+                cancel: module.escapeFromField)
                 .padding(.horizontal, 8)
                 .frame(maxHeight: .infinity)
                 .background(theme.card, in: field)
@@ -92,14 +95,7 @@ struct TasksTabView: View {
         PanelTimeField(
             time: time, label: module.text(key), locale: locale, layoutDirection: layoutDirection,
             colour: theme.textPrimary, colorScheme: theme.colorScheme, submit: module.saveFromTimeField,
-            cancel: {
-                guard !module.isPickingDay else {
-                    module.closeDayPicker()
-                    return false
-                }
-                module.resetDraft()
-                return true
-            })
+            cancel: module.escapeFromField)
             .fixedSize()
     }
 
@@ -199,18 +195,22 @@ struct TasksTabView: View {
                     .onScrollGeometryChange(for: More.self) { geometry in
                         More(
                             above: geometry.visibleRect.minY > 1,
-                            below: geometry.visibleRect.maxY < geometry.contentSize.height - 1)
+                            below: geometry.visibleRect.maxY < geometry.contentSize.height - 1,
+                            scrolls: geometry.contentSize.height > geometry.containerSize.height + 1)
                     } action: { _, new in
                         more = new
                     }
-                    VStack {
-                        arrow("chevron.up", isShown: more.above)
-                        Spacer()
-                        arrow("chevron.down", isShown: more.below)
+                    // Only for a list that scrolls, so that the rows otherwise reach the inset.
+                    if more.scrolls {
+                        VStack {
+                            arrow("chevron.up", isShown: more.above)
+                            Spacer()
+                            arrow("chevron.down", isShown: more.below)
+                        }
+                        .frame(width: 12)
+                        .padding(.vertical, 4)
+                        .accessibilityHidden(true)
                     }
-                    .frame(width: 12)
-                    .padding(.vertical, 4)
-                    .accessibilityHidden(true)
                 }
                 // Opens on what was just saved, else on today and what of it is not over yet.
                 .onAppear {

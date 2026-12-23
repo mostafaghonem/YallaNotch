@@ -32,6 +32,22 @@ private final class PretendClock {
     var now = SnapshotScene.date
 }
 
+extension QuickSettingsModule {
+    /// The module on a pretend Mac, so that Don't Sleep keeps nothing awake. When on, it was
+    /// chosen 18 minutes before `now`, for an hour.
+    static func fixture(context: ModuleContext, now: Date, isKeepingAwake: Bool) -> QuickSettingsModule {
+        let mac = PretendMac()
+        let clock = PretendClock()
+        let module = QuickSettingsModule(
+            context: context, sound: mac, desktop: mac, sleep: mac, actions: mac, defaults: BlankDefaults(),
+            fixedDate: now, now: { clock.now }, pause: { _ in }, openURL: { _ in })
+        clock.now = now - 18 * 60
+        if isKeepingAwake { module.model.choose(.hour) }
+        clock.now = now
+        return module
+    }
+}
+
 extension QuickSettingsModule: SnapshotProviding {
     static func snapshots(context: ModuleContext) -> [(name: String, view: AnyView)] {
         func module(_ mac: PretendMac = PretendMac(), clock: PretendClock? = nil) -> QuickSettingsModule {

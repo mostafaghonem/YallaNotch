@@ -14,7 +14,9 @@ struct PanelTextField: NSViewRepresentable {
     /// Grows each time the field is asked for, by a click on something that means "edit".
     var focusRequest = 0
     let submit: () -> Void
-    let cancel: () -> Void
+    /// False when Escape was spent on something else, and the field keeps the keyboard, the caret
+    /// and the selection.
+    let cancel: () -> Bool
 
     func makeCoordinator() -> Coordinator {
         Coordinator(self)
@@ -140,8 +142,7 @@ struct PanelTextField: NSViewRepresentable {
                 parent.submit()
                 return true
             case #selector(NSResponder.cancelOperation(_:)):
-                parent.cancel()
-                (control.window as? NotchPanel)?.cancelEditing()
+                if parent.cancel() { (control.window as? NotchPanel)?.cancelEditing() }
                 return true
             default:
                 return false

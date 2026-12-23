@@ -74,6 +74,7 @@ struct NotesTabView: View {
                 }
             }
             .scrollIndicators(.never)
+            .fadesCutEnds()
             // The row narrows when more is said beside it. The width only, so that the user's own
             // scrolling is left alone.
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { _ in

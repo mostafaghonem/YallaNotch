@@ -166,7 +166,7 @@ extension TasksModule: SnapshotProviding {
             ("long", long),
         ]
         let cardScenes = cards.flatMap { name, items in
-            [236, 170].map { width in
+            [260, 170].map { width in
                 ("tasks-card-\(name)-\(width)", card(module(items), width: CGFloat(width)))
             }
         }
@@ -206,7 +206,8 @@ extension TasksModule: SnapshotProviding {
             ("tasks-home-running", home(module(day))),
             ("tasks-home-soon", home(module([soon]))),
             ("tasks-home-long", home(module(long))),
-            ("tasks-home-three-cards", home(module(long), others: [event(), countdown()])),
+            ("tasks-home-three-cards", home(module(day), others: [event(), countdown()])),
+            ("tasks-home-three-cards-long", home(module(long), others: [event(), countdown()])),
             ("tasks-home-crowded", crowded(module(nine))),
             ("tasks-home-crowded-empty", crowded(module([]))),
             ("tasks-notice-damaged", tab(troubled(damaged: true))),

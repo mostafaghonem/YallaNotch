@@ -102,7 +102,7 @@ extension HomeModule: SnapshotProviding {
             return SnapshotScene.expanded(context: hiding, modules: [home] + features, tab: .home)
         }
 
-        return [
+        return everything(context: context) + [
             ("home-nine-tabs", home(features(night, countdown, calendar(review)) + coming)),
             ("home-hidden-tabs", homeHiding(
                 [.music, .camera], features(night, countdown, calendar(review)) + coming)),
@@ -121,6 +121,93 @@ extension HomeModule: SnapshotProviding {
             ("home-no-notch", home(features(night, countdown), geometry: SnapshotScene.plain)),
             ("home-shipping", home([])),
         ]
+    }
+
+    /// Every module of the registry, in its order, so that the tab bar has its twelve tabs: once
+    /// with something on every card, and once with nothing but the ring. All real modules on fixed
+    /// data: none is started, and nothing is read from disk or written.
+    private static func everything(context: ModuleContext) -> [(name: String, view: AnyView)] {
+        func text(_ english: String, _ arabic: String) -> String {
+            SnapshotScene.text(english, arabic, context)
+        }
+        let cairo = PrayerCity.cairo.timeZone
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = cairo
+        /// 47 minutes before Maghrib of the snapshots' day.
+        let calculator = PrayerCalculator(
+            city: .cairo, method: context.settings.prayerMethod, asr: context.settings.asrRule)
+        let maghrib = calculator.day(containing: SnapshotScene.date)?.first { $0.prayer == .maghrib }?.date
+        let now = (maghrib ?? SnapshotScene.date).addingTimeInterval(-47 * 60)
+
+        func scene(isBusy: Bool) -> AnyView {
+            let track = NowPlayingState(
+                title: text("Night Drive", "ليالي القاهرة"), artist: text("Amber Fields", "عمر خيرت"),
+                duration: 247, elapsed: 83, timestamp: now, isPlaying: true)
+            let music = MusicModule.fixture(
+                context: context, track: isBusy ? track : nil,
+                artwork: isBusy ? MusicModule.fixtureArtwork() : nil, date: now)
+
+            var time = now.addingTimeInterval(-408)
+            let timer = TimerModule(
+                context: context, defaults: ForgetfulDefaults(), clock: { time }, playSound: {}, ticks: false)
+            if isBusy { timer.perform { $0.start(now: $1) } }
+            time = now
+
+            let start = now.addingTimeInterval(18 * 60)
+            let review = CalendarEvent(
+                id: "review", title: text("Design review", "مراجعة التصميم"), start: start,
+                end: start.addingTimeInterval(1800), isAllDay: false, isDeclined: false,
+                colour: CalendarColour(red: 0.65, green: 0.45, blue: 0.9))
+            let events = CalendarModule.fixture(context: context, events: isBusy ? [review] : [], now: now)
+
+            let parts = calendar.dateComponents([.hour, .minute], from: now)
+            let minute = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+            func task(_ title: String, from: Int, minutes: Int, done: Bool = false) -> TaskItem {
+                TaskItem(
+                    title: title, day: TaskDay(year: 2026, month: 12, day: 22),
+                    from: ClockTime.midnight.adding(minutes: from),
+                    to: ClockTime.midnight.adding(minutes: from + minutes), isDone: done)
+            }
+            let tasks = TasksModule(context: context, file: nil, clock: { now }, calendar: { calendar })
+            if isBusy {
+                tasks.preview([
+                    task(text("Stand-up with the team", "اجتماع الفريق القصير"), from: 9 * 60, minutes: 30, done: true),
+                    task(text("Write the weekly report", "كتابة التقرير الأسبوعي"), from: minute - 30, minutes: 60),
+                    task(text("Call the bank", "الاتصال بالبنك"), from: minute + 90, minutes: 30),
+                    task(text("Buy a birthday present", "شراء هدية عيد الميلاد"), from: minute + 180, minutes: 45),
+                ])
+            }
+
+            let prayer = PrayerModule(
+                context: context, clock: { now }, macZone: { cairo }, player: PrayerPlayer(isAudible: false),
+                ticks: false)
+            let tray = TrayModule.fixture(
+                context: context, names: isBusy ? [text("Report.pdf", "تقرير.pdf"), "Notes.txt"] : [])
+            let clipboard = ClipboardModule(
+                context: context,
+                clipboard: SharedClipboard(settings: context.settings) {
+                    preconditionFailure("A snapshot opened a clipboard.")
+                })
+            let notes = NotesModule(
+                context: context, file: nil, defaults: ForgetfulDefaults(), clock: { now },
+                clipboard: { preconditionFailure("A snapshot opened a clipboard.") })
+            let battery = BatteryModule(context: context)
+            battery.update(
+                BatteryState(percent: 82, isPluggedIn: false, isCharging: false, isCharged: false), now: now)
+
+            let features: [any NotchModule] = [
+                music, timer, events, tasks, prayer, tray, clipboard, notes,
+                CameraModule.fixture(context: context),
+                SessionsModule.fixture(context: context, scan: SessionScan(sessions: [], unreadable: [])),
+                QuickSettingsModule.fixture(context: context, now: now, isKeepingAwake: isBusy), battery,
+            ]
+            let home = HomeModule(context: context, features: features, fixedDate: now)
+            return AnyView(
+                SnapshotScene.expanded(context: context, modules: [home] + features, tab: .home)
+                    .environment(\.timeZone, cairo))
+        }
+
+        return [("home-everything", scene(isBusy: true)), ("home-everything-calm", scene(isBusy: false))]
     }
 }
 #endif

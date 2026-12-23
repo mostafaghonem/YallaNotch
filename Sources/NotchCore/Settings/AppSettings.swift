@@ -67,6 +67,9 @@ public final class AppSettings {
     public var keepsClipboard: Bool {
         didSet { defaults.set(keepsClipboard, forKey: Key.keepsClipboard) }
     }
+    /// Whether the history is to be kept now. A hidden tab keeps nothing: copies must not be
+    /// gathered where they cannot be seen.
+    public var keepsClipboardHistory: Bool { keepsClipboard && isShown(.clipboard) }
     /// macOS refuses the app the clipboard. Said by the running watcher for the settings window
     /// and the clipboard tab, and not stored.
     public var clipboardAccessRefused = false

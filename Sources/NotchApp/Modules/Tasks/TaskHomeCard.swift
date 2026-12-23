@@ -8,9 +8,9 @@ struct TaskHomeCard: View {
     @Environment(\.theme) private var theme
     @Environment(\.locale) private var locale
 
-    private static let width: CGFloat = 236
+    private static let width: CGFloat = 260
     private static let minimumWidth: CGFloat = 170
-    /// Under this inner width the times and the ring go, so that the titles and the heading keep
+    /// Under this inner width the start times and the ring go, so that the titles and the heading keep
     /// their room.
     private static let roomyWidth: CGFloat = 180
     private static let headingHeight: CGFloat = 24
@@ -30,7 +30,7 @@ struct TaskHomeCard: View {
                         empty
                     } else {
                         ForEach(list.tasks) { task in
-                            row(task, showsTimes: isRoomy)
+                            row(task, showsStart: isRoomy)
                                 .frame(height: Self.rowHeight)
                         }
                     }
@@ -120,7 +120,7 @@ struct TaskHomeCard: View {
 
     // MARK: - Rows
 
-    private func row(_ task: TaskItem, showsTimes: Bool) -> some View {
+    private func row(_ task: TaskItem, showsStart: Bool) -> some View {
         let state = module.state(of: task)
         let isNow = state == .now
         let colour = isNow ? theme.positive : task.isDone ? theme.textSecondary : theme.textPrimary
@@ -144,10 +144,8 @@ struct TaskHomeCard: View {
                         .lineLimit(1)
                         .writingDirection(strategy: .contentBased)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    if showsTimes {
-                        Text(times(task))
-                            // Digits alone have no direction, and would put the end first in Arabic.
-                            .writingDirection(strategy: .layoutBased)
+                    if showsStart {
+                        Text(start(task))
                             .font(Theme.Fonts.detail.monospacedDigit())
                             .foregroundStyle(isNow ? theme.positive : theme.textSecondary)
                             .fixedSize()
@@ -156,7 +154,7 @@ struct TaskHomeCard: View {
                 .frame(height: Self.tickWidth)
             }
             .buttonStyle(.notch)
-            // The card leaves AM and PM out, so the times are whole here.
+            // The card shows the start alone, so the times are whole here.
             .help(module.context.l10n.joined([task.title, wholeTimes(task)]))
         }
         // One element to VoiceOver, which reads the task and ticks it.
@@ -168,14 +166,13 @@ struct TaskHomeCard: View {
         .accessibilityAction(named: module.text("card.hint")) { module.openFromHome() }
     }
 
-    /// Start and end without AM or PM: the list is one day in order, and the titles need the room.
-    /// VoiceOver and the tab say them whole.
-    private func times(_ task: TaskItem) -> String {
+    /// The start alone, without AM or PM: the list is one day in order, and the titles need the
+    /// room. The help and VoiceOver say both times whole.
+    private func start(_ task: TaskItem) -> String {
         var style = Date.FormatStyle(locale: locale, timeZone: .gmt)
             .hour(.defaultDigits(amPM: .omitted)).minute()
         style.calendar = Calendar(identifier: .gregorian)
-        return module.context.l10n(
-            "card.times", table: "Tasks", task.from.pickerDate.formatted(style), task.to.pickerDate.formatted(style))
+        return task.from.pickerDate.formatted(style)
     }
 
     private func wholeTimes(_ task: TaskItem) -> String {

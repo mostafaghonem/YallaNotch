@@ -4,6 +4,19 @@ import NotchCore
 import SwiftUI
 import UniformTypeIdentifiers
 
+extension TrayModule {
+    /// The module holding files that are only names: no folder, and nothing is sent.
+    static func fixture(context: ModuleContext, names: [String]) -> TrayModule {
+        let module = TrayModule(context: context, folder: nil, sharing: NoAirDrop())
+        module.preview(items: names.enumerated().map { index, name in
+            TrayItem(
+                id: UUID(), bookmark: Data(), name: name, path: "/fixture/\(index)/\(name)",
+                addedAt: SnapshotScene.date, isOwnedCopy: false)
+        })
+        return module
+    }
+}
+
 extension TrayModule: SnapshotProviding {
     static func snapshots(context: ModuleContext) -> [(name: String, view: AnyView)] {
         /// The system's picture for a kind of file, which stands for a thumbnail.

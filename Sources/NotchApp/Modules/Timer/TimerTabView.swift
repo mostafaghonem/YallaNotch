@@ -31,13 +31,15 @@ struct TimerTabView: View {
             }
         }
         .lineLimit(1)
+        .padding(.horizontal, Theme.Metrics.contentInset)
         .frame(width: Theme.Metrics.contentSize.width, height: Theme.Metrics.contentSize.height)
     }
 
     // MARK: First row
 
     private var header: some View {
-        HStack(spacing: 14) {
+        // No wider, or the widest Pomodoro row cuts a tab's name in Arabic.
+        HStack(spacing: 8) {
             kinds
             if kind == .pomodoro {
                 cycle
@@ -207,8 +209,9 @@ struct TimerTabView: View {
                 }
             }
         case .pomodoro:
-            // Far enough apart that one stepper's + is not taken for the next one's −.
-            HStack(spacing: 14) {
+            // Far enough apart that one stepper's + is not taken for the next one's −. Any wider
+            // and the widest row does not fit the card.
+            HStack(spacing: 10) {
                 ForEach(PomodoroSetting.shown, id: \.self, content: stepper)
                 Spacer(minLength: 8)
                 today

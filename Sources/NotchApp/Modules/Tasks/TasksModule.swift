@@ -195,10 +195,19 @@ final class TasksModule: NotchModule {
         closeDayPicker()
     }
 
-    /// Escape in the title while a day is being picked: back to the row, and the caret stays in it.
-    func leaveDayPicker() {
-        closeDayPicker()
-        focusRequest += 1
+    /// Escape in a field: it closes the month first, and the field is left as it was.
+    func escapeFromField() -> Bool {
+        guard !isPickingDay else {
+            closeDayPicker()
+            return false
+        }
+        resetDraft()
+        return true
+    }
+
+    /// With no field being typed into, Escape closes the month before the panel.
+    var escapeAction: (() -> Void)? {
+        isPickingDay ? { [weak self] in self?.closeDayPicker() } : nil
     }
 
     // MARK: - Home

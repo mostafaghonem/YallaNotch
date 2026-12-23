@@ -4,11 +4,14 @@ public enum EscapeKey {
         case closeSurface
         /// The field being typed into, and so the input method first.
         case passToField
+        /// What the tab has open over itself, such as a month of days.
+        case closeInTab
         case ignore
     }
 
-    public static func action(isEditing: Bool, isRepeat: Bool) -> Action {
+    public static func action(isEditing: Bool, isRepeat: Bool, isTabHoldingIt: Bool) -> Action {
         if isEditing { return .passToField }
-        return isRepeat ? .ignore : .closeSurface
+        if isRepeat { return .ignore }
+        return isTabHoldingIt ? .closeInTab : .closeSurface
     }
 }

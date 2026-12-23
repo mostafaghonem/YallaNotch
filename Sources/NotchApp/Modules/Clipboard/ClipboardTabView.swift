@@ -28,9 +28,16 @@ struct ClipboardTabView: View {
             }
         } else if module.isAskingToTurnOff {
             EmptyState(symbol: "trash", message: text("ask.message"), detail: text("ask.detail")) {
+                // In the order of the sessions' question, with the safe answer the marked one.
                 HStack(spacing: 8) {
-                    EmptyStateButton(title: text("turnOff")) { module.confirmTurnOff() }
-                    quietButton("ask.keep") { module.keepOn() }
+                    AnswerButton(
+                        title: text("turnOff"), symbol: "power", isDestructive: true, isChosen: false,
+                        height: Self.barHeight
+                    ) {
+                        module.confirmTurnOff()
+                    }
+                    .overlay { edge }
+                    AnswerButton(title: text("ask.keep"), isChosen: true, height: Self.barHeight) { module.keepOn() }
                 }
             }
         } else if module.isRefused {
@@ -90,7 +97,7 @@ struct ClipboardTabView: View {
         HStack(spacing: 8) {
             searchField
                 .frame(width: Self.searchWidth)
-            Text(module.context.l10n("count", table: "Clipboard", module.history.entries.count))
+            Text(module.countText)
                 .font(Theme.Fonts.detail)
                 .foregroundStyle(theme.textSecondary)
                 .monospacedDigit()
@@ -126,7 +133,10 @@ struct ClipboardTabView: View {
             PanelTextField(
                 text: $module.search, placeholder: text("search"), layoutDirection: layoutDirection,
                 colour: theme.textPrimary, placeholderColour: theme.textSecondary,
-                submit: { module.focusFirst() }, cancel: { module.search = "" })
+                submit: { module.focusFirst() }, cancel: {
+                    module.search = ""
+                    return true
+                })
             if !module.search.isEmpty {
                 IconButton(symbol: "xmark.circle.fill", label: text("search.clear"), size: 24) { module.search = "" }
                     .foregroundStyle(theme.textSecondary)
@@ -158,6 +168,7 @@ struct ClipboardTabView: View {
                         }
                     }
                     .scrollIndicators(.never)
+                    .fadesCutEnds()
                     .onChange(of: module.focused) { _, focused in
                         if let focused { scroll.scrollTo(focused) }
                     }

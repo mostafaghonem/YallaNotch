@@ -51,6 +51,9 @@ protocol NotchModule: AnyObject {
     /// Offered at the top of the notch's right-click menu, also while the tab is hidden. nil: none.
     /// Read when the menu opens, so the action must do no harm once its reason has passed.
     var menuItem: ModuleMenuItem? { get }
+    /// Something the tab has open over itself, which Escape closes before it closes the panel.
+    /// Asked only of the tab on screen, and only when nothing is being typed into. nil: nothing.
+    var escapeAction: (() -> Void)? { get }
     /// An alert was clicked, of any module. True means this module dealt with it: the alert goes and
     /// the surface stays closed. Answer true only for your own alerts.
     func alertClicked(_ alert: NotchAlert) -> Bool
@@ -68,6 +71,7 @@ extension NotchModule {
     var pill: ModulePill? { nil }
     var dropSurface: AnyView? { nil }
     var menuItem: ModuleMenuItem? { nil }
+    var escapeAction: (() -> Void)? { nil }
     func alertClicked(_ alert: NotchAlert) -> Bool { false }
     func makeTabView() -> AnyView { AnyView(EmptyView()) }
     func start() {}
