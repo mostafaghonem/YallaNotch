@@ -28,9 +28,16 @@ struct ClipboardTabView: View {
             }
         } else if module.isAskingToTurnOff {
             EmptyState(symbol: "trash", message: text("ask.message"), detail: text("ask.detail")) {
+                // In the order of the sessions' question, with the safe answer the marked one.
                 HStack(spacing: 8) {
-                    EmptyStateButton(title: text("turnOff")) { module.confirmTurnOff() }
-                    quietButton("ask.keep") { module.keepOn() }
+                    AnswerButton(
+                        title: text("turnOff"), symbol: "power", isDestructive: true, isChosen: false,
+                        height: Self.barHeight
+                    ) {
+                        module.confirmTurnOff()
+                    }
+                    .overlay { edge }
+                    AnswerButton(title: text("ask.keep"), isChosen: true, height: Self.barHeight) { module.keepOn() }
                 }
             }
         } else if module.isRefused {

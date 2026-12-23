@@ -259,28 +259,12 @@ private struct StopQuestionView: View {
     }
 
     private func button(_ answer: StopChoice, _ title: String, symbol: String? = nil) -> some View {
-        Button {
+        AnswerButton(
+            title: title, symbol: symbol, isDestructive: answer == .stop, isChosen: module.choice == answer,
+            height: Row.buttonSize
+        ) {
             module.answer(answer)
-        } label: {
-            HStack(spacing: 4) {
-                if let symbol {
-                    Image(systemName: symbol)
-                        .accessibilityHidden(true)
-                }
-                Text(title)
-            }
-            .font(Theme.Fonts.emphasis)
-            .foregroundStyle(answer == .stop ? theme.critical : theme.textPrimary)
-            .padding(.horizontal, 12)
-            .frame(height: Row.buttonSize)
         }
-        .buttonStyle(.notch(.control))
-        .overlay {
-            if module.choice == answer {
-                Ring(width: 1.5).fill(theme.accent, style: FillStyle(eoFill: true)).allowsHitTesting(false)
-            }
-        }
-        .fixedSize()
     }
 }
 
