@@ -110,10 +110,17 @@ actor MCPSession {
 
     private func response(_ reply: MCPReply, for request: MCPRequest, id: ID, modern: Bool) -> Data? {
         if request == .list {
-            var tools: [Object] = []
-            if case .success(let bytes) = reply,
-               let schemas = try? JSONSerialization.jsonObject(with: bytes) as? [Object] {
+            let tools: [Object]
+            switch reply {
+            case .failure(.unavailable):
+                tools = []
+            case .success(let bytes):
+                guard let schemas = try? JSONSerialization.jsonObject(with: bytes) as? [Object],
+                      !schemas.isEmpty, schemas.allSatisfy(Self.isToolSchema)
+                else { return Self.error(-32603, "Internal error", id) }
                 tools = schemas
+            case .failure:
+                return Self.error(-32603, "Internal error", id)
             }
             return result(["tools": tools], id, modern: modern, cacheable: true)
                 ?? Self.error(-32603, MCPFailure.tooLarge.rawValue, id)
@@ -130,6 +137,12 @@ actor MCPSession {
         case .failure(let reason):
             return toolError(reason, id, modern: modern)
         }
+    }
+
+    private static func isToolSchema(_ tool: Object) -> Bool {
+        guard let name = tool["name"] as? String, MCPTools.names.contains(name),
+              let schema = tool["inputSchema"] as? Object else { return false }
+        return schema["type"] as? String == "object"
     }
 
     private func toolError(_ reason: MCPFailure, _ id: ID, modern: Bool) -> Data? {

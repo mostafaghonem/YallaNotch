@@ -25,7 +25,7 @@ struct MCPSessionTests {
     }
 
     @Test func legacyInitialization() async throws {
-        let s = MCPSession(version: "test") { _ in .success(Data("[]".utf8)) }
+        let s = MCPSession(version: "test") { _ in .failure(.unavailable) }
         let data = await s.handle(Data(initialize.utf8))
         let reply = try JSONSerialization.jsonObject(with: #require(data)) as? Object
         #expect(reply?["id"] as? Int == 7)
@@ -109,6 +109,25 @@ struct MCPSessionTests {
         }
         let notification = Data(#"{"jsonrpc":"2.0","method":"tools/call","params":{"name":"stop_focus"}}"#.utf8)
         #expect(await session.handle(notification) == nil)
+    }
+
+    @Test(arguments: [
+        MCPReply.failure(.saveFailed),
+        .success(Data("malformed".utf8)),
+        .success(Data("{}".utf8)),
+        .success(Data("[]".utf8)),
+        .success(Data(#"[{"name":"get_day"}]"#.utf8))
+    ])
+    func brokenToolListsReturnInternalError(_ bridgeReply: MCPReply) async throws {
+        let session = MCPSession(version: "test") { _ in bridgeReply }
+        let data = await session.handle(modern("tools/list"))
+        let response = try JSONSerialization.jsonObject(with: #require(data)) as? Object
+        #expect(response?["id"] as? String == "abc")
+        #expect(response?["result"] == nil)
+        let error = try #require(response?["error"] as? Object)
+        #expect(error["code"] as? Int == -32603)
+        #expect(error["message"] as? String == "Internal error")
+        #expect(error["data"] == nil)
     }
 
     @Test func offlineCallsAreUnavailable() async throws {
