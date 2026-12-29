@@ -484,6 +484,20 @@ final class TasksModule: NotchModule {
         }
     }
 
+    func addFromMCP(_ rows: [MCPNewTask]) throws -> [UUID] {
+        let ids = try store.addFromMCP(rows, now: clock(), calendar: calendar)
+        retractStale()
+        schedule(clock())
+        return ids
+    }
+
+    func completeFromMCP(id: UUID, done: Bool) throws {
+        guard draft.editing != id else { throw MCPFailure.editing }
+        try store.completeFromMCP(id: id, done: done)
+        retractStale()
+        schedule(clock())
+    }
+
     private func change(_ apply: (inout TaskStore) -> Void) {
         refresh()
         apply(&store)

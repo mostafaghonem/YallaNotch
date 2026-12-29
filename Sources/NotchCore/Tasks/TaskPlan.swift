@@ -85,11 +85,11 @@ public struct TaskPlan: Equatable, Sendable {
             tasks: Array(all[start..<start + limit]), hidden: total - limit, done: done, total: total)
     }
 
-    /// Undone tasks of an earlier day that are not running now. Newest day first, then by start.
+    /// Open and MCP-completed tasks of an earlier day that are not running now. Newest day first, then by start.
     public func earlier(at moment: Date, calendar: Calendar) -> [TaskItem] {
         let today = TaskDay(moment, calendar: calendar)
         let found = placed(calendar).filter {
-            !$0.item.isDone && $0.item.day < today && !isRunning($0, at: moment)
+            (!$0.item.isDone || $0.item.completedByMCP == true) && $0.item.day < today && !isRunning($0, at: moment)
         }
         let newestFirst = found.sorted { a, b in
             a.item.day == b.item.day ? precedes(a, b) : b.item.day < a.item.day
@@ -144,11 +144,11 @@ public struct TaskPlan: Equatable, Sendable {
         return changes.filter { $0 > moment }.min()
     }
 
-    /// The plan without the done tasks of earlier days that are not running now. Keeps the order of the rest.
+    /// The plan without manually completed tasks of earlier days that are not running now. Keeps the order of the rest.
     public func withoutOldDone(at moment: Date, calendar: Calendar) -> TaskPlan {
         let today = TaskDay(moment, calendar: calendar)
         let kept = placed(calendar).filter {
-            !($0.item.isDone && $0.item.day < today && !isRunning($0, at: moment))
+            $0.item.completedByMCP == true || !$0.item.isDone || $0.item.day >= today || isRunning($0, at: moment)
         }
         return TaskPlan(items: kept.map(\.item))
     }
