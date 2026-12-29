@@ -68,6 +68,22 @@ final class TimerModule: NotchModule {
         observers = []
     }
 
+    func startMCPFocus(minutes: Int) throws -> Date {
+        var result: Result<Date, Error> = .failure(MCPFailure.timerBusy)
+        perform { engine, now in
+            result = Result { try engine.startMCPFocus(minutes: minutes, now: now) }
+        }
+        return try result.get()
+    }
+
+    func stopMCPFocus() -> Bool {
+        var stopped = false
+        perform { engine, _ in
+            stopped = engine.stopMCPFocus()
+        }
+        return stopped
+    }
+
     /// Does what the user asked, after anything that is already due.
     func perform(_ action: (inout TimerEngine, Date) -> Void) {
         finishIfDue()
