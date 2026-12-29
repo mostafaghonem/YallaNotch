@@ -28,6 +28,7 @@ final class CalendarModule: NotchModule {
     @ObservationIgnored let ticks: Bool
     /// What the store last gave. Nil before the first fetch.
     @ObservationIgnored private var events: [CalendarEvent]?
+    @ObservationIgnored private var fetchedWindow: DateInterval?
     @ObservationIgnored private let deadline = DeadlineTask()
     @ObservationIgnored private var observers: [Task<Void, Never>] = []
     @ObservationIgnored private var fetch: Task<Void, Never>?
@@ -117,6 +118,7 @@ final class CalendarModule: NotchModule {
     /// Reads the access anew. With it, watches for changes and fetches again; without it, does
     /// nothing and forgets what it had.
     func refresh() {
+        fetchedWindow = nil
         access = store.access
         guard access == .granted else {
             deactivate()
@@ -131,15 +133,23 @@ final class CalendarModule: NotchModule {
         fetch = Task { [weak self, store] in
             let events = await store.events(in: window)
             guard !Task.isCancelled, store.access == .granted else { return }
-            self?.show(events)
+            self?.show(events, fetchedIn: window)
         }
     }
 
     /// Takes these events as the calendar's. The store's answers arrive here, and fixtures.
-    func show(_ events: [CalendarEvent]) {
+    func show(_ events: [CalendarEvent], fetchedIn window: DateInterval? = nil) {
+        fetchedWindow = window
         access = .granted
         self.events = events
         rebuild()
+    }
+
+    func mcpBusy(in window: DateInterval) -> [DateInterval]? {
+        guard let events, let fetchedWindow,
+              fetchedWindow.start <= window.start, window.end <= fetchedWindow.end
+        else { return nil }
+        return MCPDay.busy(events, permitted: store.access == .granted, window: window)
     }
 
     private func rebuild() {
@@ -158,6 +168,7 @@ final class CalendarModule: NotchModule {
         deadline.cancel()
         observers.forEach { $0.cancel() }
         observers = []
+        fetchedWindow = nil
         events = nil
         agenda = nil
     }
