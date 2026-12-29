@@ -17,7 +17,7 @@ struct MCPToolsTests {
             #expect(try decode("start_focus", "{\"minutes\":\(minutes)}") == .start(minutes))
         }
         for bad in [#"{"minutes":true}"#, #"{"minutes":121}"#, #"{"minutes":4}"#, #"{"minutes":5.5}"#,
-                    #"{"minutes":"5"}"#, #"{"minutes":5,"delete":true}"#, "{}", "[]", "{"] {
+                    #"{"minutes":5.00000000000000001}"#, #"{"minutes":"5"}"#, #"{"minutes":5,"delete":true}"#, "{}", "[]", "{"] {
             #expect(throws: MCPFailure.invalidInput) { try decode("start_focus", bad) }
         }
         #expect(try decode("stop_focus", "{}") == .stop)
@@ -66,7 +66,6 @@ struct MCPToolsTests {
             #"{"tasks":[{"title":"\#(title)","date":"2026-01-01","start":"09:00","end":"10:00"}]}"#
         }
         let title = String(repeating: "بَ", count: 200)
-        _ = try decode("add_tasks", task(title))
         let alert = String(repeating: "بَ", count: 30)
         #expect(try decode("show_alert", #"{"text":"\#(alert)"}"#) == .alert(alert))
         for bad in ["", "  ", #"\nwork"#, #"work\u0001"#, #"work\u2028next"#, #"\u200b"#] {
@@ -81,6 +80,9 @@ struct MCPToolsTests {
         typealias Object = [String: Any]
         let tools = try #require(JSONSerialization.jsonObject(with: MCPTools.schemas()) as? [Object])
         #expect(tools.compactMap { $0["name"] as? String } == MCPTools.names)
+        for tool in tools {
+            #expect((tool["description"] as? String)?.isEmpty == false)
+        }
         func fields(_ schema: Object, _ keys: Set<String>, optional: Set<String> = []) throws -> Object {
             #expect(schema["type"] as? String == "object")
             #expect(schema["additionalProperties"] as? Bool == false)
@@ -100,7 +102,11 @@ struct MCPToolsTests {
         let item = try #require(tasks["items"] as? Object)
         let title = try #require(fields(item, ["title", "date", "start", "end"])["title"] as? Object)
         #expect(title["minLength"] as? Int == 1)
-        #expect(title["maxLength"] as? Int == 200)
+        let arabic = String(repeating: "بَ", count: 200)
+        #expect(arabic.unicodeScalars.count == 400)
+        #expect(title["maxLength"] == nil)
+        #expect((title["description"] as? String)?.contains("\(arabic.count) user-perceived characters") == true)
+        _ = try decode("add_tasks", #"{"tasks":[{"title":"\#(arabic)","date":"2026-01-01","start":"09:00","end":"10:00"}]}"#)
         _ = try fields(inputs[2], ["id", "done"])
         let minutes = try #require(fields(inputs[3], ["minutes"])["minutes"] as? Object)
         #expect(minutes["type"] as? String == "integer")

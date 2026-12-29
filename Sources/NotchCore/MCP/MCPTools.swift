@@ -51,6 +51,23 @@ public enum MCPTools {
         case stopFocus = "stop_focus"
         case showAlert = "show_alert"
 
+        var description: String {
+            switch self {
+            case .getDay:
+                return "Read prayers, tasks, busy intervals and focus status for a date on this Mac. Defaults to today."
+            case .addTasks:
+                return "Schedule tasks for today or later in the Mac’s local time. An earlier end time means the next day."
+            case .setDone:
+                return "Mark an existing task complete or incomplete by its ID."
+            case .startFocus:
+                return "Start a single focus session when the timer is idle."
+            case .stopFocus:
+                return "Stop only an active focus session started through MCP."
+            case .showAlert:
+                return "Queue a one-line notch alert subject to the user’s alert settings."
+            }
+        }
+
         var schema: Object {
             let date: Object = ["type": "string", "format": "date", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"]
             let time: Object = ["type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"]
@@ -59,7 +76,10 @@ public enum MCPTools {
                 return object(["date": date], optional: ["date"])
             case .addTasks:
                 let task = object([
-                    "title": ["type": "string", "minLength": 1, "maxLength": TaskDraft.longestTitle],
+                    "title": [
+                        "type": "string", "minLength": 1,
+                        "description": "One visible line of up to \(TaskDraft.longestTitle) user-perceived characters before trimming."
+                    ],
                     "date": date, "start": time, "end": time
                 ])
                 return object(["tasks": ["type": "array", "minItems": 1, "maxItems": maxTasks, "items": task]])
@@ -83,7 +103,9 @@ public enum MCPTools {
     public static let names = Tool.allCases.map(\.rawValue)
 
     public static func schemas() throws -> Data {
-        let tools: [Object] = Tool.allCases.map { ["name": $0.rawValue, "inputSchema": $0.schema] }
+        let tools: [Object] = Tool.allCases.map {
+            ["name": $0.rawValue, "description": $0.description, "inputSchema": $0.schema]
+        }
         return try JSONSerialization.data(withJSONObject: tools, options: .sortedKeys)
     }
 
@@ -108,8 +130,13 @@ public enum MCPTools {
             return .completion(id, done.boolValue)
         case .startFocus:
             guard fields.count == 1, let number = fields["minutes"] as? NSNumber,
-                  CFGetTypeID(number) != CFBooleanGetTypeID(), let minutes = Int(exactly: number),
-                  focus.contains(minutes) else { throw MCPFailure.invalidInput }
+                  CFGetTypeID(number) != CFBooleanGetTypeID() else { throw MCPFailure.invalidInput }
+            // A conversion through Double can round a fractional NSDecimalNumber to an integer.
+            var value = number.decimalValue
+            var integral = Decimal()
+            NSDecimalRound(&integral, &value, 0, .plain)
+            guard value == integral, let minutes = Int(exactly: number), focus.contains(minutes)
+            else { throw MCPFailure.invalidInput }
             return .start(minutes)
         case .stopFocus:
             guard fields.isEmpty else { throw MCPFailure.invalidInput }
