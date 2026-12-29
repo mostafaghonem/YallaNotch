@@ -31,7 +31,7 @@ struct AlertKindTests {
     @Test(arguments: [
         (AlertKind.charging, 5.0, 10.0), (.lowBattery, 3, 10), (.timerFinished, 3, 10),
         (.taskStarted, 8, 120), (.prayerTime, 10, 600),
-        (.airDropSent, 3, 10), (.linkCleaned, 5, 5),
+        (.airDropSent, 3, 10), (.linkCleaned, 5, 5), (.aiMessage, 5, 10),
     ])
     func eachKindHasItsTimes(kind: AlertKind, duration: TimeInterval, wait: TimeInterval) {
         #expect(kind.duration == duration)
@@ -40,6 +40,17 @@ struct AlertKindTests {
         var queue = AlertQueue()
         queue.enqueue(alert(kind), now: start)
         #expect(queue.deadline == at(duration))
+    }
+
+    @Test func aiAlertRespectsThePanelAndSwitch() throws {
+        let a = try MCPAlert.make(text: "اكتمل البناء", now: start, enabled: true)
+        #expect(a.kind == .aiMessage && !a.takesClickInOpenPanel && a.tab == nil)
+        #expect(throws: MCPFailure.alertsOff) { try MCPAlert.make(text: "Done", now: start, enabled: false) }
+        var q = AlertQueue()
+        q.enqueue(alert(.prayerTime), now: start)
+        q.enqueue(a, now: start)
+        #expect(q.drop([.aiMessage], now: start) == [.aiMessage])
+        #expect(q.current?.kind == .prayerTime)
     }
 
     @Test(arguments: AlertKind.allCases)

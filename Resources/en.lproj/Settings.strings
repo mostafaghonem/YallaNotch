@@ -47,6 +47,8 @@
 "alert.airDropSent.detail" = "Shows how many files, once AirDrop says they were sent.";
 "alert.linkCleaned" = "Cleaned links";
 "alert.linkCleaned.detail" = "Removes tracking parts, such as utm_ and fbclid, from a web link you copy. To put the original back, click the alert, or right-click the notch within a minute.";
+"alert.aiMessage" = "AI messages";
+"alert.aiMessage.detail" = "This switch only controls alerts from connected AI apps. To manage access, open Connections.";
 "links.privacy" = "YallaNotch reads what you copied only when macOS says it looks like a web link, changes it only when there is something to remove, and sends nothing anywhere.";
 "links.permission" = "macOS may ask whether YallaNotch can use the clipboard: choose Allow Paste. To stop being asked, open System Settings › Privacy & Security › Paste from Other Apps and set YallaNotch to Allow. YallaNotch appears there after macOS has asked once.";
 "links.refused" = "macOS is not letting YallaNotch read the clipboard, so links are not cleaned.";
