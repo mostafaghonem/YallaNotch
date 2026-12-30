@@ -30,6 +30,40 @@ struct MCPTaskTests {
         #expect(store.plan.items.isEmpty)
     }
 
+    @Test(arguments: [false, true])
+    func inProgressMCPTasksDoNotDisplaceDueStarts(reopening: Bool) throws {
+        defer { try? FileManager.default.removeItem(at: url) }
+        var store = TaskStore(file: url)
+        var announcer = TaskAnnouncer(after: cairoAt(22, 10, 42))
+        store.put(makeTask("Due", day: 22, from: (10, 44), to: (11, 10)))
+        let task = makeTask("Changed", day: 22, from: (10, 43), to: (11, 0), done: true)
+        if reopening { store.put(task) }
+
+        let before = store.plan
+        let now = cairoAt(22, 10, 50)
+        if reopening {
+            try store.completeFromMCP(id: task.id, done: false)
+        } else {
+            let row = MCPNewTask(title: task.title, day: task.day, start: task.from, end: task.to)
+            _ = try store.addFromMCP([row], now: now, calendar: taskCairo)
+        }
+        let changed = try #require(store.plan.items.first { $0.title == "Changed" })
+        #expect(store.plan.state(of: changed, at: now, calendar: taskCairo) == .now)
+        #expect(titles(announcer.due(before, now: now, calendar: taskCairo)) == ["Due"])
+        #expect(announcer.due(store.plan, now: now + 1, calendar: taskCairo).isEmpty)
+        #expect(store.plan.nextChange(after: now, calendar: taskCairo) == cairoAt(22, 11))
+    }
+
+    @Test func validBatchWithoutDestinationCannotSucceedInMemory() {
+        var store = TaskStore(file: nil)
+        let row = MCPNewTask(title: "A", day: taskDay(2026, 12, 22),
+                             start: taskClock(14, 0), end: taskClock(15, 0))
+        #expect(throws: MCPFailure.saveFailed) {
+            try store.addFromMCP([row], now: cairoAt(22, 9), calendar: taskCairo)
+        }
+        #expect(store.plan.items.isEmpty)
+    }
+
     @Test func failedSaveChangesNothing() throws {
         let original = Data("parent".utf8)
         try original.write(to: url)
