@@ -8,25 +8,27 @@ actor MCPSession {
     private static let revisions = [modern, legacy]
     private static let capabilities = ["tools": [String: String]()]
     private let serverInfo: [String: String]
-    private let send: @Sendable (MCPRequest) async -> MCPReply
+    private let send: @Sendable (MCPRequest, UInt64) async -> MCPReply
     private enum Phase { case fresh, initializing, ready }
     private var phase = Phase.fresh
     private var pending: [ID: Task<Void, Never>] = [:]
 
-    init(version: String, send: @escaping @Sendable (MCPRequest) async -> MCPReply) {
+    init(version: String, send: @escaping @Sendable (MCPRequest, UInt64) async -> MCPReply) {
         serverInfo = ["name": "YallaNotch", "version": version]
         self.send = send
     }
 
-    func handle(_ line: Data) async -> Data? {
+    func handle(_ line: Data, receivedAt: UInt64 = mach_continuous_time()) async -> Data? {
         await withCheckedContinuation { continuation in
-            submit(line) { continuation.resume(returning: $0) }
+            submit(line, receivedAt: receivedAt) { continuation.resume(returning: $0) }
         }
     }
 
     /// Await submit in read order. Enqueue each non-nil reply on the stdout writer
     /// from this serialized callback. A suspended bridge never blocks the reader.
-    func submit(_ line: Data, complete: @escaping @Sendable (Data?) -> Void) {
+    func submit(
+        _ line: Data, receivedAt: UInt64, complete: @escaping @Sendable (Data?) -> Void
+    ) {
         guard line.count <= MCPFraming.requestLimit else { return complete(nil) }
         guard String(data: line, encoding: .utf8) != nil,
               let json = try? JSONSerialization.jsonObject(with: line, options: .fragmentsAllowed)
@@ -102,7 +104,7 @@ actor MCPSession {
         pending[id] = Task {
             defer { pending[id] = nil }
             guard !Task.isCancelled else { return complete(nil) }
-            let reply = await send(request)
+            let reply = await send(request, receivedAt)
             guard !Task.isCancelled else { return complete(nil) }
             complete(response(reply, for: request, id: id, modern: modern))
         }

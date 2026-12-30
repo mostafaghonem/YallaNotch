@@ -4,6 +4,12 @@ import Synchronization
 
 public typealias MCPHandler = @Sendable (MCPRequest) async -> MCPReply
 
+// Private to the helper and app. Never accept an ingress time from MCP JSON.
+private struct Envelope: Codable {
+    let request: MCPRequest
+    let receivedAt: UInt64
+}
+
 public final class MCPSocket: Sendable {
     private let path: String
     private var directory: String { (path as NSString).deletingLastPathComponent }
@@ -66,11 +72,13 @@ public final class MCPSocket: Sendable {
             }
             do {
                 onDirectoryLocked(directoryFD)
-                if let inode = try socketInode() {
+                // A crash between bind and chmod may leave a socket in its
+                // initial mode. Only stale recovery tolerates that mode.
+                if let inode = try socketInode(checkMode: false) {
                     let probe = try Self.makeSocket()
                     defer { close(probe) }
                     guard try Self.address(path, { connect(probe, $0, $1) }) == -1,
-                          errno == ECONNREFUSED, try socketInode() == inode,
+                          errno == ECONNREFUSED, try socketInode(checkMode: false) == inode,
                           unlink(path) == 0 else { throw MCPFailure.unavailable }
                 }
                 guard try Self.address(path, { bind(fd, $0, $1) }) == 0,
@@ -80,7 +88,8 @@ public final class MCPSocket: Sendable {
                     throw MCPFailure.unavailable
                 }
                 let source = DispatchSource.makeReadSource(fileDescriptor: fd, queue: workers)
-                source.setEventHandler { [weak self] in self?.acceptPeer(fd, handler) }
+                let startedAt = mach_continuous_time()
+                source.setEventHandler { [weak self] in self?.acceptPeer(fd, startedAt: startedAt, handler) }
                 source.setCancelHandler { close(fd) }
                 current = Listener(source: source, directoryFD: directoryFD, inode: inode)
                 source.activate()
@@ -99,7 +108,7 @@ public final class MCPSocket: Sendable {
         close(fd)
     }
 
-    private func acceptPeer(_ fd: Int32, _ handler: @escaping MCPHandler) {
+    private func acceptPeer(_ fd: Int32, startedAt: UInt64, _ handler: @escaping MCPHandler) {
         listener.withLock { current in
             guard let live = current, live.source.handle == UInt(fd) else { return }
             let socket = accept(fd, nil, nil)
@@ -115,7 +124,7 @@ public final class MCPSocket: Sendable {
                     listener.withLock { $0?.peers[socket] = nil }
                     close(socket)
                 }
-                try? peer.serve(socket, handler)
+                try? peer.serve(socket, startedAt: startedAt, handler)
             }
         }
     }
@@ -137,6 +146,10 @@ public final class MCPSocket: Sendable {
     deinit { stop() }
 
     public func send(_ request: MCPRequest) async -> MCPReply {
+        await send(request, receivedAt: mach_continuous_time())
+    }
+
+    func send(_ request: MCPRequest, receivedAt: UInt64) async -> MCPReply {
         guard clients.withLock({ count in
             guard count < 8 else { return false }
             count += 1
@@ -144,16 +157,17 @@ public final class MCPSocket: Sendable {
         }) else { return .failure(.unavailable) }
         defer { clients.withLock { $0 -= 1 } }
         let peer = Peer()
+        let envelope = Envelope(request: request, receivedAt: receivedAt)
         return await withTaskCancellationHandler {
             await withCheckedContinuation { continuation in
                 workers.async { [self] in
-                    continuation.resume(returning: exchange(request, peer))
+                    continuation.resume(returning: exchange(envelope, peer))
                 }
             }
         } onCancel: { peer.cancel() }
     }
 
-    private func exchange(_ request: MCPRequest, _ peer: Peer) -> MCPReply {
+    private func exchange(_ envelope: Envelope, _ peer: Peer) -> MCPReply {
         var sentMutation = false
         do {
             try checkDirectory(create: false)
@@ -162,8 +176,8 @@ public final class MCPSocket: Sendable {
             defer { close(fd) }
             guard try Self.address(path, { connect(fd, $0, $1) }) == 0, verify(fd)
             else { throw MCPFailure.unavailable }
-            try peer.writeFrame(request, fd)
-            if case .call(let name, _) = request { sentMutation = name != "get_day" }
+            try peer.writeFrame(envelope, fd)
+            if case .call(let name, _) = envelope.request { sentMutation = name != "get_day" }
             return try peer.readFrame(fd)
         } catch {
             if sentMutation { return .failure(.outcomeUnknown) }
@@ -243,14 +257,19 @@ private final class Peer: Sendable {
         task.withLock { $0 }?.cancel()
     }
 
-    func serve(_ fd: Int32, _ handler: @escaping MCPHandler) throws {
+    func serve(_ fd: Int32, startedAt: UInt64, _ handler: @escaping MCPHandler) throws {
         defer { cancel() }
-        let request: MCPRequest = try readFrame(fd)
+        let envelope: Envelope = try readFrame(fd)
         guard try !ready(fd, POLLIN, timeout: 0) else { throw MCPFailure.unavailable }
+        // Queued helper work can arrive after disable and re-enable, before
+        // it ever held a generation token from the previous listener.
+        guard envelope.receivedAt >= startedAt, envelope.receivedAt <= mach_continuous_time() else {
+            return try writeFrame(MCPReply.failure(.unavailable), fd)
+        }
         task.withLock { pending in
             pending = Task.detached { [self] in
                 guard !cancelled.withLock({ $0 }) else { return }
-                let result = await handler(request)
+                let result = await handler(envelope.request)
                 reply.withLock { $0 = result }
             }
         }
@@ -265,11 +284,16 @@ private final class Peer: Sendable {
         }
     }
 
-    private func ready(_ fd: Int32, _ events: Int32, timeout: Int32 = 10) throws -> Bool {
+    private func checkActive() throws {
         guard DispatchTime.now() < deadline, !cancelled.withLock({ $0 }) else { throw MCPFailure.unavailable }
+    }
+
+    private func ready(_ fd: Int32, _ events: Int32, timeout: Int32 = 10) throws -> Bool {
+        try checkActive()
         var item = pollfd(fd: fd, events: Int16(events), revents: 0)
         let result = poll(&item, 1, timeout)
         guard result >= 0 || errno == EINTR else { throw MCPFailure.unavailable }
+        try checkActive()
         return result > 0
     }
 

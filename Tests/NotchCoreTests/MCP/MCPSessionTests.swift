@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 @testable import NotchCore
 
@@ -25,7 +26,7 @@ struct MCPSessionTests {
     }
 
     @Test func legacyInitialization() async throws {
-        let s = MCPSession(version: "test") { _ in .failure(.unavailable) }
+        let s = MCPSession(version: "test") { _, _ in .failure(.unavailable) }
         let data = await s.handle(Data(initialize.utf8))
         let reply = try JSONSerialization.jsonObject(with: #require(data)) as? Object
         #expect(reply?["id"] as? Int == 7)
@@ -40,7 +41,7 @@ struct MCPSessionTests {
     }
 
     @Test func modernDiscoveryAndDirectCall() async throws {
-        let discovery = MCPSession(version: "test") { _ in
+        let discovery = MCPSession(version: "test") { _, _ in
             Issue.record("Discovery must stay local")
             return .failure(.unavailable)
         }
@@ -51,7 +52,7 @@ struct MCPSessionTests {
         #expect(details["cacheScope"] as? String == "private")
 
         let schemas = try MCPTools.schemas()
-        let direct = MCPSession(version: "test") { request in
+        let direct = MCPSession(version: "test") { request, _ in
             if request == .list { return .success(schemas) }
             #expect(request == .call(name: "stop_focus", arguments: Data("{}".utf8)))
             return .success(Data(#"{"stopped":true}"#.utf8))
@@ -64,9 +65,42 @@ struct MCPSessionTests {
         #expect(list["cacheScope"] as? String == "private")
     }
 
+    @Test func queuedCallCannotReachReplacementListener() async throws {
+        let dir = URL(fileURLWithPath: "/tmp/yn-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let url = dir.appending(path: "mcp.sock")
+        let server = MCPSocket(url: url), client = MCPSocket(url: url)
+        try server.start { _ in Issue.record("Unexpected early dispatch"); return .failure(.unavailable) }
+        defer { server.stop() }
+        let (started, signal) = AsyncStream<Void>.makeStream()
+        let (resume, release) = AsyncStream<Void>.makeStream()
+        let session = MCPSession(version: "test") { request, receivedAt in
+            signal.yield()
+            for await _ in resume { break }
+            return await client.send(request, receivedAt: receivedAt)
+        }
+        let request = modern("tools/call", extra: #","name":"stop_focus""#)
+        let pending = Task { await session.handle(request) }
+        for await _ in started { break }
+        server.stop()
+        let calls = Mutex(0)
+        try server.start { _ in
+            calls.withLock { $0 += 1 }
+            return .success(Data(#"{"stopped":true}"#.utf8))
+        }
+        release.finish()
+        let stale = try result(await pending.value)
+        #expect(stale["isError"] as? Bool == true)
+        #expect((stale["content"] as? [[String: String]])?.first?["text"] == "unavailable")
+        #expect(calls.withLock { $0 } == 0)
+        let fresh = try result(await session.handle(request))
+        #expect((fresh["content"] as? [[String: String]])?.first?["text"] == #"{"stopped":true}"#)
+        #expect(calls.withLock { $0 } == 1)
+    }
+
     @Test func cancelledCallHasNoReply() async throws {
         let (started, signal) = AsyncStream<Void>.makeStream()
-        let session = MCPSession(version: "test") { _ in
+        let session = MCPSession(version: "test") { _, _ in
             signal.yield()
             try? await Task.sleep(for: .seconds(3))
             #expect(Task.isCancelled)
@@ -82,7 +116,7 @@ struct MCPSessionTests {
     }
 
     @Test func protocolErrorsAreDistinct() async throws {
-        let session = MCPSession(version: "test") { _ in
+        let session = MCPSession(version: "test") { _, _ in
             Issue.record("Invalid messages must not reach the app")
             return .failure(.unavailable)
         }
@@ -119,7 +153,7 @@ struct MCPSessionTests {
         .success(Data(#"[{"name":"get_day"}]"#.utf8))
     ])
     func brokenToolListsReturnInternalError(_ bridgeReply: MCPReply) async throws {
-        let session = MCPSession(version: "test") { _ in bridgeReply }
+        let session = MCPSession(version: "test") { _, _ in bridgeReply }
         let data = await session.handle(modern("tools/list"))
         let response = try JSONSerialization.jsonObject(with: #require(data)) as? Object
         #expect(response?["id"] as? String == "abc")
@@ -131,7 +165,7 @@ struct MCPSessionTests {
     }
 
     @Test func offlineCallsAreUnavailable() async throws {
-        let session = MCPSession(version: "test") { _ in .failure(.unavailable) }
+        let session = MCPSession(version: "test") { _, _ in .failure(.unavailable) }
         let list = try result(await session.handle(modern("tools/list")))
         #expect((list["tools"] as? [Object])?.isEmpty == true)
         let call = try result(await session.handle(modern("tools/call", extra: #","name":"stop_focus""#)))
@@ -140,14 +174,14 @@ struct MCPSessionTests {
     }
 
     @Test func orderedInputAndSafeFailure() async throws {
-        let session = MCPSession(version: "test") { request in
+        let session = MCPSession(version: "test") { request, _ in
             #expect(request == .call(name: "start_focus", arguments: Data(#"{"minutes":25}"#.utf8)))
             return .failure(.timerBusy)
         }
         let (replies, stream) = AsyncStream<Data?>.makeStream()
         let call = Data(#"{"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"start_focus","arguments":{"minutes":25}}}"#.utf8)
         for line in [Data(initialize.utf8), call, Data(initialized.utf8), call] {
-            await session.submit(line) { stream.yield($0) }
+            await session.submit(line, receivedAt: mach_continuous_time()) { stream.yield($0) }
         }
         var iterator = replies.makeAsyncIterator()
         _ = await iterator.next()
@@ -165,9 +199,19 @@ struct MCPSessionTests {
     }
 
     @Test func boundedEncodedReply() async throws {
-        let session = MCPSession(version: "test") { _ in .success(Data(repeating: 34, count: 600_000)) }
+        let session = MCPSession(version: "test") { _, _ in .success(Data(repeating: 34, count: 600_000)) }
         let call = try result(await session.handle(modern("tools/call", extra: #","name":"get_day""#)))
         #expect((call["content"] as? [[String: String]])?.first?["text"] == "tooLarge")
+    }
+
+    @Test func partialLineKeepsOnlyItsOwnFirstReadTime() throws {
+        var framing = MCPFraming(limit: 12)
+        #expect(try framing.feed(Data("1\n2".utf8), receivedAt: 10).map(\.receivedAt) == [10])
+        #expect(try framing.feed(Data("3".utf8), receivedAt: 20).isEmpty)
+        let lines = try framing.feed(Data("4\r\n5\n6".utf8), receivedAt: 30)
+        #expect(lines.map(\.data) == [Data("234".utf8), Data("5".utf8)])
+        #expect(lines.map(\.receivedAt) == [10, 30])
+        #expect(try framing.feed(Data("\n7\n".utf8), receivedAt: 40).map(\.receivedAt) == [30, 40])
     }
 
     @Test func splitReadsAndOverflow() throws {

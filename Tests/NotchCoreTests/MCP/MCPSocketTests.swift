@@ -110,17 +110,62 @@ struct MCPSocketTests {
         #expect(await MCPSocket(url: url).send(.list) == success)
     }
 
-    @Test func staleSocketIsReplaced() async throws {
+    @Test(arguments: [mode_t(0o600), mode_t(0o755)])
+    func staleSocketIsReplaced(mode: mode_t) async throws {
         defer { cleanup() }
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: false,
                                                 attributes: [.posixPermissions: 0o700])
         let stale = try connectPeer(bindOnly: true)
         close(stale)
-        try #require(chmod(url.path, 0o600) == 0)
+        try #require(chmod(url.path, mode) == 0)
         let server = MCPSocket(url: url)
         try server.start { _ in success }
         defer { server.stop() }
         #expect(await MCPSocket(url: url).send(.list) == success)
+    }
+
+    @Test func loosePermissionsNeverAllowAClientOrLiveTakeover() async throws {
+        defer { cleanup() }
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: false,
+                                                attributes: [.posixPermissions: 0o700])
+        let live = try connectPeer(bindOnly: true)
+        defer { close(live) }
+        try #require(chmod(url.path, 0o755) == 0 && listen(live, 2) == 0)
+        let challenger = MCPSocket(url: url)
+        #expect(await challenger.send(.list) == .failure(.unavailable))
+        var item = pollfd(fd: live, events: Int16(POLLIN), revents: 0)
+        #expect(poll(&item, 1, 0) == 0)
+        #expect(throws: MCPFailure.unavailable) { try challenger.start { _ in success } }
+        let probe = try connectPeer()
+        close(probe)
+    }
+
+    @Test func cancellationDuringPartialWriteDoesNotSendAnotherChunk() async throws {
+        defer { cleanup() }
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: false,
+                                                attributes: [.posixPermissions: 0o700])
+        let server = try connectPeer(bindOnly: true)
+        defer { close(server) }
+        try #require(chmod(url.path, 0o600) == 0 && listen(server, 1) == 0)
+        let client = MCPSocket(url: url)
+        let payload = Data(repeating: 1, count: 512 * 1024)
+        let call = Task.detached { await client.send(.call(name: "add_tasks", arguments: payload)) }
+        defer { call.cancel() }
+        var item = pollfd(fd: server, events: Int16(POLLIN), revents: 0)
+        try #require(poll(&item, 1, 2000) == 1)
+        let peer = accept(server, nil, nil)
+        try #require(peer >= 0)
+        defer { close(peer) }
+
+        // Keep the receive buffer full until the sender is cancelled. Draining it
+        // then wakes the blocked poll, which must not authorize another write.
+        var buffer = [UInt8](repeating: 0, count: MCPFraming.frameLimit)
+        let queued = recv(peer, &buffer, MCPFraming.frameLimit, MSG_PEEK)
+        try #require(queued > 0 && queued < payload.count)
+        call.cancel()
+        let received = recv(peer, &buffer, MCPFraming.frameLimit, MSG_WAITALL)
+        #expect(received == queued)
+        #expect(await call.value == .failure(.unavailable))
     }
 
     @Test func largeTransferAndReplyLimit() async throws {
