@@ -18,6 +18,42 @@ struct MCPFocusTests {
         #expect(copy.length == 1500 && copy.status == .idle)
     }
 
+    @Test func malformedMCPOwnershipCannotBeRestored() throws {
+        let suite = "mcp-focus-\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let now = cairoAt(22, 9)
+        var focus = TimerEngine()
+        _ = try focus.startMCPFocus(minutes: 40, now: now)
+        var idle = focus
+        idle.reset()
+        var countdown = TimerEngine()
+        countdown.select(.countdown(seconds: 600))
+        countdown.start(now: now)
+        for (engine, seconds) in [(focus, 301), (focus, 240), (idle, 2400), (countdown, 2400)] {
+            let bytes = try JSONEncoder().encode(engine)
+            var saved = try #require(JSONSerialization.jsonObject(with: bytes) as? [String: Any])
+            saved["mcpFocusSeconds"] = seconds
+            defaults.set(try JSONSerialization.data(withJSONObject: saved), forKey: TimerStore.key)
+            #expect(TimerStore(defaults: defaults).restore(now: now) == TimerEngine())
+        }
+    }
+
+    @Test func skippingMCPFocusLeavesTheNextManualFocusAlone() throws {
+        var e = TimerEngine()
+        let now = cairoAt(22, 9)
+        _ = try e.startMCPFocus(minutes: 40, now: now)
+        e.skip()
+        #expect(e.session == .shortBreak)
+        e.skip()
+        e.start(now: now)
+        #expect(e.session == .focus && e.length == 1500)
+        let manual = e
+        let stopped = e.stopMCPFocus()
+        #expect(!stopped)
+        #expect(e == manual)
+    }
+
     @Test func refusesToDisplaceUserWork() {
         let now = cairoAt(22, 9)
         for mode in [TimerMode.countdown(seconds: 120), .stopwatch, .pomodoro(.init())] {
@@ -66,7 +102,8 @@ struct MCPFocusTests {
         let laterEvents = e.tick(now: late)
         #expect(laterEvents.isEmpty)
         #expect(e.session == .shortBreak)
-        #expect(e.focusToday(now: late, calendar: .current).seconds == 2400)
+        #expect(e.focusToday(now: late, calendar: taskCairo).seconds == 2400)
+        #expect(e.focusToday(now: late, calendar: taskZoned("America/Los_Angeles")).seconds == 0)
         e.skip()
         #expect(e.focusNumber == 2 && e.length == 1500)
     }
