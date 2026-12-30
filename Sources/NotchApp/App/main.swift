@@ -1,4 +1,9 @@
 import AppKit
+import NotchCore
+
+if CommandLine.arguments.dropFirst().contains("--mcp") {
+    MCPStdio.run(bundle: .main)
+}
 
 let application = NSApplication.shared
 
