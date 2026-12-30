@@ -33,7 +33,7 @@ final class AppModel {
             },
             perform: actions.perform, clearAlerts: actions.clearAlerts)
         self.connection = connection
-        let settingsWindow = SettingsWindow(settings: settings, l10n: l10n, loginItem: SystemLoginItem())
+        let settingsWindow = SettingsWindow(settings: settings, l10n: l10n, connection: connection, loginItem: SystemLoginItem())
         self.host = host
         self.displays = displays
 

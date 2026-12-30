@@ -8,6 +8,8 @@ import SwiftUI
 final class SettingsWindow {
     private let settings: AppSettings
     private let l10n: L10n
+    private let connection: MCPConnection
+    private let executable: URL?
     let login: LaunchAtLogin
     let pane = PaneSelection()
     /// Snapshots, which open no file of the user's, replace this.
@@ -20,7 +22,10 @@ final class SettingsWindow {
     #endif
     private var observers: [Task<Void, Never>] = []
 
-    init(settings: AppSettings, l10n: L10n, loginItem: any LoginItemService) {
+    init(settings: AppSettings, l10n: L10n, connection: MCPConnection,
+         loginItem: any LoginItemService, executable: URL? = Bundle.main.executableURL) {
+        self.connection = connection
+        self.executable = executable
         self.settings = settings
         self.l10n = l10n
         login = LaunchAtLogin(service: loginItem)
@@ -51,7 +56,9 @@ final class SettingsWindow {
             contentRect: NSRect(origin: .zero, size: SettingsView.size),
             styleMask: [.titled, .closable], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
-        let view = SettingsView(settings: settings, l10n: l10n, login: login, pane: pane, canPlay: canPlay)
+        let view = SettingsView(
+            settings: settings, l10n: l10n, login: login, pane: pane, canPlay: canPlay,
+            connection: connection, executable: executable)
         #if DEBUG
         window.contentView = NSHostingView(rootView: view.environment(\.forcedAccessibility, accessibility))
         #else

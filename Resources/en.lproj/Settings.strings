@@ -3,6 +3,7 @@
 "pane.general" = "General";
 "pane.appearance" = "Appearance";
 "pane.activities" = "Activities";
+"pane.connections" = "Connections";
 "pane.about" = "About";
 "language" = "Language";
 "language.system" = "System Default";
@@ -105,3 +106,23 @@
 "prayer.sound.choose" = "Choose Audio File…";
 "prayer.sound.missing" = "This file cannot be played. It may have been moved or deleted. The short system sound plays instead.";
 "prayer.sound.detail" = "At most the first 5 minutes of a file are played. A click on the alert stops the sound; later, a right-click on the notch does.";
+
+"mcp.enable" = "Allow local AI access (MCP)";
+"mcp.off" = "Off";
+"mcp.ready" = "Ready for local clients";
+"mcp.failed" = "Couldn’t start the connection.";
+"mcp.retry" = "Retry";
+"mcp.access" = "Any process under your Mac account can use this connection while it’s on.";
+"mcp.actions" = "Clients can read your day, add tasks, mark them done or reopen them, start focus, stop focus they started and send notch alerts. Task changes apply immediately without confirmation. Clients can’t delete tasks or edit their titles.";
+"mcp.privacy" = "Task titles, prayer city and times, busy intervals and focus status may reach the client’s AI provider.";
+"mcp.calendar" = "Calendar titles, notes, participants, IDs and locations stay in YallaNotch.";
+"mcp.disable" = "Turning this off blocks new and pending requests and clears queued AI alerts. Saved tasks and active timers remain. Data already shared can’t be recalled.";
+"mcp.setup" = "Keep YallaNotch open and restart your client after setup.";
+"mcp.code" = "Claude Code";
+"mcp.terminal" = "Run this command in Terminal.";
+"mcp.desktop" = "Claude Desktop and other stdio clients";
+"mcp.merge" = "Use this JSON for a new configuration. If you already have mcpServers, merge only the yallanotch entry into it.";
+"mcp.copy" = "Copy";
+"mcp.copy.code" = "Copy Claude Code command";
+"mcp.copy.desktop" = "Copy client JSON";
+"mcp.missing" = "Couldn’t find a valid executable path. Reopen YallaNotch to try again.";

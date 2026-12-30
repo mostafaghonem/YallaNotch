@@ -15,6 +15,7 @@ enum SettingsSnapshots {
     struct Scene {
         let name: String
         let pane: SettingsPane
+        var connection = MCPStatus.off
         var login = LoginItemStatus.off
         var failsToSwitch = false
         var accessibility = ForcedAccessibility()
@@ -74,6 +75,10 @@ enum SettingsSnapshots {
         Scene(name: "prayer-missing", pane: .prayer, scroll: 1) {
             $0.prayerSound = .file(bookmark: Data(), name: "A very long recording of the adhan from Makkah.mp3")
         },
+        Scene(name: "connections-off", pane: .connections),
+        Scene(name: "connections-ready", pane: .connections, connection: .ready),
+        Scene(name: "connections-ready-end", pane: .connections, connection: .ready, scroll: 1),
+        Scene(name: "connections-failed", pane: .connections, connection: .failed),
         Scene(name: "about", pane: .about),
         Scene(name: "about-end", pane: .about, scroll: 1),
     ]
@@ -82,9 +87,18 @@ enum SettingsSnapshots {
         let settings = AppSettings(defaults: BlankDefaults())
         settings.language = language
         scene.adjust(settings)
+        let connection = MCPConnection(
+            settings: settings,
+            listen: { _ in
+                if scene.connection == .failed { throw MCPFailure.unavailable }
+            },
+            close: {}, perform: { _ in .failure(.unavailable) }, clearAlerts: {})
+        if scene.connection != .off { connection.setEnabled(true) }
         let controller = SettingsWindow(
             settings: settings, l10n: L10n(settings: settings, baseLocale: region),
-            loginItem: StandInLoginItem(status: scene.login, fails: scene.failsToSwitch))
+            connection: connection,
+            loginItem: StandInLoginItem(status: scene.login, fails: scene.failsToSwitch),
+            executable: URL(fileURLWithPath: "/Applications/YallaNotch.app/Contents/MacOS/YallaNotch"))
         controller.pane.pane = scene.pane
         let playable = scene.canPlay
         controller.canPlay = { _ in playable }
