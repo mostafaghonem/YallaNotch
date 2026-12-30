@@ -58,7 +58,11 @@ public struct TaskItem: Codable, Identifiable, Equatable, Sendable {
     public var title: String
     public var day: TaskDay
     public var from, to: ClockTime
-    public var isDone: Bool
+    public var isDone: Bool {
+        didSet { completedByMCP = nil }
+    }
+    /// Only an MCP transition to done protects a task from daily cleanup.
+    public internal(set) var completedByMCP: Bool?
 
     public init(id: UUID = UUID(), title: String, day: TaskDay, from: ClockTime, to: ClockTime, isDone: Bool = false) {
         self.id = id

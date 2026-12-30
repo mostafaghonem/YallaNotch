@@ -1,14 +1,14 @@
 import Foundation
 
 public enum AlertKind: String, CaseIterable, Codable, Sendable {
-    case charging, lowBattery, timerFinished, taskStarted, prayerTime, airDropSent, linkCleaned
+    case charging, lowBattery, timerFinished, taskStarted, prayerTime, airDropSent, linkCleaned, aiMessage
 
     /// How long it shows.
     public var duration: TimeInterval {
         switch self {
         case .lowBattery, .timerFinished, .airDropSent: 3
         // Charging: as long as its text may still change from "Plugged in".
-        case .charging, .linkCleaned: 5
+        case .charging, .linkCleaned, .aiMessage: 5
         case .taskStarted: 8
         case .prayerTime: 10
         }
@@ -17,7 +17,7 @@ public enum AlertKind: String, CaseIterable, Codable, Sendable {
     /// How long after `createdAt` it may still come on.
     public var longestWait: TimeInterval {
         switch self {
-        case .charging, .lowBattery, .timerFinished, .airDropSent: 10
+        case .charging, .lowBattery, .timerFinished, .airDropSent, .aiMessage: 10
         // A late offer to undo is worse than none.
         case .linkCleaned: 5
         case .taskStarted: 120

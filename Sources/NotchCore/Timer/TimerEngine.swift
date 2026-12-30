@@ -97,6 +97,7 @@ public struct TimerEngine: Codable, Equatable, Sendable {
     public private(set) var countdownSeconds = 25 * 60
     public private(set) var pomodoro = PomodoroConfig()
     private var isPomodoro = false
+    private var mcpFocusSeconds: Int?
     /// Focus, or one of the breaks. Which break is shown depends on the place and the count.
     private var phase = TimerSession.focus
     /// The focus session the cycle has reached. From 1, and kept when the count is lowered below
@@ -139,7 +140,7 @@ public struct TimerEngine: Codable, Equatable, Sendable {
     public var length: Int {
         switch session {
         case .countdown: countdownSeconds
-        case .focus: pomodoro.focusSeconds
+        case .focus: mcpFocusSeconds ?? pomodoro.focusSeconds
         case .shortBreak: pomodoro.shortBreakSeconds
         case .longBreak: pomodoro.longBreakSeconds
         case .stopwatch: 0
@@ -268,6 +269,30 @@ public struct TimerEngine: Codable, Equatable, Sendable {
         return (today.reduce(0) { $0 + $1.seconds }, today.count)
     }
 
+    public mutating func startMCPFocus(minutes: Int, now: Date) throws -> Date {
+        guard PomodoroSetting.focus.range.contains(minutes) else { throw MCPFailure.invalidInput }
+        guard status == .idle else { throw MCPFailure.timerBusy }
+        var next = self
+        next.select(.pomodoro(pomodoro))
+        guard next.session == .focus else { throw MCPFailure.timerBusy }
+        next.mcpFocusSeconds = minutes * 60
+        next.start(now: now)
+        guard case .running(let end) = next.status else { throw MCPFailure.timerBusy }
+        self = next
+        return end
+    }
+
+    public mutating func stopMCPFocus() -> Bool {
+        guard mcpFocusSeconds != nil, session == .focus else { return false }
+        switch status {
+        case .running, .paused:
+            reset()
+            return true
+        case .idle, .counting, .held:
+            return false
+        }
+    }
+
     public mutating func start(now: Date) {
         guard status == .idle else { return }
         // What is shown is now what is being done.
@@ -303,6 +328,7 @@ public struct TimerEngine: Codable, Equatable, Sendable {
 
     /// Back to the start of the current session.
     public mutating func reset() {
+        mcpFocusSeconds = nil
         status = .idle
         startedAt = nil
         lastFinish = nil
@@ -370,6 +396,11 @@ public struct TimerEngine: Codable, Equatable, Sendable {
             PomodoroSetting.dailyGoal.range.contains(dailyGoalMinutes),
             focusLog.allSatisfy({ day.contains($0.seconds) })
         else { return false }
+        if let seconds = mcpFocusSeconds {
+            guard session == .focus, status != .idle, seconds.isMultiple(of: 60),
+                PomodoroSetting.focus.range.contains(seconds / 60)
+            else { return false }
+        }
         // The pill is ordered by when the timer under way was started.
         guard status == .idle || startedAt != nil else { return false }
         switch status {
@@ -385,7 +416,7 @@ public struct TimerEngine: Codable, Equatable, Sendable {
 extension TimerEngine {
     private enum CodingKeys: String, CodingKey {
         case countdownSeconds, pomodoro, isPomodoro, phase, status, startedAt, lastFinish
-        case isStopwatch, dailyGoalMinutes, focusLog
+        case isStopwatch, dailyGoalMinutes, focusLog, mcpFocusSeconds
         case cyclePlace = "focusNumber"
     }
 
@@ -395,6 +426,7 @@ extension TimerEngine {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         countdownSeconds = try values.decode(Int.self, forKey: .countdownSeconds)
         pomodoro = try values.decode(PomodoroConfig.self, forKey: .pomodoro)
+        mcpFocusSeconds = try values.decodeIfPresent(Int.self, forKey: .mcpFocusSeconds)
         isPomodoro = try values.decode(Bool.self, forKey: .isPomodoro)
         phase = try values.decode(TimerSession.self, forKey: .phase)
         cyclePlace = try values.decode(Int.self, forKey: .cyclePlace)

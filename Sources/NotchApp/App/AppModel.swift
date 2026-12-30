@@ -4,6 +4,7 @@ import SwiftUI
 
 /// Owns the objects that live as long as the app.
 final class AppModel {
+    private let connection: MCPConnection
     private let host: ModuleHost
     private let displays: DisplayCoordinator
 
@@ -16,7 +17,23 @@ final class AppModel {
         let l10n = L10n(settings: settings)
         let host = ModuleHost(settings: settings, l10n: l10n)
         let displays = DisplayCoordinator(settings: settings, host: host)
-        let settingsWindow = SettingsWindow(settings: settings, l10n: l10n, loginItem: SystemLoginItem())
+        let actions = MCPActions(host: host, displays: displays)
+        var socket: MCPSocket?
+        let connection = MCPConnection(
+            settings: settings,
+            listen: { handler in
+                let url = try MCPSocket.endpoint(bundleID: Bundle.main.bundleIdentifier ?? "")
+                let listener = MCPSocket(url: url)
+                try listener.start(handler)
+                socket = listener
+            },
+            close: {
+                socket?.stop()
+                socket = nil
+            },
+            perform: actions.perform, clearAlerts: actions.clearAlerts)
+        self.connection = connection
+        let settingsWindow = SettingsWindow(settings: settings, l10n: l10n, connection: connection, loginItem: SystemLoginItem())
         self.host = host
         self.displays = displays
 
@@ -34,6 +51,7 @@ final class AppModel {
     func start() {
         host.modules.forEach { $0.start() }
         displays.start()
+        connection.start()
         #if DEBUG
         runDemos(arguments: ProcessInfo.processInfo.arguments)
         #endif
@@ -43,6 +61,7 @@ final class AppModel {
         #if DEBUG
         demo?.cancel()
         #endif
+        connection.stop()
         displays.stop()
         host.modules.forEach { $0.stop() }
     }

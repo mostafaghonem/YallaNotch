@@ -2,10 +2,10 @@ import NotchCore
 import SwiftUI
 
 enum SettingsPane: String, CaseIterable {
-    case general, appearance, activities, prayer, about
+    case general, appearance, activities, prayer, connections, about
 }
 
-/// The five panes. System controls and system colours throughout.
+/// The six panes. System controls and system colours throughout.
 struct SettingsView: View {
     static let size = CGSize(width: 520, height: 460)
 
@@ -14,6 +14,9 @@ struct SettingsView: View {
     let login: LaunchAtLogin
     @Bindable var pane: SettingsWindow.PaneSelection
     let canPlay: @Sendable (Data) async -> Bool
+
+    let connection: MCPConnection
+    let executable: URL?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -42,6 +45,7 @@ struct SettingsView: View {
         case .activities: ActivitiesPane(settings: settings, l10n: l10n)
         case .prayer: PrayerPane(
                 settings: settings, l10n: l10n, canPlay: canPlay, timesBecameKey: self.pane.timesBecameKey)
+        case .connections: ConnectionsPane(connection: connection, l10n: l10n, executable: executable)
         case .about: AboutPane(l10n: l10n)
         }
     }

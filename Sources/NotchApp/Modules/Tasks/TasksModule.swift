@@ -307,7 +307,7 @@ final class TasksModule: NotchModule {
             day = today
             store.dropOldDone(now: now, calendar: calendar)
         }
-        announce(now)
+        announce(now, from: store.plan)
         retractStale()
         schedule(now)
     }
@@ -316,7 +316,7 @@ final class TasksModule: NotchModule {
         guard isStarted else { return }
         // Waking late by App Nap would announce late, so it is held off in the hour before a start.
         holdActivity(store.plan.items.contains { task in
-            guard state(of: task) == .upcoming, let start = task.interval(in: calendar)?.start else { return false }
+            guard !task.isDone, let start = task.interval(in: calendar)?.start, start > now else { return false }
             return start.timeIntervalSince(now) <= 60 * 60
         })
         deadline.schedule(store.plan.nextChange(after: now, calendar: calendar)) { [weak self] in
@@ -349,8 +349,8 @@ final class TasksModule: NotchModule {
     // MARK: - Alerts
 
     /// Also while the tab shows: the alert stands in the panel's top row.
-    private func announce(_ now: Date) {
-        for noticed in announcer.due(store.plan, now: now, calendar: calendar) {
+    private func announce(_ now: Date, from plan: TaskPlan) {
+        for noticed in announcer.due(plan, now: now, calendar: calendar) {
             guard let start = noticed.interval(in: calendar)?.start,
                 // As it is now: it may have been ticked, deleted or moved since.
                 let task = store.plan.stillStarted(noticed, at: moment, calendar: calendar)
@@ -482,6 +482,29 @@ final class TasksModule: NotchModule {
         } else if hoveredTask == id {
             hoveredTask = nil
         }
+    }
+
+    func addFromMCP(_ rows: [MCPNewTask]) throws -> [UUID] {
+        let now = clock(), before = store.plan
+        let ids = try store.addFromMCP(rows, now: now, calendar: calendar)
+        finishMCPChange(at: now, from: before)
+        return ids
+    }
+
+    func completeFromMCP(id: UUID, done: Bool) throws {
+        guard draft.editing != id else { throw MCPFailure.editing }
+        let now = clock(), before = store.plan
+        try store.completeFromMCP(id: id, done: done)
+        finishMCPChange(at: now, from: before)
+    }
+
+    private func finishMCPChange(at now: Date, from before: TaskPlan) {
+        // Only previously open tasks can have started since the last wake.
+        // Leave rollover and its separate cleanup save to the normal refresh.
+        moment = now
+        announce(now, from: before)
+        retractStale()
+        schedule(now)
     }
 
     private func change(_ apply: (inout TaskStore) -> Void) {

@@ -84,6 +84,78 @@ The app is not notarized by Apple (that needs a paid developer account). Apple's
 rejects the app, so another Mac blocks a copy of it the first time. Choose Open Anyway as above, or
 build it on that Mac instead.
 
+## Connect an AI client with MCP
+
+Open YallaNotch and go to **Settings → Connections** (**الربط**). MCP starts off. Read the
+permissions and switch it on only if you trust the apps running under your macOS account.
+While it is on, any process under that account can use the local connection. A client name
+doesn't prove who is calling.
+
+Your client and its AI provider may receive task titles and times, your prayer city and times,
+busy intervals and focus status. YallaNotch shares only busy times from Calendar. Event titles,
+notes, participants, identifiers and locations stay private. Without available calendar data,
+the client sees unknown availability.
+
+The client can add scheduled tasks and mark them done or reopen them directly. YallaNotch
+applies changes without another confirmation. Your client may still ask for permission.
+Clients cannot delete anything or overwrite existing task titles. Tasks marked done through
+MCP stay in Tasks across midnight and relaunch. A client can start 5–120 minutes of focus
+and request a short notch alert. Any client can stop a focus session started through MCP.
+
+### Set up the client
+
+Keep YallaNotch running. Copy the command or JSON in **Connections** for the app's current
+location. These examples assume YallaNotch is in Applications.
+
+**Claude Code** — run the copied command in Terminal.
+
+```sh
+claude mcp add --transport stdio --scope user yallanotch -- '/Applications/YallaNotch.app/Contents/MacOS/YallaNotch' --mcp
+```
+
+**Claude Desktop** — edit `~/Library/Application Support/Claude/claude_desktop_config.json`.
+Use the copied JSON for a new file. In an existing file, merge just the `yallanotch` entry into
+`mcpServers`, keeping other servers and settings. Add `mcpServers` if it's missing.
+
+```json
+{
+  "mcpServers": {
+    "yallanotch": {
+      "command": "/Applications/YallaNotch.app/Contents/MacOS/YallaNotch",
+      "args": ["--mcp"]
+    }
+  }
+}
+```
+
+Quit the client completely and reopen it. If you move YallaNotch, copy the new setup from
+**Connections**, replace the old server entry and restart the client again.
+
+### Try it
+
+- “plan my day around the prayers”
+- “start 25 minutes of focus”
+- “tell me at the notch when you finish”
+
+The client decides when its work is done and requests the alert. Check that AI alerts are on
+in YallaNotch.
+
+### Recover or disconnect
+
+- **No tools or unavailable** — open YallaNotch if it closed, check **Connections** and
+  reconnect the client. If the app moved, update the path as above.
+- **Timer busy** — check Timer. Finish or stop the current session yourself before trying
+  again. A paused timer or pending break can also occupy the timer.
+- **Uncertain result** — if the connection drops during a change or the client reports
+  `outcomeUnknown`, check Tasks, Timer or the alert before retrying. Repeating a task
+  addition can create duplicates.
+
+To disconnect, turn MCP off in **Connections** first. This blocks new and pending requests
+and clears pending AI alerts. Saved tasks and a running timer remain. Information already
+shared stays with the recipient. Remove just `yallanotch` from the client's server list
+(`claude mcp remove --scope user yallanotch` in Claude Code, or delete that entry from
+`mcpServers` in Claude Desktop), then restart the client.
+
 ## Privacy
 
 YallaNotch's own code uses the internet for one thing: the Quran radio. It connects after you press
