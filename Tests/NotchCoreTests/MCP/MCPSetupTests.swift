@@ -26,6 +26,7 @@ struct MCPSetupTests {
     @Test func rejectsInvalidExecutables() throws {
         for url in [
             try #require(URL(string: "https://example.com/YallaNotch")),
+            try #require(URL(string: "file://remote.example/Apps/YallaNotch")),
             URL(fileURLWithPath: "/"),
             URL(fileURLWithPath: "/Apps/"),
             URL(fileURLWithPath: "/Apps/line\nbreak"),

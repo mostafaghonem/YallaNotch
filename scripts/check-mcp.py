@@ -223,8 +223,21 @@ def test_on(client, row):
 def test_revocation(client, row):
     print("test_revocation WAIT", flush=True)
     input()
+    require(client.names() == [])
     require(client.failure("add_tasks", {"tasks": [row]}) == "unavailable")
     require(client.names() == [])
+
+
+def test_early_return():
+    with patch("builtins.input"), patch("builtins.print"), patch.object(Client, "request") as request:
+        request.return_value = {"tools": [{"name": name} for name in TOOLS]}
+        try:
+            test_revocation(Client(None), {})
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("revocation check accepted enabled connection")
+        request.assert_called_once_with("tools/list", {})
 
 
 def run(app, mode):
@@ -259,7 +272,7 @@ if __name__ == "__main__":
     options = parser.parse_args()
     if options.self_test and options.app is None and options.mode is None:
         cases = [test_rejects_production_bundle, test_rejects_invalid_signature,
-                 test_rejects_symlink, test_parser]
+                 test_rejects_symlink, test_parser, test_early_return]
         raise SystemExit(not all([run_case(case) for case in cases]))
     if options.self_test or options.app is None or options.mode is None:
         parser.error("use --self-test or --app PATH --mode off|on")

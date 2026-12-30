@@ -6,7 +6,9 @@ public struct MCPSetup {
 
     public init(executable: URL) throws {
         let path = executable.path(percentEncoded: false)
-        guard executable.isFileURL, !executable.hasDirectoryPath,
+        let host = executable.host(percentEncoded: false) ?? ""
+        guard executable.isFileURL, host.isEmpty || host.lowercased() == "localhost",
+              !executable.hasDirectoryPath,
               path.hasPrefix("/"), !path.hasSuffix("/"),
               !path.unicodeScalars.contains(where: { $0.value == 0 || CharacterSet.newlines.contains($0) })
         else { throw CocoaError(.fileReadInvalidFileName) }
