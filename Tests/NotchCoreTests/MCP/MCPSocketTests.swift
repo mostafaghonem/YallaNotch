@@ -68,6 +68,31 @@ struct MCPSocketTests {
         #expect(await second.send(.list) == success)
     }
 
+    @Test(arguments: [false, true])
+    func replacementWithInheritedDirectoryDescriptor(failStart: Bool) async throws {
+        defer { cleanup() }
+        let first = MCPSocket(url: url), replacement = MCPSocket(url: url)
+        var inherited: Int32 = -1
+        defer { if inherited >= 0 { close(inherited) } }
+        func startFirst() throws {
+            try first.start(onDirectoryLocked: { inherited = dup($0) }) { _ in success }
+        }
+        if failStart {
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: false,
+                                                    attributes: [.posixPermissions: 0o700])
+            try Data().write(to: url)
+            #expect(throws: MCPFailure.unavailable) { try startFirst() }
+            try FileManager.default.removeItem(at: url)
+        } else {
+            try startFirst()
+            first.stop()
+        }
+        try #require(inherited >= 0)
+        try replacement.start { _ in success }
+        defer { replacement.stop() }
+        #expect(await MCPSocket(url: url).send(.list) == success)
+    }
+
     @Test func simultaneousStartsHaveOneWinner() async throws {
         defer { cleanup() }
         let candidates = (0..<8).map { _ in MCPSocket(url: url) }

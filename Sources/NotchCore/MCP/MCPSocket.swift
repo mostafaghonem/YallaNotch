@@ -47,6 +47,10 @@ public final class MCPSocket: Sendable {
     }
 
     public func start(_ handler: @escaping MCPHandler) throws {
+        try start(onDirectoryLocked: { _ in }, handler)
+    }
+
+    func start(onDirectoryLocked: (Int32) -> Void, _ handler: @escaping MCPHandler) throws {
         try listener.withLock { current in
             guard current == nil else { throw MCPFailure.unavailable }
             try Self.validatePath(path)
@@ -55,9 +59,13 @@ public final class MCPSocket: Sendable {
             // Hold the directory lock across that window and through stop().
             let fd = try Self.makeSocket()
             let directoryFD = open(directory, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC)
+            guard directoryFD >= 0, flock(directoryFD, LOCK_EX | LOCK_NB) == 0 else {
+                if directoryFD >= 0 { close(directoryFD) }
+                close(fd)
+                throw MCPFailure.unavailable
+            }
             do {
-                guard directoryFD >= 0, flock(directoryFD, LOCK_EX | LOCK_NB) == 0
-                else { throw MCPFailure.unavailable }
+                onDirectoryLocked(directoryFD)
                 if let inode = try socketInode() {
                     let probe = try Self.makeSocket()
                     defer { close(probe) }
@@ -77,11 +85,18 @@ public final class MCPSocket: Sendable {
                 current = Listener(source: source, directoryFD: directoryFD, inode: inode)
                 source.activate()
             } catch {
-                if directoryFD >= 0 { close(directoryFD) }
+                Self.releaseDirectoryLock(directoryFD)
                 close(fd)
                 throw error
             }
         }
+    }
+
+    private static func releaseDirectoryLock(_ fd: Int32) {
+        // A concurrent spawn can briefly retain the same open file description
+        // even with O_CLOEXEC. Unlock before close so restart need not wait for exec.
+        while flock(fd, LOCK_UN) == -1 && errno == EINTR {}
+        close(fd)
     }
 
     private func acceptPeer(_ fd: Int32, _ handler: @escaping MCPHandler) {
@@ -112,7 +127,7 @@ public final class MCPSocket: Sendable {
             live.source.cancel()
             for fd in live.peers.keys { shutdown(fd, SHUT_RDWR) }
             removeSocket(live.inode)
-            close(live.directoryFD)
+            Self.releaseDirectoryLock(live.directoryFD)
             return live
         }
         // Task cancellation may synchronously run user cancellation handlers.
