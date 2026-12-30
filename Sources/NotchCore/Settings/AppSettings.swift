@@ -1,3 +1,4 @@
+import CoreFoundation
 import Foundation
 import Observation
 
@@ -13,6 +14,7 @@ public enum LanguageChoice: String, CaseIterable, Codable, Sendable {
 @MainActor @Observable
 public final class AppSettings {
     private enum Key {
+        static let mcpEnabled = "settings.mcpEnabled"
         static let theme = "settings.theme"
         static let language = "settings.language"
         static let opensOnHover = "settings.opensOnHover"
@@ -33,6 +35,29 @@ public final class AppSettings {
     }
 
     @ObservationIgnored private let defaults: UserDefaults
+
+    public internal(set) var mcpEnabled: Bool {
+        didSet { defaults.set(mcpEnabled, forKey: Key.mcpEnabled) }
+    }
+
+    private static func consent(in defaults: UserDefaults) -> Bool {
+        // The app must ignore launch arguments, registered defaults and global preferences.
+        let value: Any?
+        if defaults === UserDefaults.standard {
+            guard let id = Bundle.main.bundleIdentifier else { return false }
+            value = defaults.persistentDomain(forName: id)?[Key.mcpEnabled]
+        } else {
+            // Injected suites have no public domain name.
+            guard defaults.volatileDomain(forName: UserDefaults.argumentDomain)[Key.mcpEnabled] == nil,
+                  defaults.volatileDomain(forName: UserDefaults.registrationDomain)[Key.mcpEnabled] == nil
+            else { return false }
+            value = defaults.object(forKey: Key.mcpEnabled)
+        }
+        guard let number = value as? NSNumber, CFGetTypeID(number) == CFBooleanGetTypeID() else {
+            return false
+        }
+        return number.boolValue
+    }
 
     public var theme: ThemeID {
         didSet { defaults.set(theme.rawValue, forKey: Key.theme) }
@@ -132,6 +157,7 @@ public final class AppSettings {
 
     public init(defaults: UserDefaults) {
         self.defaults = defaults
+        mcpEnabled = Self.consent(in: defaults)
         theme = defaults.string(forKey: Key.theme).flatMap(ThemeID.init) ?? .black
         language = defaults.string(forKey: Key.language).flatMap(LanguageChoice.init) ?? .system
         // Not `bool(forKey:)`, which turns a missing or corrupt value into false.
